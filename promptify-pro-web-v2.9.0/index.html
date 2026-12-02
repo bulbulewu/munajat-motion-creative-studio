@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Promptify Pro — Web App</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="bgCanvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
+  <header>
+    <img src="avatar.png" alt="Promptify Pro logo">
+    <div class="brand">
+      <h1>PROMPTIFY <span>PRO</span> <span class="version-tag">v2.9.0</span></h1>
+    </div>
+  </header>
+
+  <p class="web-note">Web App v2.9.0 — same engine as the extension, now with a proxy for blocked links. No install needed, just open in your browser. Your Gemini key stays in this browser only.</p>
+
+  <section id="app" class="panel">
+    <div class="mode-switch">
+      <button id="modeImage" type="button" class="mode-tab active">🖼️ IMAGE PROMPT</button>
+      <button id="modeVideo" type="button" class="mode-tab">🎬 VIDEO PROMPT</button>
+    </div>
+
+    <h2 id="sectionTitle">Image to Professional Prompt</h2>
+    <div id="dropzone" tabindex="0" role="button" aria-label="Paste or drop media">
+      <strong id="dropPrompt">Drop image here</strong>
+      <span>or paste with Ctrl + V</span>
+      <span id="dropSubhint" class="subhint">You can also browse a file below</span>
+    </div>
+
+    <div class="url-row">
+      <input id="mediaUrl" type="url" placeholder="Or paste an image / video link here…" autocomplete="off" spellcheck="false">
+      <button id="loadUrl" class="secondary smallbtn" type="button">LOAD LINK</button>
+    </div>
+
+    <details class="proxy-box" id="proxyBox">
+      <summary>🌐 Blocked link? Proxy settings <span id="proxyBadge" class="key-badge">Off</span></summary>
+      <div class="proxy-body">
+        <label class="proxy-label" for="proxyMode">If a site blocks direct loading, retry through:</label>
+        <select id="proxyMode">
+          <option value="off">Off — direct only</option>
+          <option value="public">Free public proxy (AllOrigins) — quick test</option>
+          <option value="custom">My own proxy — Cloudflare Worker / my server</option>
+        </select>
+        <input id="proxyUrl" type="url" class="hidden" placeholder="Your proxy URL, e.g. https://promptify-proxy.yourname.workers.dev" autocomplete="off" spellcheck="false">
+        <p class="proxy-note">Order: direct → your own server (<code>/proxy</code>, when you run <code>server.js</code> / Render) → this proxy. A public proxy sees the link you load, so use your own proxy for private work. Full setup: <code>DEPLOY-PROXY.md</code></p>
+      </div>
+    </details>
+
+    <div class="input-actions">
+      <button id="paste" class="secondary" type="button">PASTE MEDIA</button>
+      <label id="browseLabel" class="browse secondary" for="file">BROWSE IMAGE</label>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml">
+    </div>
+
+    <div id="previewWrap" class="hidden">
+      <img id="preview" alt="Selected image preview">
+      <video id="videoPreview" controls playsinline class="hidden"></video>
+      <div id="videoMeta" class="video-meta hidden"></div>
+      <button id="removeMedia" class="remove" type="button">REMOVE MEDIA</button>
+    </div>
+
+    <div class="format-row">
+      <span class="format-label">Output format:</span>
+      <div class="format-switch" role="group" aria-label="Output format">
+        <button id="fmtText" type="button" class="format-tab active">TEXT</button>
+        <button id="fmtHtml" type="button" class="format-tab">HTML</button>
+        <button id="fmtJson" type="button" class="format-tab">JSON</button>
+      </div>
+    </div>
+
+    <button id="generate" disabled>GENERATE IMAGE PROMPT</button>
+
+    <div id="resultWrap" class="hidden">
+      <div class="resultHead">
+        <b id="resultTitle">Professional Prompt</b>
+        <button id="downloadResult" class="secondary smallbtn" type="button">DOWNLOAD</button>
+        <button id="copy" class="secondary smallbtn" type="button">COPY</button>
+        <button id="btnSendToMotion" class="secondary smallbtn" type="button" style="background:#0284c7;color:#fff;border-color:#0284c7;font-weight:700">🎬 SEND TO MOTION CREATOR</button>
+      </div>
+      <textarea id="result" readonly placeholder="Your generated prompt will appear here…"></textarea>
+    </div>
+
+    <!-- Gemini API Key Section (Moved to Bottom, Collapsible / Minimizable) -->
+    <div class="api-key-panel collapsed" id="apiKeyPanel">
+      <div class="api-key-header" id="apiKeyToggleHeader" role="button" tabindex="0" title="Click to minimize or maximize API Key settings">
+        <div class="api-key-title">
+          <span>🔑 Gemini API Key</span>
+          <span id="apiKeyBadge" class="key-badge">Not configured</span>
+        </div>
+        <button id="apiKeyToggleBtn" class="toggle-arrow-btn" type="button" aria-label="Toggle API Key Panel">▾</button>
+      </div>
+      <div class="api-key-body" id="apiKeyBody">
+        <div class="api-key-input-wrap">
+          <input id="geminiApiKey" type="password" placeholder="Paste your Gemini API key (AIzaSy...)" autocomplete="off" spellcheck="false">
+          <button id="toggleKeyVisibility" class="icon-btn" type="button" title="Show / Hide Key">👁️</button>
+        </div>
+        <div class="api-key-buttons">
+          <button id="testApiKey" class="secondary smallbtn" type="button">TEST KEY</button>
+          <button id="saveApiKey" class="smallbtn" type="button">SAVE KEY</button>
+        </div>
+        <div id="apiKeyStatus" class="api-status"></div>
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="get-key-link">Get Free Key from Google AI Studio ↗</a>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>100% Free & Unlimited</span>
+      <span>Powered by Gemini AI</span>
+    </div>
+    <p class="cors-note">Tip: if a site blocks a link, the app now retries it through your server proxy, then your chosen proxy — or save the file to your PC and drag it in, that always works.</p>
+    <p id="appMessage" class="message" role="status"></p>
+  </section>
+  <script src="app.js"></script>
+
+  <!-- Google Antigravity Mouse-Interactive Particle Engine for Promptify Pro -->
+  <script>
+  (function() {
+    const canvas = document.getElementById('bgCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let particles = [], w, h, animId = null;
+
+    const mouse = { x: -1000, y: -1000, radius: 180 };
+    window.addEventListener('pointermove', e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => {
+      mouse.x = -1000;
+      mouse.y = -1000;
+    }, { passive: true });
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.z = Math.random() * 3.2 + 0.6;
+        this.vx = (Math.random() - 0.5) * 0.45;
+        this.vy = (Math.random() - 0.5) * 0.45;
+        this.baseRadius = this.z * 1.8;
+        this.radius = this.baseRadius;
+        const r = Math.random();
+        this.hue = r < 0.55 ? (Math.random() * 50 + 265) : (r < 0.85 ? (Math.random() * 40 + 180) : (Math.random() * 30 + 40));
+        this.opacity = 0.18 + this.z * 0.2;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (mouse.x > 0 && mouse.y > 0) {
+          const dx = this.x - mouse.x;
+          const dy = this.y - mouse.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < mouse.radius && dist > 1) {
+            const force = (1 - dist / mouse.radius) * 4.5;
+            const angle = Math.atan2(dy, dx);
+            const swirl = angle + Math.PI / 4;
+            this.x += Math.cos(angle) * force + Math.cos(swirl) * (force * 0.6);
+            this.y += Math.sin(angle) * force + Math.sin(swirl) * (force * 0.6);
+            this.radius = Math.min(this.baseRadius * 1.8, this.radius + 0.3);
+          } else if (this.radius > this.baseRadius) {
+            this.radius -= 0.05;
+          }
+        } else if (this.radius > this.baseRadius) {
+          this.radius -= 0.05;
+        }
+
+        if (this.x < -30 || this.x > w + 30 || this.y < -30 || this.y > h + 30) {
+          this.reset();
+          if (Math.random() < 0.5) this.x = this.x < 0 ? w + 25 : -25;
+          else this.y = this.y < 0 ? h + 25 : -25;
+        }
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, Math.max(1, this.radius), 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${this.hue}, 82%, 65%, ${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    const count = window.innerWidth < 1024 ? 60 : 100;
+    for (let i = 0; i < count; i++) particles.push(new Particle());
+
+    function drawConnections() {
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 105) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(168, 85, 247, ${0.08 * (1 - dist / 105)})`;
+            ctx.lineWidth = 0.65;
+            ctx.stroke();
+          }
+        }
+        if (mouse.x > 0 && mouse.y > 0) {
+          const mdx = particles[i].x - mouse.x;
+          const mdy = particles[i].y - mouse.y;
+          const mdist = Math.hypot(mdx, mdy);
+          if (mdist < 140) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(192, 132, 252, ${0.22 * (1 - mdist / 140)})`;
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
+        }
+      }
+      if (mouse.x > 0 && mouse.y > 0) {
+        const grad = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 90);
+        grad.addColorStop(0, 'rgba(168, 85, 247, 0.14)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(mouse.x, mouse.y, 90, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, w, h);
+      particles.forEach(p => { p.update(); p.draw(); });
+      drawConnections();
+      requestAnimationFrame(render);
+    }
+    render();
+  })();
+  </script>
+
+</body>
+</html>

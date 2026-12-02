@@ -1,0 +1,10 @@
+{
+ "name": "munajat-motion-creative-studio",
+ "version": 2,
+ "routes": [
+  {
+   "src": "/(.*)",
+   "dest": "/$1"
+  }
+ ]
+}

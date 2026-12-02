@@ -1,0 +1,8 @@
+# Render free deploy for Promptify Pro web app (server.js serves the app + /proxy)
+services:
+  - type: web
+    name: promptify-pro
+    env: node
+    plan: free
+    buildCommand: echo "no build needed"
+    startCommand: node server.js

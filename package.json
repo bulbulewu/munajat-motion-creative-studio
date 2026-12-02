@@ -1,0 +1,19 @@
+{
+ "name": "munajat-motion-creative-studio",
+ "version": "1.0.0",
+ "description": "Munajat Motion Creative Studio - Free Web Online Edition",
+ "main": "index.html",
+ "scripts": {
+  "dev": "npx serve -l 8038 .",
+  "start": "npx serve -l 8038 ."
+ },
+ "keywords": [
+  "motion",
+  "video-studio",
+  "creative",
+  "canvas",
+  "ai-motion"
+ ],
+ "author": "Munajat",
+ "license": "ISC"
+}

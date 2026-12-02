@@ -1,0 +1,1 @@
+{"name":"promptify-pro-web","version":"2.9.0","description":"Promptify Pro web app — image/video to prompt generator (Gemini), with own-server proxy","scripts":{"start":"node server.js"},"engines":{"node":">=18"},"private":true}
