@@ -114,8 +114,10 @@
     <div class="muted">এই বর্ণনাটি প্রতিটি দৃশ্যের ছবির প্রম্পটে যোগ হয়, যাতে সব দৃশ্যে একই ছেলে-চরিত্র (সাদা টুপি) থাকে — মেয়ে বা হিজাব নয়। অন্য চরিত্র চাইলে এখানে বদলে লিখুন।</div>
 
     <div class="btnrow" style="align-items:center">
-      <span class="muted">ছবির seed (সব দৃশ্যে একই — চরিত্র একরকম রাখতে সাহায্য করে): <b id="imgSeedVal">এখনো ঠিক হয়নি</b></span>
+      <label for="imgSeedInput" style="margin:0">ছবির seed:</label>
+      <input type="text" id="imgSeedInput" inputmode="numeric" placeholder="যেমন 123456" style="width:150px; flex:none" autocomplete="off">
       <button type="button" class="btn ghost sm" id="btnRerollSeed">🎲 নতুন seed</button>
+      <span class="muted">সব দৃশ্যে একই seed — একই seed + একই প্রম্পটে আবার বানালে একইরকম ছবি আসবে। seed লিখে Enter চাপুন।</span>
     </div>
     <div class="note warn" style="margin-top:10px">
       <b>⚠ ফ্রি Pollinations ছবি নিয়ে সৎ কথা:</b> ফ্রি ছবিতে চরিত্র সবসময় একরকম নাও থাকতে পারে —
@@ -169,6 +171,7 @@
     <div class="btnrow">
       <button type="button" class="btn" id="btnSplitScenes">✂ দৃশ্যে ভাগ করুন (Split into scenes)</button>
       <button type="button" class="btn ghost" id="btnAddScene">+ দৃশ্য যোগ করুন</button>
+      <button type="button" class="btn ghost" id="btnNewProject">🗑 নতুন প্রজেক্ট (সংরক্ষিত প্রজেক্ট মুছে নতুন করে শুরু)</button>
     </div>
     <div id="scenesList"></div>
   </div>
@@ -197,8 +200,8 @@
     <div class="muted">প্রতিটি দৃশ্যেও আলাদাভাবে ভয়েস বানানো / আপলোড করা যায়। KothaShilpi পাতায় সংরক্ষিত ভয়েসও ব্যবহার করা যায়।</div>
     <div class="note warn" style="margin-top:10px">
       <b>⚠ Edge ভয়েস (ফ্রি) নিয়ে সৎ কথা:</b> Edge ভয়েস Microsoft-এর সার্ভার থেকে আসে — ব্রাউজার থেকে
-      সরাসরি সংযোগ অনেক সময় নেয় না (প্রতি মিনিটে সীমা + ব্রাউজারের হ্যান্ডশেক সীমা)। ব্যর্থ হলে
-      প্রতিটি দৃশ্যের <b>🔊 ব্রাউজার ভয়েসে শুনুন</b> বোতামে শুনতে পারবেন (শোনা-মাত্র — ভিডিওতে ভয়েস
+      সরাসরি সংযোগ অনেক সময় নেয় না (প্রতি মিনিটে সীমা + ব্রাউজারের হ্যান্ডশেক সীমা)। ভয়েস ব্যর্থ হলে
+      সেই দৃশ্যে <b>🔊 ব্রাউজার ভয়েসে শুনুন</b> বোতাম আসবে — সেটা চাপলে শুনতে পারবেন (শোনা-মাত্র — ভিডিওতে ভয়েস
       যাবে না), আর ফাইল লাগলে <b>Gemini ভয়েস</b> (নিজের key) ব্যবহার করুন। ভয়েস ছাড়া দৃশ্য
       নীরব রেন্ডার হবে — পাতাটি সেটা স্পষ্ট লিখে দেবে, "ভয়েস আছে" বলে দাবি করবে না।
     </div>
@@ -297,7 +300,15 @@
     imgSeed: 0
   };
   function getImgSeed() {
+    /* Fix R3-3: the seed is a real, typeable field (#imgSeedInput). A
+       number typed there wins — so the same seed can be copied and
+       reused across builds. Otherwise one random seed is assigned
+       once per project and shown in the field. */
+    var inp = $('imgSeedInput');
+    var typed = inp ? parseInt(String(inp.value || '').replace(/[^0-9]/g, ''), 10) : NaN;
+    if (typed >= 1 && typed <= 999999999) { state.imgSeed = typed; return typed; }
     if (!state.imgSeed) state.imgSeed = 1 + Math.floor(Math.random() * 999999999);
+    if (inp && !inp.value) inp.value = String(state.imgSeed);
     return state.imgSeed;
   }
   var renderResult = null; /* { blob, ext } */
@@ -338,7 +349,7 @@
     if (!c.total) { elx.textContent = ''; return; }
     if (c.done === 0) {
       /* Round-2: ০ ভয়েস = "ভয়েস ছাড়া" — কখনো ভয়েস আছে বলে দাবি নয়। */
-      elx.textContent = '⚠ ভয়েস ছাড়া: ' + bnNum(c.total) + 'টি দৃশ্যের কোনোটিতেই ভয়েস তৈরি হয়নি — ভিডিও নীরব (ভয়েস ছাড়া) রেন্ডার হবে। 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন; ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।';
+      elx.textContent = '⚠ ভয়েস ছাড়া: ' + bnNum(c.total) + 'টি দৃশ্যের কোনোটিতেই ভয়েস তৈরি হয়নি — ভিডিও নীরব (ভয়েস ছাড়া) রেন্ডার হবে। ব্যর্থ দৃশ্যগুলোর 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন; ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।';
       return;
     }
     var msg = 'ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে তৈরি হয়েছে';
@@ -383,6 +394,102 @@
     TTS.downloadBlob(new Blob([text], { type: mime || 'text/plain;charset=utf-8' }), filename);
   }
 
+  /* ================= Fix R3-4: project persistence (localStorage) ====
+     A fresh tab used to show only defaults — a whole build could be
+     lost with its tab. The project (settings + scenes + prompts +
+     seed + voice files) is saved on every change (debounced) and
+     restored on load. Images are NOT saved: blob URLs die with the
+     tab and data URLs would blow the ~5 MB localStorage quota — they
+     are rebuilt with the same seed + prompts. Voice MP3/WAV files ARE
+     saved as data URLs (small: tens of KB per scene); if the quota is
+     exceeded the project is still saved, just without audio. An
+     uploaded music FILE is not saved either — a library track is
+     re-downloaded on restore. */
+  var PROJECT_KEY = 'mmvs-aivm-project-v1';
+  var saveTimer = 0;
+  function projectData() {
+    return {
+      v: 1, savedAt: Date.now(),
+      title: $('projTitle').value, aspect: $('aspectSel').value, style: $('styleSel').value,
+      defaultSceneSecs: $('defaultSceneSecs').value, charDesc: $('charDesc').value,
+      imgSeed: getImgSeed(), imgSource: imgSource(), voiceEngine: voiceEngine(),
+      voicePreset: $('voicePreset2').value, geminiVoice: $('geminiVoice2').value,
+      musicLib: $('musicLib').value, musicVol: $('musicVol').value,
+      scriptText: $('scriptText').value,
+      scenes: state.scenes.map(function (sc) {
+        return { narration: sc.narration, prompt: sc.prompt, motion: sc.motion,
+                 transition: sc.transition, audioDuration: sc.audioDuration || 0,
+                 audioDataUrl: sc.audioDataUrl || '' };
+      })
+    };
+  }
+  function saveProjectNow(withAudio) {
+    try {
+      var data = projectData();
+      if (!withAudio) data.scenes.forEach(function (s) { s.audioDataUrl = ''; });
+      localStorage.setItem(PROJECT_KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      if (withAudio) return saveProjectNow(false); /* quota: retry without audio */
+      return false;
+    }
+  }
+  function saveProject() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { saveProjectNow(true); }, 300);
+  }
+  function dataUrlToBlob(dataUrl) {
+    var parts = dataUrl.split(',');
+    var mime = /data:([^;]+)/.exec(parts[0]);
+    var bin = atob(parts[1] || '');
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: (mime && mime[1]) || 'audio/mpeg' });
+  }
+  function restoreProject() {
+    var raw = null;
+    try { raw = localStorage.getItem(PROJECT_KEY); } catch (e) { return 0; }
+    if (!raw) return 0;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return 0; }
+    if (!data || data.v !== 1 || !data.scenes) return 0;
+    try {
+      $('projTitle').value = data.title || 'ai-video';
+      if (data.aspect) $('aspectSel').value = data.aspect;
+      if (data.style) $('styleSel').value = data.style;
+      if (data.defaultSceneSecs) $('defaultSceneSecs').value = data.defaultSceneSecs;
+      if (data.charDesc != null) $('charDesc').value = data.charDesc;
+      if (data.imgSeed) { state.imgSeed = data.imgSeed; $('imgSeedInput').value = String(data.imgSeed); }
+      if (data.imgSource) { var r = document.querySelector('input[name="imgSource"][value="' + data.imgSource + '"]'); if (r) r.checked = true; }
+      if (data.voiceEngine) { var r2 = document.querySelector('input[name="voiceEngine"][value="' + data.voiceEngine + '"]'); if (r2) r2.checked = true; }
+      if (data.voicePreset) $('voicePreset2').value = data.voicePreset;
+      if (data.geminiVoice) $('geminiVoice2').value = data.geminiVoice;
+      if (data.musicVol != null) { $('musicVol').value = data.musicVol; $('musicVolVal').textContent = data.musicVol + '%'; }
+      if (data.scriptText != null) $('scriptText').value = data.scriptText;
+      state.scenes = data.scenes.map(function (s) {
+        var sc = newScene(s.narration || '');
+        sc.prompt = s.prompt || ''; sc.motion = s.motion || 'zoom-in';
+        sc.transition = s.transition || 'cut';
+        if (s.audioDataUrl) {
+          try {
+            sc.audioBlob = dataUrlToBlob(s.audioDataUrl);
+            sc.audioDuration = s.audioDuration || 0;
+            sc.audioStatus = sc.audioBlob.size > 0 ? 'done' : 'none';
+            sc.audioDataUrl = s.audioDataUrl;
+          } catch (e) { sc.audioStatus = 'none'; }
+        }
+        return sc;
+      });
+      if (data.musicLib) {
+        /* Re-download the library track via the existing handler. */
+        $('musicLib').value = data.musicLib;
+        $('musicLib').dispatchEvent(new Event('change'));
+      }
+      refreshKeyState();
+      return state.scenes.length;
+    } catch (e) { return 0; }
+  }
+
   /* ================= scenes ================= */
   function newScene(narration) {
     return {
@@ -422,6 +529,32 @@
     [/সত্য বলল|সত্য কথা/g, 'telling the truth'], [/ক্ষমা চাইল|মাফ চাইল/g, 'apologizing'],
     [/ধন্যবাদ দিল/g, 'saying thank you'], [/শুকরিয়া জানাল|শুকরিয়া/g, 'thanking Allah'],
     [/বই পড়ছে|বই পড়ল/g, 'reading a book'],
+    /* Fix R3-5: story concepts — the old list had no words for the
+       MORAL of a story, so "সততাই সবচেয়ে বড় সম্পদ" (honesty is the
+       greatest treasure) collapsed to just "Rafi". These phrases are
+       listed before single words so the longer phrase wins; "খুলে বলল"
+       (told openly) is listed before "খুলে দেখল" (opened and looked)
+       because the bare word "খুলে" means different things in each. */
+    [/সব কথা খুলে বলল|খুলে বলল/g, 'telling his mother everything openly'],
+    [/খুলে দেখল/g, 'opening it and looking inside'],
+    [/সত্যবাদী|সত্যবাদীদের/g, 'a truthful honest boy loved by Allah'],
+    [/সততা/g, 'honesty is the greatest treasure'],
+    [/সত্য/g, 'the truth, honesty'],
+    [/আল্লাহ/g, 'with Allah\'s blessing'],
+    [/ভালোবাসেন|ভালোবাসে|ভালোবাসা/g, 'being loved'],
+    [/সম্পদ/g, 'a treasure'],
+    [/সবচেয়ে বড়/g, 'the greatest'],
+    [/বুঝল|বুঝতে পারল/g, 'understanding an important lesson'],
+    [/মালিক/g, 'the kind wallet owner'],
+    [/জড়িয়ে ধরে|জড়িয়ে/g, 'hugging warmly'],
+    [/আদর/g, 'with love and affection'],
+    [/ফিরছিল|ফিরে যাচ্ছিল/g, 'walking back home'],
+    [/হঠাৎ/g, 'suddenly'],
+    [/পড়ে থাকতে|পড়ে আছে/g, 'lying on the ground'],
+    [/ভেতরে/g, 'inside it'],
+    [/মনে হলো|মনে মনে/g, 'thinking and imagining'],
+    [/ভাবল|ভাবছে|চিন্তা করল/g, 'thinking deeply'],
+    [/বৃষ্টি পড়ছে/g, 'rain falling'],
     /* people */
     [/রফিক/g, 'Rafiq'], [/রাফি/g, 'Rafi'], [/শিউলি/g, 'Shiuli'], [/টুনটুন/g, 'Tuntun'],
     [/শাশুড়ি/g, 'mother-in-law'], [/শাশুড়ি/g, 'mother-in-law'],
@@ -442,18 +575,35 @@
     /* things */
     [/মানিব্যাগ/g, 'a wallet'], [/টাকা/g, 'money'], [/খেলনা/g, 'a toy'],
     [/চার্জার/g, 'a phone charger'], [/রিমোট/g, 'a TV remote'],
-    [/মোবাইল/g, 'a mobile phone'], [/বই/g, 'a book'], [/খাতা/g, 'a notebook'],
+    [/মোবাইল/g, 'a mobile phone'], [/খাতা/g, 'a notebook'],
     [/কলম/g, 'a pen'], [/ব্যাগ/g, 'a school bag'], [/সাইকেল/g, 'a bicycle'],
-    [/গাড়ি/g, 'a car'], [/বল/g, 'a ball'], [/পুতুল/g, 'a doll'],
+    [/গাড়ি/g, 'a car'],
+    /* Fix R3-5: short nouns MUST NOT match inside other words — "বল"
+       (ball) matched inside "বলল/বললেন" (said) and "আম" (mango) inside
+       "আমার/আমি" (my/I). These entries use Bengali-aware boundaries:
+       the word must start after a non-Bengali char (or string start)
+       and end before a non-Bengali char (or string end), allowing only
+       common noun endings (টি/টা/গুলো/কে/র/য়ে). "বললেন" and "আমার"
+       can no longer match. Same guard for ফল (else "সফল" = success
+       becomes fruit), কলা, ফুল (else "ফুলে" = swelled becomes flower),
+       বই (else "বইছে" = blowing becomes book), মাছ (else "মাছি" =
+       fly becomes fish). "তারা" (stars) is removed entirely — as a
+       word it usually means "they". */
+    [/(^|[^\u0980-\u09FF])বল(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'a ball'],
+    [/পুতুল/g, 'a doll'],
     [/ঘড়ি/g, 'a watch'], [/ছাতা/g, 'an umbrella'], [/জামা/g, 'clothes'],
-    [/ফুল/g, 'flowers'], [/গাছ/g, 'a tree'], [/পাখি/g, 'a bird'],
-    [/বিড়াল/g, 'a cat'], [/কুকুর/g, 'a dog'], [/মাছ/g, 'a fish'],
+    [/(^|[^\u0980-\u09FF])ফুল(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'flowers'], [/গাছ/g, 'a tree'], [/পাখি/g, 'a bird'],
+    [/বিড়াল/g, 'a cat'], [/কুকুর/g, 'a dog'],
+    [/(^|[^\u0980-\u09FF])বই(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'a book'],
+    [/(^|[^\u0980-\u09FF])মাছ(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'a fish'],
     [/খাবার/g, 'food'], [/পানি/g, 'water'], [/দুধ/g, 'milk'],
-    [/ফল/g, 'fruits'], [/আম/g, 'a mango'], [/কলা/g, 'a banana'],
+    [/(^|[^\u0980-\u09FF])ফল(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'fruits'],
+    [/(^|[^\u0980-\u09FF])আম(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'a mango'],
+    [/(^|[^\u0980-\u09FF])কলা(টি|টা|গুলো|কে|র|য়ে)?(?![\u0980-\u09FF])/g, 'a banana'],
     [/কেক/g, 'a cake'], [/মিষ্টি/g, 'sweets'], [/বেলুন/g, 'a balloon'],
     [/উপহার/g, 'a gift'], [/তাসবিহ/g, 'tasbih prayer beads'],
     [/কুরআন/g, 'reading the Quran'], [/চাঁদ/g, 'the moon'], [/সূর্য/g, 'the sun'],
-    [/তারা/g, 'stars'], [/মেঘ/g, 'clouds'],
+    [/মেঘ/g, 'clouds'],
     /* actions, feelings, faith, time */
     [/খুঁজছে|খুঁজে/g, 'searching'], [/নামাজ/g, 'praying salah'],
     [/দোয়া/g, 'making dua'], [/ওযু/g, 'doing wudu ablution'],
@@ -508,6 +658,14 @@
     if (/girl|মেয়ে/.test(c)) return 'clearly a young girl, keep the same girl character in every scene';
     return 'keep the same character in every scene';
   }
+  /* Fix R3-5: the SUBJECT + ACTION now come FIRST in the prompt,
+     then the character description + enforcement. Pollinations was
+     reading the character text first and drawing lone portraits with
+     the scene's subject missing; putting the scene's own action first
+     gives the model the subject before the character. The boy/topi
+     negatives still follow immediately, so the character guard stays
+     bound to the character clause. (Whether images actually improve
+     is NOT claimed — that needs a live render test.) */
   function scenePrompt(sc, i) {
     var raw = (sc.prompt || '').trim();
     /* If the user already wrote the character enforcement, do not duplicate it. */
@@ -521,7 +679,7 @@
     } else {
       enforce = '2D flat cartoon illustration, children\'s storybook style, simple shapes, bold outlines, bright cheerful colors, NOT photorealistic, NOT semi-realistic, NOT 3D render, NOT anime, NOT a real photo';
     }
-    var out = characterClause() + ', ' + characterEnforce() + ', ' + visual + ', ' + enforce;
+    var out = visual + ', ' + characterClause() + ', ' + characterEnforce() + ', ' + enforce;
     if (styleTxt) out += ', ' + styleTxt;
     return out;
   }
@@ -625,15 +783,20 @@
       var bVoice = el('button', 'btn sm', '🎙️ ভয়েস বানান');
       bVoice.addEventListener('click', function () { genVoice(i, bVoice); });
       vRow.appendChild(bVoice);
-      /* Round-2: Edge ব্যর্থ হলে ব্রাউজার ভয়েসে শোনার বোতাম (অটো-প্লে নয় —
-         ব্যবহারকারী চাপলে তবেই শোনাবে)। speechSynthesis-এর অডিও ফাইলে ধরা
-         যায় না, তাই এটা শোনা-মাত্র (listen-only) — রেন্ডারে ভয়েস আসবে না। */
-      if (sc.audioStatus === 'failed' && sc.voiceFallback) {
-        var bListen = el('button', 'btn ghost sm', '🔊 ব্রাউজার ভয়েসে শুনুন' + (sc.voiceFallback.isBangla ? '' : ' (বাংলা ভয়েস নেই — ইংরেজি ভয়েসে শোনাবে)'));
+      /* Fix R3-2: the button appears on EVERY failed scene. Round-2
+         gated it on sc.voiceFallback, which is null whenever the
+         browser has no voices loaded yet — cloud/headless Chrome
+         returns [] from getVoices() — so the button NEVER rendered.
+         The voice is picked live at click time, when voices have
+         usually loaded; if the browser truly has none, the click
+         reports that honestly instead of pretending. */
+      if (sc.audioStatus === 'failed') {
+        var bListen = el('button', 'btn ghost sm', '🔊 ব্রাউজার ভয়েসে শুনুন');
         bListen.addEventListener('click', function () {
           bListen.disabled = true; bListen.textContent = '🔊 শোনাচ্ছে…';
-          TTS.speakWithBestBrowserVoice(sc.narration, 1, 1).then(function () {
-            bListen.disabled = false; bListen.textContent = '🔊 আবার শুনুন';
+          TTS.speakWithBestBrowserVoice(sc.narration, 1, 1).then(function (info) {
+            bListen.disabled = false;
+            bListen.textContent = (info && info.isBangla) ? '🔊 আবার শুনুন' : '🔊 আবার শুনুন (ইংরেজি ভয়েস — বাংলা ভয়েস নেই)';
           }).catch(function (err) {
             bListen.disabled = false; bListen.textContent = '🔊 ব্রাউজার ভয়েসে শুনুন';
             sc.audioError = 'ব্রাউজার ভয়েসও চলল না: ' + (err.message || err);
@@ -650,6 +813,7 @@
         var f = vUp.files && vUp.files[0];
         if (!f) return;
         sc.audioBlob = f; sc.audioStatus = 'waiting';
+        blobToDataUrl(f).then(function (u) { sc.audioDataUrl = u; saveProject(); }).catch(function () {});
         TTS.audioDuration(f).then(function (d) { sc.audioDuration = d; sc.audioStatus = 'done'; renderScenes(); });
         renderScenes();
       });
@@ -672,6 +836,7 @@
         sc.audioStatus = 'waiting'; renderScenes();
         TTS.getSavedVoiceBlob(savedSel.value).then(function (blob) {
           sc.audioBlob = blob;
+          blobToDataUrl(blob).then(function (u) { sc.audioDataUrl = u; saveProject(); }).catch(function () {});
           return TTS.audioDuration(blob);
         }).then(function (d) { sc.audioDuration = d; sc.audioStatus = 'done'; renderScenes(); })
         .catch(function (err) { sc.audioStatus = 'failed'; sc.audioError = err.message || String(err); renderScenes(); });
@@ -682,6 +847,7 @@
       list.appendChild(card);
     });
     updateVoiceSummary();
+    saveProject(); /* Fix R3-4: every scene change persists the project. */
   }
 
   /* ================= image generation ================= */
@@ -732,7 +898,7 @@
 
     if (source === 'pollinations') {
       var url = pollinationsUrl(prompt, getImgSeed());
-      $('imgSeedVal').textContent = getImgSeed();
+      $('imgSeedInput').value = String(getImgSeed());
       return fetchPollinations(url, false).then(function (blob) {
         if (!/^image\//.test(blob.type) || blob.size < 3000) throw new Error('Pollinations থেকে ছবি আসেনি — আবার চেষ্টা করুন।');
         if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
@@ -823,6 +989,9 @@
     }
     return promise.then(function (blob) {
       sc.audioBlob = blob;
+      /* Fix R3-4: cache the voice as a data URL so the project restore
+         can bring the voice back too (small files, quota-guarded). */
+      blobToDataUrl(blob).then(function (u) { sc.audioDataUrl = u; saveProject(); }).catch(function () {});
       return TTS.audioDuration(blob);
     }).then(function (d) {
       sc.audioDuration = d; sc.audioStatus = 'done'; done();
@@ -852,7 +1021,7 @@
       var c = voiceCounts();
       var msg;
       if (c.done === 0) {
-        msg = 'কোনো দৃশ্যেই ভয়েস তৈরি হয়নি — ভিডিও ভয়েস ছাড়া (নীরব) রেন্ডার হবে। প্রতিটি দৃশ্যের 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন, অথবা Gemini ভয়েস ব্যবহার করুন।';
+        msg = 'কোনো দৃশ্যেই ভয়েস তৈরি হয়নি — ভিডিও ভয়েস ছাড়া (নীরব) রেন্ডার হবে। ব্যর্থ দৃশ্যগুলোর 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন, অথবা Gemini ভয়েস ব্যবহার করুন।';
       } else {
         msg = bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে ভয়েস তৈরি হয়েছে';
         if (c.failed) msg += ' — ' + bnNum(c.failed) + 'টিতে ব্যর্থ, ভয়েস ছাড়াই রেন্ডার হবে';
@@ -948,16 +1117,6 @@
     out[0] = (v & (0xFF >> len)) | (0x80 >> (len - 1));
     return out;
   }
-  /* Rewrite a size field at sizeOff (old length oldLen) to newValue.
-     The field only ever grows (never shrinks) — a wider vint still holds
-     the same value. Returns the byte delta (newLen - oldLen). */
-  function ebmlRewriteSize(arr, sizeOff, oldLen, newValue) {
-    var newLen = Math.max(oldLen, ebmlSizeVintLen(newValue));
-    var enc = ebmlEncodeSize(newValue, newLen);
-    var args = [sizeOff, oldLen].concat(enc);
-    arr.splice.apply(arr, args);
-    return newLen - oldLen;
-  }
   function ebmlFindChild(bytes, dataOff, dataEnd, wantedId) {
     var off = dataOff;
     while (off + 2 <= dataEnd) {
@@ -976,45 +1135,85 @@
     }
     return null;
   }
+  /* ================= Fix R3-1: WebM duration metadata (head-only) ====
+     MediaRecorder-এর WebM-এ Duration তথ্য থাকে না — প্লেয়ারে মোট সময়
+     0:00 দেখায়, সিক ভাঙে। আগের (Round-2) সংস্করণ পুরো ফাইলটিকে
+     (১২১ MB) একটা সাধারণ JS অ্যারেতে বদলে ফেলত — ১২ কোটি সংখ্যার
+     অ্যারে + splice — তাতেই ১৮০ সেকেন্ডের রেন্ডারের শেষে ট্যাব জমে
+     যেত ("cdp_not_ready")। নতুন সংস্করণ শুধু ফাইলের প্রথম ১ MB পড়ে:
+     Duration এলিমেন্ট (ID 0x4489) Segment > Info-র ভেতরেই থাকে।
+     Duration থাকলে তার ৮ বাইটের float জায়গাতেই বদলে দেওয়া হয়
+     (কাঠামো বদলায় না); না থাকলে ১১ বাইটের নতুন এলিমেন্ট ঢোকানো হয়
+     আর Info-র সাইজ ঠিক করা হয় (একই vint চওড়ায়)। বাকি ফাইল ছোঁয়া
+     হয় না — Blob([patchedHead, blob.slice(HEAD)]) দিয়ে জোড়া
+     লাগানো হয়। কোনো ধাপে গোলমাল হলে আসল ফাইলই ফেরত যায়
+     ({ fixed: false }) — রেকর্ডিং কখনো হারায় না। */
+  var WEBM_HEAD_LEN = 1024 * 1024;
   function fixWebmDuration(blob, durationSeconds) {
-    return blob.arrayBuffer().then(function (ab) {
-      var arr = Array.prototype.slice.call(new Uint8Array(ab));
-      var head = ebmlFindChild(arr, 0, arr.length, 0x18538067); /* Segment */
+    return blob.slice(0, WEBM_HEAD_LEN).arrayBuffer().then(function (ab) {
+      var bytes = new Uint8Array(ab);
+      var head = ebmlFindChild(bytes, 0, bytes.length, 0x18538067); /* Segment */
       if (!head) return { blob: blob, fixed: false, reason: 'Segment পাওয়া যায়নি' };
-      var info = ebmlFindChild(arr, head.dataOff, head.dataEnd, 0x1549A966); /* Info */
+      var info = ebmlFindChild(bytes, head.dataOff, head.dataEnd, 0x1549A966); /* Info */
       if (!info) return { blob: blob, fixed: false, reason: 'Info পাওয়া যায়নি' };
       var tsScale = 1000000, durEl = null, off = info.dataOff;
       while (off + 2 <= info.dataEnd) {
-        var id = ebmlReadId(arr, off);
+        var id = ebmlReadId(bytes, off);
         if (!id) break;
-        var size = ebmlReadSize(arr, off + id.len);
+        var size = ebmlReadSize(bytes, off + id.len);
         if (!size) break;
         var dOff = off + id.len + size.len;
         var dEnd = size.unknown ? info.dataEnd : Math.min(info.dataEnd, dOff + size.value);
         if (id.value === 0x2AD7B1 && size.value >= 1 && size.value <= 8) { /* TimestampScale */
           var v = 0;
-          for (var k = 0; k < size.value; k++) v = v * 256 + arr[dOff + k];
+          for (var k = 0; k < size.value; k++) v = v * 256 + bytes[dOff + k];
           if (v > 0) tsScale = v;
         }
-        if (id.value === 0x4489) durEl = { off: off, total: dEnd - off };
+        if (id.value === 0x4489) durEl = { off: off, dataOff: dOff, size: size.value, total: dEnd - off };
         if (size.unknown) break;
         off = dEnd;
       }
       var durMs = durationSeconds * 1000000000 / tsScale;
       var fbuf = new ArrayBuffer(8);
       new DataView(fbuf).setFloat64(0, durMs, false); /* big-endian */
-      var durBytes = [0x44, 0x89, 0x88].concat(Array.prototype.slice.call(new Uint8Array(fbuf)));
-      var removed = 0;
-      if (durEl) { arr.splice(durEl.off, durEl.total); removed = durEl.total; }
-      arr.splice.apply(arr, [info.dataOff, 0].concat(durBytes));
-      var newInfoSize = (info.dataEnd - info.dataOff) - removed + durBytes.length;
-      var infoSizeDelta = ebmlRewriteSize(arr, info.sizeOff, info.sizeLen, newInfoSize);
-      if (!head.unknownSize) {
-        ebmlRewriteSize(arr, head.sizeOff, head.sizeLen,
-          head.size + (durBytes.length - removed) + infoSizeDelta);
+      var fbytes = new Uint8Array(fbuf);
+      if (durEl && durEl.size === 8) {
+        /* In-place: same 11 bytes, only the float changes. */
+        var patched = new Uint8Array(bytes);
+        patched.set(fbytes, durEl.dataOff);
+        return { blob: new Blob([patched, blob.slice(WEBM_HEAD_LEN)], { type: 'video/webm' }),
+                 fixed: true, method: 'Duration লেখা হয়েছে' };
       }
-      return { blob: new Blob([new Uint8Array(arr)], { type: 'video/webm' }),
-               fixed: true, method: durEl ? 'Duration লেখা হয়েছে' : 'Duration ঢোকানো হয়েছে' };
+      if (durEl) return { blob: blob, fixed: false, reason: 'Duration এলিমেন্টের আকার অচেনা' };
+      /* Insert a new 11-byte Duration element at the start of Info. */
+      var durBytes = new Uint8Array(11);
+      durBytes[0] = 0x44; durBytes[1] = 0x89; durBytes[2] = 0x88;
+      durBytes.set(fbytes, 3);
+      var newInfoSize = (info.dataEnd - info.dataOff) + durBytes.length;
+      if (ebmlSizeVintLen(newInfoSize) !== info.sizeLen) {
+        /* Info-র সাইজের vint চওড়া হলে অফসেট বদলে যায় — নিরাপদে ছেড়ে দিই। */
+        return { blob: blob, fixed: false, reason: 'Info-র সাইজ লেখা যায়নি' };
+      }
+      var out = new Uint8Array(bytes.length + durBytes.length);
+      out.set(bytes.subarray(0, info.dataOff), 0);
+      out.set(durBytes, info.dataOff);
+      out.set(bytes.subarray(info.dataOff), info.dataOff + durBytes.length);
+      /* Rewrite Info size in place (same vint width). */
+      var enc = ebmlEncodeSize(newInfoSize, info.sizeLen);
+      for (var i = 0; i < enc.length; i++) out[info.sizeOff + i] = enc[i];
+      if (!head.unknownSize) {
+        /* Chrome writes Segment size as unknown, so this is normally
+           skipped; a known-size Segment gets its size fixed too when
+           the vint width still fits — otherwise the old size stays,
+           which is still a playable file. */
+        var newHeadSize = head.size + durBytes.length;
+        if (ebmlSizeVintLen(newHeadSize) === head.sizeLen) {
+          var enc2 = ebmlEncodeSize(newHeadSize, head.sizeLen);
+          for (var j = 0; j < enc2.length; j++) out[head.sizeOff + j] = enc2[j];
+        }
+      }
+      return { blob: new Blob([out, blob.slice(WEBM_HEAD_LEN)], { type: 'video/webm' }),
+               fixed: true, method: 'Duration ঢোকানো হয়েছে' };
     });
   }
 
@@ -1383,29 +1582,37 @@
         /* Real container from the recorder itself, not the request. */
         var info = mimeInfo(rec.mimeType || mime);
         var rawBlob = new Blob(chunks, { type: info.type });
-        /* Round-2 fix: MediaRecorder WebM-এ Duration তথ্য থাকে না — প্লেয়ারে
-           মোট সময় 0:00 দেখায়, সিক ভাঙে। fixWebmDuration() দিয়ে আসল মোট
-           সময় লিখে তবে প্রিভিউ/ডাউনলোড দেখানো হয়; লেখা না গেলে আসল ফাইলই
-           দেওয়া হয় আর সেটা স্পষ্ট জানানো হয়। */
-        var fixedP = (info.ext === 'webm')
-          ? fixWebmDuration(rawBlob, total).catch(function () { return { blob: rawBlob, fixed: false, reason: 'লেখা যায়নি' }; })
-          : Promise.resolve({ blob: rawBlob, fixed: false, reason: '' });
-        fixedP.then(function (fixed) {
+        /* Fix R3-1: the recording is shown FIRST, from the raw blob —
+           the tab never sits without a player/download while the
+           Duration patch runs. The patch is head-only (first 1 MB),
+           so it finishes in milliseconds; if it fails, the raw file
+           stays downloadable with an honest note. */
+        renderResult = { blob: rawBlob, ext: info.ext };
+        var rawUrl = URL.createObjectURL(rawBlob);
+        var pv = $('renderPreview');
+        pv.src = rawUrl; pv.hidden = false;
+        $('btnDownloadVideo').hidden = false;
+        $('btnDownloadVideo').textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
+        $('renderProgress').value = 100;
+        $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
+        var c = voiceCounts();
+        var voiceBit = (c.done === 0)
+          ? 'ভয়েস ছাড়া — কোনো দৃশ্যে ভয়েস নেই, ভিডিওটি নীরব'
+          : ('ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে আছে' + (c.failed ? ', ' + bnNum(c.failed) + 'টিতে ব্যর্থ' : ''));
+        var baseMsg = 'ভিডিও তৈরি! (' + (rawBlob.size / 1048576).toFixed(1) + ' MB, ' + info.label + ', মোট ' + bnNum(total.toFixed(1)) + ' সেকেন্ড) — নিচে দেখুন ও ডাউনলোড করুন। ' + voiceBit + '।';
+        if (rafStalled) baseMsg += ' (ট্যাব ব্যাকগ্রাউন্ডে থাকায় rAF থেমে গিয়েছিল — ওয়াচডগ দিয়ে পুরো দৈর্ঘ্য রেকর্ড হয়েছে।)';
+        setStatus(baseMsg + (info.ext === 'webm' ? ' দৈর্ঘ্যের তথ্য ঠিক করা হচ্ছে…' : ''), 'ok');
+        finalizeRender();
+        var showDone = function (fixed) {
           var blob = fixed.blob;
-          renderResult = { blob: blob, ext: info.ext };
-          var url = URL.createObjectURL(blob);
-          var pv = $('renderPreview');
-          pv.src = url; pv.hidden = false;
-          $('btnDownloadVideo').hidden = false;
-          $('btnDownloadVideo').textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
-          $('renderProgress').value = 100;
-          $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
-          var c = voiceCounts();
-          var voiceBit = (c.done === 0)
-            ? 'ভয়েস ছাড়া — কোনো দৃশ্যে ভয়েস নেই, ভিডিওটি নীরব'
-            : ('ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে আছে' + (c.failed ? ', ' + bnNum(c.failed) + 'টিতে ব্যর্থ' : ''));
-          var doneMsg = 'ভিডিও তৈরি! (' + (blob.size / 1048576).toFixed(1) + ' MB, ' + info.label + ', মোট ' + bnNum(total.toFixed(1)) + ' সেকেন্ড) — নিচে দেখুন ও ডাউনলোড করুন। ' + voiceBit + '।';
-          if (rafStalled) doneMsg += ' (ট্যাব ব্যাকগ্রাউন্ডে থাকায় rAF থেমে গিয়েছিল — ওয়াচডগ দিয়ে পুরো দৈর্ঘ্য রেকর্ড হয়েছে।)';
+          var url = rawUrl;
+          if (fixed.fixed && blob !== rawBlob) {
+            renderResult = { blob: blob, ext: info.ext };
+            url = URL.createObjectURL(blob);
+            pv.src = url;
+            URL.revokeObjectURL(rawUrl);
+          }
+          var doneMsg = baseMsg;
           if (info.ext === 'webm') {
             doneMsg += fixed.fixed ? ' (দৈর্ঘ্যের তথ্য ঠিক করা হয়েছে।)' : ' (সতর্কতা: দৈর্ঘ্যের তথ্য লেখা যায়নি — প্লেয়ারে মোট সময় 0:00 দেখাতে পারে।)';
           }
@@ -1422,8 +1629,18 @@
             }
           };
           probe.src = url;
-          finalizeRender();
-        });
+        };
+        if (info.ext === 'webm') {
+          /* Yield once so the "তৈরি!" state + download button paint
+             before the patch runs — the tab must stay visibly alive. */
+          setTimeout(function () {
+            fixWebmDuration(rawBlob, total).then(showDone).catch(function () {
+              showDone({ blob: rawBlob, fixed: false, reason: 'লেখা যায়নি' });
+            });
+          }, 50);
+        } else {
+          showDone({ blob: rawBlob, fixed: false, reason: '' });
+        }
       };
 
       function tick() {
@@ -1491,10 +1708,10 @@
     gv.value = 'Fenrir';
 
     document.querySelectorAll('input[name="imgSource"]').forEach(function (r) {
-      r.addEventListener('change', refreshKeyState);
+      r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
     });
     document.querySelectorAll('input[name="voiceEngine"]').forEach(function (r) {
-      r.addEventListener('change', refreshKeyState);
+      r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
     });
     $('btnSaveKey2').addEventListener('click', function () {
       TTS.setGeminiKey($('geminiKey2').value.trim());
@@ -1504,8 +1721,10 @@
     });
     $('musicVol').addEventListener('input', function () {
       $('musicVolVal').textContent = $('musicVol').value + '%';
+      saveProject();
     });
     $('musicLib').addEventListener('change', function () {
+      saveProject();
       var url = $('musicLib').value;
       if (!url) { state.music = { blob: null, name: '', url: '' }; $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।'; return; }
       var label = $('musicLib').options[$('musicLib').selectedIndex].textContent;
@@ -1553,9 +1772,20 @@
       renderScenes();
       setStatus(lines.length + 'টি দৃশ্য তৈরি হয়েছে।', 'ok');
     });
+    $('imgSeedInput').addEventListener('change', function () {
+      var v = parseInt(String($('imgSeedInput').value || '').replace(/[^0-9]/g, ''), 10);
+      if (v >= 1 && v <= 999999999) {
+        state.imgSeed = v; $('imgSeedInput').value = String(v);
+        setStatus('Seed ঠিক করা হয়েছে: ' + v + ' — এই seed-এ ছবি বানালে আগের মতোই আসবে।', 'ok');
+      } else {
+        $('imgSeedInput').value = String(getImgSeed());
+      }
+      saveProject();
+    });
     $('btnRerollSeed').addEventListener('click', function () {
       state.imgSeed = 1 + Math.floor(Math.random() * 999999999);
-      $('imgSeedVal').textContent = state.imgSeed;
+      $('imgSeedInput').value = String(state.imgSeed);
+      saveProject();
     });
     $('btnAddScene').addEventListener('click', function () {
       state.scenes.push(newScene(''));
@@ -1577,8 +1807,46 @@
       if (!renderResult) return;
       TTS.downloadBlob(renderResult.blob, ($('projTitle').value || 'ai-video') + '.' + renderResult.ext);
     });
+    /* Fix R3-4: restore the saved project (if any) before the first
+       render, and persist settings fields on every change. */
+    ['projTitle', 'aspectSel', 'styleSel', 'defaultSceneSecs', 'charDesc', 'scriptText'].forEach(function (id) {
+      var fld = $(id);
+      if (fld) fld.addEventListener('input', saveProject);
+    });
+    ['voicePreset2', 'geminiVoice2'].forEach(function (id) {
+      var fld = $(id);
+      if (fld) fld.addEventListener('change', saveProject);
+    });
+    $('btnNewProject').addEventListener('click', function () {
+      if (!confirm('বর্তমান প্রজেক্টটি মুছে নতুন করে শুরু করবেন? সংরক্ষিত প্রজেক্টটিও মুছে যাবে।')) return;
+      try { localStorage.removeItem(PROJECT_KEY); } catch (e) {}
+      state.scenes = []; state.imgSeed = 0;
+      state.character = { imageBase64: '', imageMime: '', name: '' };
+      state.music = { blob: null, name: '', url: '' };
+      $('projTitle').value = 'ai-video'; $('scriptText').value = '';
+      $('charDesc').value = CHARACTER_DEFAULT;
+      $('imgSeedInput').value = ''; $('musicLib').value = '';
+      $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।';
+      $('refImage').value = ''; $('refPreview').style.display = 'none';
+      renderScenes();
+      setStatus('নতুন প্রজেক্ট শুরু হয়েছে।', 'ok');
+    });
+    window.addEventListener('beforeunload', function () { saveProjectNow(true); });
+    /* Fix R3-2: warm up speechSynthesis voices early — getVoices() is
+       empty until the browser loads them; calling it + listening for
+       voiceschanged makes the 🔊 buttons work when clicked later. */
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.addEventListener('voiceschanged', function () {});
+      }
+    } catch (e) {}
+    var restored = restoreProject();
     refreshKeyState();
     renderScenes();
+    if (restored > 0) {
+      setStatus('আগের প্রজেক্ট ফিরিয়ে আনা হয়েছে (' + restored + 'টি দৃশ্য)। ছবি ও আপলোড করা মিউজিক ফাইল সংরক্ষিত হয় না — একই seed + প্রম্পটে ছবি আবার বানালে একইরকম আসবে।', 'ok');
+    }
   }
 
   init();
