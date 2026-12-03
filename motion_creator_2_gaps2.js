@@ -1015,14 +1015,23 @@
     G2.stockResults = [];
     refreshStockPanel();
     var jobs = [];
+    /* FIX (2026-12-03): remember WHY Openverse failed instead of a generic
+       message, and fall back to Wikimedia Commons (free, no key, CORS
+       enabled) when Openverse is blocked/unreachable from this browser.
+       The Openverse endpoint/params/response shape were verified correct
+       against the live API (200, results[].url/thumbnail/title) — the
+       live-browser failure was the request itself being rejected (e.g.
+       Cloudflare 403 on a flagged UA/IP, or the anonymous rate limit),
+       so a second free source + a cause-naming message is the fix. */
+    var ovFailed = null; /* { kind: 'http'|'network', status?: number } */
     jobs.push(fetch('https://api.openverse.org/v1/images/?q=' + encodeURIComponent(query) + '&page_size=12')
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); })
       .then(function (j) {
         (j.results || []).forEach(function (it) {
           if (it.url) G2.stockResults.push({ thumb: it.thumbnail || it.url, full: it.url, title: it.title || '', source: 'Openverse', isVideo: false });
         });
       })
-      .catch(function (e) { G2.stockStatus = 'Openverse খুঁজতে সমস্যা হয়েছে — আবার চেষ্টা করুন।'; }));
+      .catch(function (e) { ovFailed = (e && e.http) ? { kind: 'http', status: e.http } : { kind: 'network' }; }));
     var pk = pexelsKey();
     if (pk) {
       jobs.push(fetch('https://api.pexels.com/v1/search?query=' + encodeURIComponent(query) + '&per_page=6', { headers: { Authorization: pk } })
@@ -1041,10 +1050,39 @@
         }).catch(function () {}));
     }
     Promise.all(jobs).then(function () {
-      if (!G2.stockResults.length && !/সমস্যা/.test(G2.stockStatus || '')) G2.stockStatus = 'কিছু পাওয়া যায়নি — অন্য শব্দে খুঁজুন।';
-      else if (G2.stockResults.length) G2.stockStatus = G2.stockResults.length + 'টি ফলাফল — ক্লিক করলে বর্তমান দৃশ্যে বসবে।';
+      if (G2.stockResults.length) {
+        G2.stockStatus = G2.stockResults.length + 'টি ফলাফল — ক্লিক করলে বর্তমান দৃশ্যে বসবে।';
+        refreshStockPanel();
+        return;
+      }
+      if (ovFailed && !pk) {
+        /* Openverse failed and no Pexels key — try Wikimedia Commons. */
+        G2.stockStatus = 'Openverse থেকে পাওয়া যায়নি — Wikimedia Commons-এ খুঁজছি…';
+        refreshStockPanel();
+        fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrsearch=' + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=300&origin=*')
+          .then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); })
+          .then(function (j) {
+            ((j.query && j.query.pages) || []).forEach(function (p) {
+              var ii = (p.imageinfo && p.imageinfo[0]) || {};
+              var u = ii.thumburl || ii.url;
+              if (u) G2.stockResults.push({ thumb: u, full: ii.url || u, title: String(p.title || '').replace(/^File:/, ''), source: 'Wikimedia Commons', isVideo: false });
+            });
+            if (G2.stockResults.length) G2.stockStatus = G2.stockResults.length + 'টি ফলাফল (Wikimedia Commons) — ক্লিক করলে বর্তমান দৃশ্যে বসবে।';
+            else G2.stockStatus = stockFailMessage(ovFailed);
+            refreshStockPanel();
+          })
+          .catch(function () { G2.stockStatus = stockFailMessage(ovFailed); refreshStockPanel(); });
+        return;
+      }
+      if (ovFailed) { G2.stockStatus = stockFailMessage(ovFailed); refreshStockPanel(); return; }
+      G2.stockStatus = 'কিছু পাওয়া যায়নি — অন্য শব্দে খুঁজুন।';
       refreshStockPanel();
     });
+  }
+  function stockFailMessage(ovFailed) {
+    if (ovFailed && ovFailed.kind === 'http' && ovFailed.status === 429) return 'Openverse এখন অনেক অনুরোধ পেয়েছে (429) — একটু পরে আবার চেষ্টা করুন।';
+    if (ovFailed && ovFailed.kind === 'http') return 'Openverse সাড়া দিচ্ছে না (HTTP ' + ovFailed.status + ') — এই ব্রাউজার/নেটওয়ার্ক থেকে Openverse ব্লক হচ্ছে মনে হচ্ছে।';
+    return 'Openverse-এ পৌঁছানো যাচ্ছে না — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।';
   }
   function refreshStockPanel() {
     var drawer = document.getElementById('mmLeftDrawer');

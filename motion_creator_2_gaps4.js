@@ -900,7 +900,17 @@
         + '<label title="স্পিচ বাবল দেখান" style="font-size:11px;color:#94a3b8;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="mc2g4Bubbles" ' + (MC2.project.showBubbles !== false ? 'checked' : '') + ' /> বাবল</label>'
         + '<button type="button" id="mc2g4TplBtn" title="My Templates & Styles" style="background:#161f31;border:1px solid #28354f;color:#cbd5e1;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px">💾 টেমপ্লেট</button>'
         + '</span>';
-      html = html.replace('id="mmBtnExport"', controls + 'id="mmBtnExport"');
+      /* FIX (2026-12-03): the G4 controls must be inserted BEFORE the whole
+         Export <button> tag — never inside it. The old code did
+         html.replace('id="mmBtnExport"', controls + 'id="mmBtnExport"'),
+         which dropped a <span> (with nested <select>/<button>) between
+         `class="mm-gold-btn"` and `id=`, i.e. inside the opening tag. The
+         browser then auto-closed the Export button at the nested <button>
+         and spilled `id="mmBtnExport" data-g2-export="1" style="…">` as
+         visible raw text, leaving "⬇ এক্সপোর্ট" as plain text. */
+      var expMarker = '<button type="button" class="mm-gold-btn" id="mmBtnExport"';
+      var expIdx = html.indexOf(expMarker);
+      if (expIdx !== -1) html = html.slice(0, expIdx) + controls + html.slice(expIdx);
     } catch (e) {}
     return html;
   });
