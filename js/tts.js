@@ -44,16 +44,54 @@
      The v2 token is a custom SHA-256 variant (tweaked round constant
      and initial state) plus a CS64 checksum, ported 1:1 from the
      open-source edge-tts drm.py — no key, no secret, pure arithmetic.
+     ROUND-2 DIAGNOSIS (Dec 2026, after the v2 fix still failed 0/12 in
+     the cloud browser): this file was compared field-by-field with the
+     edge-tts 7.x library source (communicate.py / drm.py / protocol.py /
+     constants.py, master branch): endpoint, TrustedClientToken,
+     ConnectionId format (32 hex, no dashes), Sec-MS-GEC v2 token math,
+     Sec-MS-GEC-Version "2-143.0.3650.75", X-Timestamp format (incl. the
+     trailing "Z" quirk on the SSML message), speech.config JSON, SSML
+     shape and the 2-byte-header binary framing ALL match. The token
+     was never the (only) problem. Three remaining differences, all in
+     the WebSocket HANDSHAKE, which a browser page cannot control:
+     (1) the library sends Origin:
+     chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold, a Cookie:
+     muid=<random> header and an Edge User-Agent — the browser sends
+     the page's own Origin and UA and no Cookie header; (2) in Oct 2026
+     Microsoft migrated the synthesis host (see EDGE_WSS_BASE_NEW) —
+     the old host's handshake now 403s for some clients; both hosts
+     were tried from browsers and both failed, so the host alone is
+     not the cause either; (3) the service rate-limits rapid
+     connections (~5 in a burst, then ~1 per 3-4 s, ~15-20/min) — 12
+     scenes synthesized back-to-back trip this, and a shared cloud
+     egress IP can already be over the limit (0/12). What this file
+     does about it: the retry ladder in edgeTtsOneChunk() tries BOTH
+     endpoints, the v2 token on adjacent 5-minute windows (the library
+     corrects clock skew from the server Date header on 403 — browsers
+     cannot read that header, so adjacent windows are the browser-side
+     equivalent), a 4-second backoff retry for rate limits, and the
+     legacy v1 token last. What it CANNOT do: send the extension
+     Origin / muid cookie / Edge UA. If Microsoft enforces those,
+     Edge TTS can never work from a plain web page — the honest
+     fallback is the browser voice (listen-only) or Gemini TTS (file,
+     own key). This sandbox blocks ALL WebSocket handshakes, so none
+     of this is live-verifiable here; only the token math (Node, vs
+     the Python library) and the code comparison above were verified.
      Browsers also cannot send the desktop library's Origin
      (chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold) or its
      `Cookie: muid=...` header; the page's own Origin is sent instead.
-     That is an untestable-from-here risk (this sandbox blocks ALL
-     WebSocket handshakes, even to public echo servers), so the code
-     still retries once with the v1 token and, if Edge still fails,
-     falls back AUTOMATICALLY to the browser voice — see
-     speakTextWithFallback(). */
+     If Edge still fails, the code falls back AUTOMATICALLY to the
+     browser voice — see speakTextWithFallback(). */
   var EDGE_TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
   var EDGE_WSS_BASE = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
+  /* Round-2 endpoint (Oct 2026 migration): Microsoft moved the read-aloud
+     synthesis host to api.msedgeservices.com; the old bing.com handshake
+     now 403s for some clients. Auth param here is Ocp-Apim-Subscription-Key
+     (same public token value); Sec-MS-GEC / Sec-MS-GEC-Version /
+     ConnectionId are still accepted as extra query params. Both hosts are
+     tried by the retry ladder below — neither worked from a browser yet,
+     so the host alone is not the cause. */
+  var EDGE_WSS_BASE_NEW = 'wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1';
   var EDGE_SEC_MS_GEC_VERSION = '2-143.0.3650.75';
   var EDGE_SEC_MS_GEC_VERSION_V1 = '1-130.0.2849.68';
   var EDGE_AUDIO_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
@@ -342,13 +380,23 @@
     return sha256HexStd(edgeTicksString(unixSeconds) + EDGE_TRUSTED_CLIENT_TOKEN);
   }
 
-  function edgeWssUrl(kind) {
+  function edgeWssUrl(kind, endpoint, unixSeconds) {
     /* Browsers cannot set WebSocket headers, so all auth rides in the
        URL query string. ConnectionId is a fresh random UUID per socket.
-       kind: 'v2' (current) or 'v1' (legacy retry) or 'none'. */
-    var nowSec = Date.now() / 1000;
-    var base = EDGE_WSS_BASE + '?TrustedClientToken=' + EDGE_TRUSTED_CLIENT_TOKEN
-      + '&ConnectionId=' + uuidHex();
+       kind: 'v2' (current) or 'v1' (legacy retry) or 'none'.
+       endpoint: 'bing' (library default) or 'msedge' (Oct 2026 new host,
+       auth param Ocp-Apim-Subscription-Key, same token value).
+       unixSeconds: token time base — adjacent 5-minute windows are used
+       for the clock-skew retries (see edgeTtsOneChunk). */
+    var nowSec = unixSeconds || Date.now() / 1000;
+    var base;
+    if (endpoint === 'msedge') {
+      base = EDGE_WSS_BASE_NEW + '?Ocp-Apim-Subscription-Key=' + EDGE_TRUSTED_CLIENT_TOKEN
+        + '&ConnectionId=' + uuidHex();
+    } else {
+      base = EDGE_WSS_BASE + '?TrustedClientToken=' + EDGE_TRUSTED_CLIENT_TOKEN
+        + '&ConnectionId=' + uuidHex();
+    }
     if (kind === 'v2') {
       return base + '&Sec-MS-GEC=' + generateSecMsGecV2(nowSec)
         + '&Sec-MS-GEC-Version=' + EDGE_SEC_MS_GEC_VERSION;
@@ -402,13 +450,9 @@
       + '</prosody></voice></speak>';
   }
 
-  function edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, tokenKind) {
-    var url;
-    try {
-      url = edgeWssUrl(tokenKind);
-    } catch (e) {
-      return Promise.reject(new Error('Edge টোকেন বানানো যায়নি: ' + (e.message || e)));
-    }
+  function edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, url) {
+    /* url is built by the caller (edgeTtsOneChunk) so one chunk can be
+       retried on the other endpoint / another time window. */
     return new Promise(function (resolve, reject) {
       var audioParts = [];
       var finished = false;
@@ -500,7 +544,7 @@
 
       ws.onerror = function () {
         if (!audioParts.length) {
-          done(new Error('Edge TTS-এ সংযোগ করা যায়নি (সার্ভার সংযোগ প্রত্যাখ্যান করেছে বা ব্যস্ত)। একটু পরে আবার চেষ্টা করুন, অথবা Gemini ভয়েস / ব্রাউজার ভয়েস ব্যবহার করুন।'));
+          done(new Error('Edge TTS-এ সংযোগ করা যায়নি (সার্ভার সংযোগ প্রত্যাখ্যান করেছে, ব্যস্ত, অথবা প্রতি মিনিটের সীমা শেষ)। একটু পরে আবার চেষ্টা করুন, অথবা Gemini ভয়েস / ব্রাউজার ভয়েস ব্যবহার করুন।'));
         }
       };
       ws.onclose = function () {
@@ -513,18 +557,57 @@
   }
 
   function edgeTtsOneChunk(text, voice, pitch, rate, timeoutMs) {
-    /* First attempt: current v2 token on the original bing endpoint.
-       If the server rejects the handshake before any audio arrives,
-       retry once with the legacy v1 token (some servers/regions may
-       still accept it). A failure AFTER audio started is not retried
-       — the partial audio is kept. */
-    return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, 'v2')
-      .catch(function (err) {
-        if (err && err.noAudio) {
-          return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, 'v1');
-        }
-        throw err;
+    /* Round-2 retry ladder (see the note at the top of this file). Each
+       step runs ONLY if the previous one failed before any audio arrived
+       (err.noAudio) — a failure AFTER audio started is not retried, the
+       partial audio is kept by the caller path that closed the socket.
+       Order: (1) library-default host, v2 token, current window;
+       (2) new Oct-2026 host, v2 token — this combination was never tried
+       from our pages before; (3) same, after a 4 s pause, because the
+       service rate-limits rapid connections (~5 in a burst, ~15-20/min);
+       (4)(5) v2 token on the adjacent 5-minute windows — the browser
+       cannot read the server Date header the Python library uses to
+       correct clock skew, so adjacent windows are the equivalent;
+       (6) legacy v1 token, last resort. Worst case the ladder takes
+       ~a minute per chunk (handshake rejections fail fast, usually
+       ~1 s each); a stalled handshake is cut off by the 10 s guard. */
+    var nowSec = Date.now() / 1000;
+    var attempts = [
+      { endpoint: 'bing', kind: 'v2', offset: 0, waitBefore: 0 },
+      { endpoint: 'msedge', kind: 'v2', offset: 0, waitBefore: 0 },
+      { endpoint: 'msedge', kind: 'v2', offset: 0, waitBefore: 4000 },
+      { endpoint: 'bing', kind: 'v2', offset: -300, waitBefore: 0 },
+      { endpoint: 'msedge', kind: 'v2', offset: 300, waitBefore: 0 },
+      { endpoint: 'bing', kind: 'v1', offset: 0, waitBefore: 0 }
+    ];
+    var lastErr = null;
+    var result = null;
+    var chain = Promise.resolve();
+    attempts.forEach(function (att) {
+      chain = chain.then(function () {
+        if (result) return;
+        var wait = att.waitBefore
+          ? new Promise(function (res) { setTimeout(res, att.waitBefore); })
+          : Promise.resolve();
+        return wait.then(function () {
+          var url;
+          try {
+            url = edgeWssUrl(att.kind, att.endpoint, nowSec + att.offset);
+          } catch (e) {
+            throw new Error('Edge টোকেন বানানো যায়নি: ' + (e.message || e));
+          }
+          return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, url);
+        }).then(function (blob) { result = blob; })
+        .catch(function (err) {
+          if (err && err.noAudio) { lastErr = err; return; }
+          throw err;
+        });
       });
+    });
+    return chain.then(function () {
+      if (result) return result;
+      throw lastErr || new Error('Edge TTS ব্যর্থ।');
+    });
   }
 
   function edgeTtsMp3(opts) {
