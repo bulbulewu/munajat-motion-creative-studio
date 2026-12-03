@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drive সেটআপ — Munajat Motion Video Studio (Web)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  code { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+  pre { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #1e293b; padding: 8px; text-align: left; }
+  th { background: #0f172a; color: #f8fafc; }
+  ol li, ul li { margin-bottom: 6px; }
+  .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
+    <span class="muted">Web v2.0 · ব্রাউজারেই চলে</span>
+  </div>
+
+  <h1>📁 Drive সেটআপ — Drive Publish Queue</h1>
+  <p class="sub">তৈরি ভিডিও (MP4) + সময়সূচি (schedule.json) Drive ফোল্ডারে রাখুন — ডেস্কটপ অ্যাপ বা Scheduler সেখান থেকে পাবলিশ করবে।</p>
+
+  <div class="card">
+    <h2>কিউ ফোল্ডার — Queue folder</h2>
+    <p>
+      <a class="btn" href="https://drive.google.com/drive/folders/1SYoeHRoQnCaZjQkS7AXswJZNCmUoWZwP" target="_blank" rel="noopener">📁 Munajat Publish Queue ফোল্ডার খুলুন</a>
+    </p>
+    <p class="muted">ফোল্ডার ID: <code>1SYoeHRoQnCaZjQkS7AXswJZNCmUoWZwP</code></p>
+    <p>আপনার PC-তে Drive for Desktop সিঙ্ক থাকলে ফোল্ডারটি এখানে আসবে: <code>G:\My Drive\Munajat Publish Queue</code></p>
+  </div>
+
+  <div class="card">
+    <h2>পদ্ধতি A — Drive for Desktop (সুপারিশকৃত / Recommended)</h2>
+    <p>কোনো ইন-অ্যাপ সাইন-ইন লাগে না — আপনার PC-তেই Drive সিঙ্ক হয়।</p>
+    <ol>
+      <li>Google-এর <b>Drive for Desktop</b> ইনস্টল করে আপনার Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন।</li>
+      <li>উপরের <b>Munajat Publish Queue</b> ফোল্ডারটি খুলুন (PC-তে <code>G:\My Drive\Munajat Publish Queue</code>)।</li>
+      <li>তৈরি MP4 ফাইলটি ফোল্ডারে রাখুন (যেমন: <code>charger-juddho.mp4</code>)।</li>
+      <li>একই ফোল্ডারে <code>schedule.json</code> রাখুন — নিচের ফরম্যাটে (Scheduler পাতা থেকে "schedule.json ডাউনলোড" করলেও হবে)।</li>
+      <li>ডেস্কটপ অ্যাপের Scheduler-এ গিয়ে এন্ট্রিটি দেখুন — <b>approved: true</b> শুধুমাত্র সেই ভিডিওর জন্য দিন যেটি সত্যিই পাবলিশ করতে চান।</li>
+    </ol>
+    <div class="note warn">
+      <b>অনুমোদনের নিয়ম (Approval rule — স্থায়ী):</b> <code>approved: true</code> না থাকলে কোনো ভিডিও
+      পাবলিশ হবে না — সময় পার হয়ে গেলেও সেটি HELD থাকবে। প্রতিটি ভিডিওর জন্য আলাদাভাবে অনুমোদন দিতে হয়।
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>পদ্ধতি B — নিজের Google Cloud OAuth client (উন্নত / Advanced)</h2>
+    <p>আপনি চাইলে আপনার নিজের Google Cloud প্রজেক্টে একটি OAuth client বানিয়ে Drive-এর <code>drive.file</code>
+    স্কোপ দিয়ে শুধুমাত্র এই অ্যাপের বানানো ফাইলগুলোতে অ্যাক্সেস দিতে পারেন।</p>
+    <ol>
+      <li>Google Cloud Console → নতুন প্রজেক্ট → <b>APIs &amp; Services → Credentials → Create Credentials → OAuth client ID</b> (Web application)।</li>
+      <li>Authorized redirect URI-তে Scheduler পাতার ঠিকানা যোগ করুন।</li>
+      <li>স্কোপ: শুধু <code>https://www.googleapis.com/auth/drive.file</code> — পুরো Drive নয়, ইমেইল নয়।</li>
+      <li>Client ID / secret Scheduler পাতায় দিন।</li>
+    </ol>
+    <p class="muted">এই ওয়েব সংস্করণে এখনো ইন-অ্যাপ Drive আপলোড বোতাম নেই — তাই আপাতত পদ্ধতি A ব্যবহার করুন,
+    অথবা drive.google.com-এ গিয়ে ফাইলগুলো নিজে আপলোড করুন। যেকোনো সময় Google অ্যাকাউন্ট → Third-party access
+    থেকে অনুমতি প্রত্যাহার (revoke) করা যায়।</p>
+  </div>
+
+  <div class="card">
+    <h2>schedule.json ফরম্যাট — Queue file format</h2>
+    <p>ফাইলটি <code>{"entries": [...]}</code> অথবা সরাসরি তালিকা <code>[...]</code> — দুটোই চলে।</p>
+    <pre>{
+  "entries": [
+    {
+      "id": "drive-20261203-0001",
+      "filename": "charger-juddho.mp4",
+      "title": "চার্জার যুদ্ধ!",
+      "caption": "চার্জারটা আমার...",
+      "platform": "youtube",
+      "scheduled_at": "2026-12-03T18:00:00+06:00",
+      "privacy": "public",
+      "approved": true,
+      "status": "scheduled"
+    }
+  ]
+}</pre>
+    <table>
+      <tr><th>ফিল্ড / Field</th><th>মানে / Meaning</th></tr>
+      <tr><td><code>filename</code></td><td>ফোল্ডারের ভেতরের MP4 ফাইলের নাম (<code>video</code> নামেও লেখা যায়)</td></tr>
+      <tr><td><code>platform</code></td><td><code>youtube</code> অথবা <code>facebook</code></td></tr>
+      <tr><td><code>scheduled_at</code></td><td>ISO 8601 সময় (<code>publish_at</code> নামেও লেখা যায়)</td></tr>
+      <tr><td><code>privacy</code></td><td>YouTube-এর জন্য: public / unlisted / private</td></tr>
+      <tr><td><code>approved</code></td><td><code>true</code> হলেই পাবলিশযোগ্য — না হলে HELD</td></tr>
+      <tr><td><code>status</code></td><td>scheduled / published</td></tr>
+    </table>
+  </div>
+
+  <div class="note">
+    <b>আরও জানতে:</b> <a href="scheduler.html">Scheduler পাতা</a> থেকে কিউ বানিয়ে schedule.json ডাউনলোড
+    করুন, আর ডেস্কটপ অ্যাপের Scheduler-এ Drive কিউয়ের অবস্থা দেখুন।
+  </div>
+</div>
+</body>
+</html>

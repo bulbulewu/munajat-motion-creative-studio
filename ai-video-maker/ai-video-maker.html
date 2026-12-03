@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Maker (Web) — Munajat Motion Video Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="password"], input[type="number"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .radio-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .radio-row label { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; cursor: pointer; }
+  .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #b91c1c; }
+  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .scene { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .scene-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .scene-head b { color: #f8fafc; }
+  .scene img.preview { width: 100%; max-width: 280px; border-radius: 8px; border: 1px solid #334155; margin-top: 8px; display: block; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .pill.ok { background: #065f46; color: #34d399; }
+  .pill.busy { background: #78350f; color: #fbbf24; }
+  .pill.err { background: #7f1d1d; color: #f87171; }
+  .pill.idle { background: #334155; color: #94a3b8; }
+  progress { width: 100%; height: 14px; }
+  video { width: 100%; max-width: 480px; border-radius: 10px; border: 1px solid #334155; margin-top: 10px; display: block; }
+  input[type="range"] { width: 100%; }
+  input[type="file"] { color: #cbd5e1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
+    <span class="muted">Web v2.0 · ব্রাউজারেই চলে</span>
+  </div>
+
+  <h1>🎬 AI Video Maker — Web</h1>
+  <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (MP4) | Idea / script → scenes → images → voice → video (MP4)</p>
+
+  <div class="note">
+    <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini), আর ভিডিও
+    আপনার <b>ব্রাউজারের ভেতরেই</b> বানানো হয় (Canvas + রেকর্ডিং) — কোনো সার্ভার লাগে না।
+    <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
+    আপস্কেল নেই। Chrome-এ MP4 ডাউনলোড হয়, অন্য ব্রাউজারে WebM হতে পারে।
+  </div>
+
+  <!-- 1. Project settings -->
+  <div class="card">
+    <h2>১. প্রজেক্ট সেটিংস — Project settings</h2>
+    <div class="row3">
+      <div>
+        <label for="projTitle">ভিডিওর নাম / Title</label>
+        <input type="text" id="projTitle" value="ai-video">
+      </div>
+      <div>
+        <label for="aspectSel">আকার / Aspect</label>
+        <select id="aspectSel">
+          <option value="9:16" selected>9:16 — Reels / Shorts (1080×1920)</option>
+          <option value="16:9">16:9 — YouTube (1920×1080)</option>
+          <option value="1:1">1:1 — Square (1080×1080)</option>
+        </select>
+      </div>
+      <div>
+        <label for="fpsSel">FPS</label>
+        <select id="fpsSel"><option value="24">24</option><option value="30" selected>30</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="styleSel">ছবির স্টাইল / Image style</label>
+        <select id="styleSel">
+          <option value="cartoon" selected>Cartoon — রঙিন 2D কার্টুন</option>
+          <option value="cinematic">Cinematic — বাস্তবধর্মী সিনেমাটিক</option>
+          <option value="anime">Anime — অ্যানিমে</option>
+          <option value="watercolor">Watercolor — জলরং</option>
+          <option value="3d">3D render — থ্রিডি</option>
+          <option value="flat">Flat illustration — ফ্ল্যাট ইলাস্ট্রেশন</option>
+        </select>
+      </div>
+      <div>
+        <label for="defaultSceneSecs">ভয়েস না থাকলে প্রতি দৃশ্য কত সেকেন্ড (Default scene length)</label>
+        <input type="number" id="defaultSceneSecs" value="5" min="2" max="15" step="1">
+      </div>
+    </div>
+
+    <label>ছবি বানানোর মাধ্যম / Image generation — প্রজেক্টের জন্য একটি বেছে নিন</label>
+    <div class="radio-row">
+      <label><input type="radio" name="imgSource" value="pollinations" checked> Pollinations.ai — FREE (কোনো key লাগে না; ডিফল্ট)</label>
+      <label><input type="radio" name="imgSource" value="gemini"> Gemini image — PAID, আপনার নিজের key (BYOK)</label>
+      <label><input type="radio" name="imgSource" value="flow"> Google Flow — FREE (guided / নিজে বানিয়ে আনবেন)</label>
+    </div>
+
+    <div id="geminiKeyBox2" hidden>
+      <label for="geminiKey2">আপনার Gemini API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="geminiKey2" placeholder="AIza…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveKey2">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted" id="keyState2"></div>
+    </div>
+
+    <div id="flowSourceBox" hidden>
+      <div class="note" style="margin-top:10px">
+        <b>Google Flow-তে কোনো API নেই</b> — তাই ছবি এখানে অটোমেটিক বানানো যায় না। প্রতিটি দৃশ্যের প্রম্পট
+        কপি করে Flow-তে (flow.google) নিজে ছবি বানিয়ে, সেই ছবি এখানে আপলোড করতে হয়।
+        <div class="btnrow">
+          <button type="button" class="btn ghost sm" id="btnExportFlowTxt">সব প্রম্পট ডাউনলোড (.txt)</button>
+          <button type="button" class="btn ghost sm" id="btnExportFlowMd">সব প্রম্পট ডাউনলোড (.md)</button>
+        </div>
+      </div>
+    </div>
+
+    <label>চরিত্রের রেফারেন্স ছবি / Character reference image (ঐচ্ছিক — Gemini-তে কাজ করে)</label>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <input type="file" id="refImage" accept="image/*">
+      <button type="button" class="btn ghost sm" id="btnClearRef">মুছুন</button>
+      <img id="refPreview" alt="" style="max-width:90px; max-height:90px; border-radius:8px; display:none">
+    </div>
+    <div class="muted">রেফারেন্স ছবি দিলে Gemini-তে প্রতিটি দৃশ্যে একই চেহারা/পোশাক রাখার চেষ্টা করা হয় (১০০% নিশ্চয়তা নেই)। Flow-তে প্রম্পট এক্সপোর্টে এই ছবির কথাও লেখা থাকে।</div>
+  </div>
+
+  <!-- 2. Script / scenes -->
+  <div class="card">
+    <h2>২. আইডিয়া / স্ক্রিপ্ট — Script → Scenes</h2>
+    <label for="scriptText">আপনার আইডিয়া বা স্ক্রিপ্ট লিখুন (প্রতি লাইন = এক দৃশ্যের সংলাপ)</label>
+    <textarea id="scriptText" placeholder="যেমন:&#10;রফিক চার্জার খুঁজছে, ঘরে তোলপাড়।&#10;শিউলি বলল, চার্জারটা আমার!&#10;টুনটুন হেসে বলল, দুজনেই ভুল!"></textarea>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnSplitScenes">✂ দৃশ্যে ভাগ করুন (Split into scenes)</button>
+      <button type="button" class="btn ghost" id="btnAddScene">+ দৃশ্য যোগ করুন</button>
+    </div>
+    <div id="scenesList"></div>
+  </div>
+
+  <!-- 3. Voice settings -->
+  <div class="card">
+    <h2>৩. ভয়েস / Voice (KothaShilpi — Web)</h2>
+    <label>ভয়েসের মাধ্যম / Voice engine</label>
+    <div class="radio-row">
+      <label><input type="radio" name="voiceEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
+      <label><input type="radio" name="voiceEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
+    </div>
+    <div class="row">
+      <div>
+        <label for="voicePreset2">Edge ভয়েস / Edge voice</label>
+        <select id="voicePreset2"></select>
+      </div>
+      <div id="geminiVoiceBox2" hidden>
+        <label for="geminiVoice2">Gemini ভয়েস / Gemini voice</label>
+        <select id="geminiVoice2"></select>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnVoiceAll">🎙️ সব দৃশ্যের ভয়েস বানান (Generate all voices)</button>
+    </div>
+    <div class="muted">প্রতিটি দৃশ্যেও আলাদাভাবে ভয়েস বানানো / আপলোড করা যায়। KothaShilpi পাতায় সংরক্ষিত ভয়েসও ব্যবহার করা যায়।</div>
+  </div>
+
+  <!-- 4. Music -->
+  <div class="card">
+    <h2>৪. ব্যাকগ্রাউন্ড মিউজিক / Music (ঐচ্ছিক)</h2>
+    <label for="musicFile">মিউজিক ফাইল (MP3 / WAV)</label>
+    <input type="file" id="musicFile" accept="audio/*">
+    <div class="muted" id="musicName">কোনো মিউজিক বাছা হয়নি।</div>
+    <label for="musicVol">মিউজিকের ভলিউম: <span id="musicVolVal">20%</span></label>
+    <input type="range" id="musicVol" min="0" max="60" value="20">
+  </div>
+
+  <!-- 5. Render -->
+  <div class="card">
+    <h2>৫. ভিডিও বানান — Render video</h2>
+    <div class="muted">প্রতিটি দৃশ্যে ছবি থাকতে হবে। ভয়েস না থাকলে ডিফল্ট দৈর্ঘ্য ব্যবহার হবে। রেন্ডার রিয়েল-টাইমে চলবে — শেষ না হওয়া পর্যন্ত এই ট্যাব খোলা রাখুন।</div>
+    <div class="btnrow">
+      <button type="button" class="btn green" id="btnRender">▶ ভিডিও বানান (Render video)</button>
+      <button type="button" class="btn red" id="btnCancelRender" hidden>■ বাতিল করুন</button>
+    </div>
+    <div style="margin-top:12px">
+      <progress id="renderProgress" value="0" max="100" hidden></progress>
+    </div>
+    <div class="status" id="renderStatus"></div>
+    <video id="renderPreview" controls hidden></video>
+    <div class="btnrow">
+      <button type="button" class="btn green" id="btnDownloadVideo" hidden>⬇ ভিডিও ডাউনলোড করুন</button>
+    </div>
+  </div>
+
+  <div class="note warn">
+    <b>সৎ সীমা (Honest limits):</b> এই ওয়েব সংস্করণে NVENC / 4K আপস্কেল নেই, ক্যাপশনের সময়
+    আনুমানিক (ভয়েসের দৈর্ঘ্য দিয়ে ভাগ করা)। Google Flow-তে কোনো API নেই — ছবি নিজে বানিয়ে আনতে হয়।
+    Gemini ছবি/ভয়েসের জন্য আপনার নিজের key লাগে (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
+  </div>
+</div>
+
+<script src="../js/tts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TTS = window.MunajatTTS;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ================= state ================= */
+  var ASPECTS = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
+  var STYLE_SUFFIX = {
+    cartoon: ', colorful 2D cartoon style, flat colors, clean outlines, cheerful',
+    cinematic: ', cinematic realistic photo, dramatic lighting, shallow depth of field',
+    anime: ', anime style illustration, vibrant colors, expressive characters',
+    watercolor: ', soft watercolor painting style, gentle brush strokes',
+    '3d': ', high quality 3D render, Pixar style, soft studio lighting',
+    flat: ', flat vector illustration style, minimal shapes, bold colors'
+  };
+  var MOTIONS = [
+    ['zoom-in', 'Zoom In'], ['zoom-out', 'Zoom Out'], ['pan-left', 'Pan Left'],
+    ['pan-right', 'Pan Right'], ['pan-up', 'Pan Up'], ['pan-down', 'Pan Down'],
+    ['drift', 'Drift'], ['breathe', 'Breathe / Pulse'], ['tilt-shift', 'Tilt Shift (approx.)'],
+    ['shake', 'Shake'], ['static', 'Static']
+  ];
+  var TRANSITIONS = [
+    ['cut', 'Cut'], ['dissolve', 'Dissolve'], ['dip-black', 'Dip to Black'],
+    ['push', 'Push'], ['whip', 'Whip (approx.)'], ['fade-white', 'Fade to White']
+  ];
+  var REF_IMAGE_INSTRUCTION = 'Use the attached reference image — keep the same face, outfit, proportions and environment';
+  var GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
+
+  var state = {
+    scenes: [],
+    character: { imageBase64: '', imageMime: '', name: '' },
+    music: { blob: null, name: '', url: '' },
+    sceneSeq: 0,
+    rendering: false,
+    cancelRender: false
+  };
+  var renderResult = null; /* { blob, ext } */
+
+  /* ================= helpers ================= */
+  function imgSource() {
+    var r = document.querySelector('input[name="imgSource"]:checked');
+    return r ? r.value : 'pollinations';
+  }
+  function voiceEngine() {
+    var r = document.querySelector('input[name="voiceEngine"]:checked');
+    return r ? r.value : 'edge';
+  }
+  function aspectSize() { return ASPECTS[$('aspectSel').value] || ASPECTS['9:16']; }
+  function getKey() { return TTS.getGeminiKey(); }
+  function setStatus(msg, cls) {
+    var e = $('renderStatus');
+    e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function refreshKeyState() {
+    $('keyState2').textContent = getKey()
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+    $('geminiKeyBox2').hidden = imgSource() !== 'gemini' && voiceEngine() !== 'gemini';
+    $('flowSourceBox').hidden = imgSource() !== 'flow';
+    $('geminiVoiceBox2').hidden = voiceEngine() !== 'gemini';
+  }
+  function fileToDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () { resolve(rd.result); };
+      rd.onerror = function () { reject(new Error('ফাইল পড়া যায়নি।')); };
+      rd.readAsDataURL(file);
+    });
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () { resolve(rd.result); };
+      rd.onerror = function () { reject(new Error('অডিও পড়া যায়নি।')); };
+      rd.readAsDataURL(blob);
+    });
+  }
+  function downloadText(text, filename, mime) {
+    TTS.downloadBlob(new Blob([text], { type: mime || 'text/plain;charset=utf-8' }), filename);
+  }
+
+  /* ================= scenes ================= */
+  function newScene(narration) {
+    return {
+      id: ++state.sceneSeq,
+      narration: narration || '',
+      prompt: '',
+      motion: 'zoom-in',
+      transition: 'cut',
+      imgBlob: null, imgUrl: '', imgStatus: 'none', imgError: '',
+      audioBlob: null, audioDuration: 0, audioStatus: 'none', audioError: ''
+    };
+  }
+  function scenePrompt(sc, i) {
+    if (sc.prompt && sc.prompt.trim()) return sc.prompt.trim();
+    var base = (sc.narration || '').trim() || ('Scene ' + (i + 1));
+    return base + (STYLE_SUFFIX[$('styleSel').value] || '');
+  }
+  function pillFor(status) {
+    var map = { none: ['idle', '—'], waiting: ['busy', 'অপেক্ষা…'], done: ['ok', '✓ তৈরি'], failed: ['err', '✕ ব্যর্থ'] };
+    var m = map[status] || map.none;
+    return el('span', 'pill ' + m[0], m[1]);
+  }
+  function renderScenes() {
+    var list = $('scenesList');
+    list.innerHTML = '';
+    if (!state.scenes.length) {
+      list.appendChild(el('div', 'muted', 'এখনো কোনো দৃশ্য নেই — উপরে স্ক্রিপ্ট লিখে "দৃশ্যে ভাগ করুন" চাপুন।'));
+      return;
+    }
+    state.scenes.forEach(function (sc, i) {
+      var card = el('div', 'scene');
+      var head = el('div', 'scene-head');
+      head.appendChild(el('b', null, 'দৃশ্য ' + (i + 1) + ' / Scene ' + (i + 1)));
+      var headBtns = el('span');
+      var up = el('button', 'btn ghost sm', '↑');
+      up.title = 'উপরে নিন';
+      up.addEventListener('click', function () { if (i > 0) { var t = state.scenes[i - 1]; state.scenes[i - 1] = sc; state.scenes[i] = t; renderScenes(); } });
+      var down = el('button', 'btn ghost sm', '↓');
+      down.title = 'নিচে নিন';
+      down.addEventListener('click', function () { if (i < state.scenes.length - 1) { var t = state.scenes[i + 1]; state.scenes[i + 1] = sc; state.scenes[i] = t; renderScenes(); } });
+      var del = el('button', 'btn ghost sm', '✕ মুছুন');
+      del.addEventListener('click', function () {
+        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+        state.scenes.splice(i, 1); renderScenes();
+      });
+      headBtns.appendChild(up); headBtns.appendChild(down); headBtns.appendChild(del);
+      head.appendChild(headBtns);
+      card.appendChild(head);
+
+      var lab1 = el('label', null, 'সংলাপ / Narration (ভয়েসের লেখা)');
+      card.appendChild(lab1);
+      var ta = el('textarea');
+      ta.value = sc.narration; ta.rows = 2;
+      ta.addEventListener('input', function () { sc.narration = ta.value; });
+      card.appendChild(ta);
+
+      var lab2 = el('label', null, 'ছবির প্রম্পট / Image prompt');
+      card.appendChild(lab2);
+      var pi = document.createElement('input');
+      pi.type = 'text'; pi.value = scenePrompt(sc, i); pi.placeholder = 'ছবির বর্ণনা… (খালি রাখলে সংলাপ থেকেই বানানো হবে)';
+      pi.addEventListener('input', function () { sc.prompt = pi.value; });
+      card.appendChild(pi);
+
+      var row = el('div', 'row');
+      var c1 = el('div');
+      c1.appendChild(el('label', null, 'ক্যামেরা মোশন / Camera motion'));
+      var ms = document.createElement('select');
+      MOTIONS.forEach(function (m) { var o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; ms.appendChild(o); });
+      ms.value = sc.motion;
+      ms.addEventListener('change', function () { sc.motion = ms.value; });
+      c1.appendChild(ms);
+      var c2 = el('div');
+      c2.appendChild(el('label', null, 'পরের দৃশ্যে যাওয়ার ট্রানজিশন / Transition'));
+      var ts = document.createElement('select');
+      TRANSITIONS.forEach(function (t) { var o = document.createElement('option'); o.value = t[0]; o.textContent = t[1]; ts.appendChild(o); });
+      ts.value = sc.transition;
+      ts.addEventListener('change', function () { sc.transition = ts.value; });
+      c2.appendChild(ts);
+      row.appendChild(c1); row.appendChild(c2);
+      card.appendChild(row);
+
+      /* image row */
+      var imgRow = el('div', 'btnrow');
+      var imgPill = pillFor(sc.imgStatus);
+      imgRow.appendChild(imgPill);
+      var bImg = el('button', 'btn sm', '🖼 ছবি বানান');
+      bImg.addEventListener('click', function () { genImage(i, bImg); });
+      imgRow.appendChild(bImg);
+      var bCopy = el('button', 'btn ghost sm', '📋 প্রম্পট কপি');
+      bCopy.addEventListener('click', function () {
+        var txt = scenePrompt(sc, i);
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { bCopy.textContent = '✓ কপি হয়েছে'; setTimeout(function () { bCopy.textContent = '📋 প্রম্পট কপি'; }, 1500); });
+      });
+      imgRow.appendChild(bCopy);
+      var fileLbl = el('label', 'btn ghost sm', '📁 ছবি আপলোড (Flow / নিজের ছবি)');
+      fileLbl.style.cssText = 'cursor:pointer; display:inline-flex; align-items:center; margin:0; padding:6px 12px;';
+      var fileIn = document.createElement('input');
+      fileIn.type = 'file'; fileIn.accept = 'image/*'; fileIn.hidden = true;
+      fileIn.addEventListener('change', function () {
+        var f = fileIn.files && fileIn.files[0];
+        if (!f) return;
+        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+        sc.imgBlob = f; sc.imgUrl = URL.createObjectURL(f); sc.imgStatus = 'done'; sc.imgError = '';
+        renderScenes();
+      });
+      fileLbl.appendChild(fileIn);
+      imgRow.appendChild(fileLbl);
+      card.appendChild(imgRow);
+      if (sc.imgError) card.appendChild(el('div', 'status err', sc.imgError));
+      if (sc.imgUrl) { var im = el('img', 'preview'); im.src = sc.imgUrl; im.alt = 'Scene ' + (i + 1); card.appendChild(im); }
+
+      /* voice row */
+      var vRow = el('div', 'btnrow');
+      vRow.appendChild(pillFor(sc.audioStatus));
+      var bVoice = el('button', 'btn sm', '🎙️ ভয়েস বানান');
+      bVoice.addEventListener('click', function () { genVoice(i, bVoice); });
+      vRow.appendChild(bVoice);
+      var vUpLbl = el('label', 'btn ghost sm', '📁 অডিও আপলোড');
+      vUpLbl.style.cssText = 'cursor:pointer; display:inline-flex; align-items:center; margin:0; padding:6px 12px;';
+      var vUp = document.createElement('input');
+      vUp.type = 'file'; vUp.accept = 'audio/*'; vUp.hidden = true;
+      vUp.addEventListener('change', function () {
+        var f = vUp.files && vUp.files[0];
+        if (!f) return;
+        sc.audioBlob = f; sc.audioStatus = 'waiting';
+        TTS.audioDuration(f).then(function (d) { sc.audioDuration = d; sc.audioStatus = 'done'; renderScenes(); });
+        renderScenes();
+      });
+      vUpLbl.appendChild(vUp);
+      vRow.appendChild(vUpLbl);
+      var savedSel = document.createElement('select');
+      savedSel.style.cssText = 'max-width:220px';
+      var opt0 = document.createElement('option'); opt0.value = ''; opt0.textContent = 'সংরক্ষিত ভয়েস…';
+      savedSel.appendChild(opt0);
+      vRow.appendChild(savedSel);
+      TTS.listSavedVoices().then(function (list) {
+        list.forEach(function (v) {
+          var o = document.createElement('option');
+          o.value = v.id; o.textContent = v.name + ' (' + (v.engine || '') + ')';
+          savedSel.appendChild(o);
+        });
+      }).catch(function () {});
+      savedSel.addEventListener('change', function () {
+        if (!savedSel.value) return;
+        sc.audioStatus = 'waiting'; renderScenes();
+        TTS.getSavedVoiceBlob(savedSel.value).then(function (blob) {
+          sc.audioBlob = blob;
+          return TTS.audioDuration(blob);
+        }).then(function (d) { sc.audioDuration = d; sc.audioStatus = 'done'; renderScenes(); })
+        .catch(function (err) { sc.audioStatus = 'failed'; sc.audioError = err.message || String(err); renderScenes(); });
+      });
+      card.appendChild(vRow);
+      if (sc.audioError) card.appendChild(el('div', 'status err', sc.audioError));
+      if (sc.audioDuration) card.appendChild(el('div', 'muted', 'ভয়েসের দৈর্ঘ্য: ' + sc.audioDuration.toFixed(1) + ' সেকেন্ড'));
+      list.appendChild(card);
+    });
+  }
+
+  /* ================= image generation ================= */
+  function pollinationsUrl(prompt, seed) {
+    var size = aspectSize();
+    return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt)
+      + '?width=' + size[0] + '&height=' + size[1] + '&seed=' + seed + '&model=flux&nologo=true';
+  }
+  function genImage(i, btn) {
+    var sc = state.scenes[i];
+    if (!sc) return Promise.resolve();
+    var source = imgSource();
+    if (source === 'flow') {
+      sc.imgStatus = 'failed';
+      sc.imgError = 'Flow-তে কোনো API নেই — প্রম্পট কপি করে Flow-তে ছবি বানিয়ে "ছবি আপলোড" দিয়ে আনুন।';
+      renderScenes();
+      return Promise.resolve();
+    }
+    var prompt = scenePrompt(sc, i);
+    sc.imgStatus = 'waiting'; sc.imgError = ''; renderScenes();
+    if (btn) btn.disabled = true;
+    var done = function () { if (btn) btn.disabled = false; renderScenes(); };
+
+    if (source === 'pollinations') {
+      var url = pollinationsUrl(prompt, Math.floor(Math.random() * 1e9));
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('Pollinations ব্যর্থ (' + r.status + ') — আবার চেষ্টা করুন।');
+        return r.blob();
+      }).then(function (blob) {
+        if (!/^image\//.test(blob.type) || blob.size < 3000) throw new Error('Pollinations থেকে ছবি আসেনি — আবার চেষ্টা করুন।');
+        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        done();
+      }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
+    }
+
+    /* gemini */
+    var key = getKey();
+    if (!key) {
+      sc.imgStatus = 'failed'; sc.imgError = 'Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।';
+      done(); return Promise.resolve();
+    }
+    var parts = [{ text: prompt }];
+    if (state.character.imageBase64) {
+      parts = [{ text: REF_IMAGE_INSTRUCTION + '. ' + prompt },
+        { inlineData: { mimeType: state.character.imageMime || 'image/png', data: state.character.imageBase64 } }];
+    }
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_IMAGE_MODEL + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: parts }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: $('aspectSel').value } }
+      })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) {
+        var msg = 'Gemini ছবি ব্যর্থ (' + r.status + ')';
+        try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
+        throw new Error(msg);
+      });
+      return r.json();
+    }).then(function (j) {
+      var cparts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var b64 = null, mime = 'image/png';
+      for (var k = 0; k < cparts.length; k++) {
+        if (cparts[k].inlineData && cparts[k].inlineData.data) { b64 = cparts[k].inlineData.data; mime = cparts[k].inlineData.mimeType || mime; break; }
+      }
+      if (!b64) throw new Error('Gemini কোনো ছবি ফেরত দেয়নি।');
+      var bin = atob(b64.replace(/\s/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+      var blob = new Blob([bytes], { type: mime });
+      if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+      sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+      done();
+    }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
+  }
+
+  /* ================= voice per scene ================= */
+  function genVoice(i, btn) {
+    var sc = state.scenes[i];
+    if (!sc || !sc.narration.trim()) {
+      sc.audioStatus = 'failed'; sc.audioError = 'এই দৃশ্যে সংলাপ নেই।';
+      renderScenes(); return Promise.resolve();
+    }
+    var eng = voiceEngine();
+    sc.audioStatus = 'waiting'; sc.audioError = ''; renderScenes();
+    if (btn) btn.disabled = true;
+    var done = function () { if (btn) btn.disabled = false; renderScenes(); };
+    var text = sc.narration.trim();
+    var p = null;
+    var presetId = $('voicePreset2').value;
+    for (var k = 0; k < TTS.EDGE_PRESETS.length; k++) if (TTS.EDGE_PRESETS[k].id === presetId) p = TTS.EDGE_PRESETS[k];
+    p = p || TTS.EDGE_PRESETS[0];
+
+    var promise;
+    if (eng === 'edge') {
+      promise = TTS.edgeTtsMp3({ text: text, voice: p.voice, pitch: p.pitch, rate: p.rate });
+    } else {
+      var key = getKey();
+      if (!key) {
+        sc.audioStatus = 'failed'; sc.audioError = 'Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।';
+        done(); return Promise.resolve();
+      }
+      promise = TTS.geminiTtsWav({ text: text, voice: $('geminiVoice2').value || 'Fenrir', apiKey: key });
+    }
+    return promise.then(function (blob) {
+      sc.audioBlob = blob;
+      return TTS.audioDuration(blob);
+    }).then(function (d) {
+      sc.audioDuration = d; sc.audioStatus = 'done'; done();
+    }).catch(function (err) {
+      sc.audioStatus = 'failed'; sc.audioError = err.message || String(err); done();
+    });
+  }
+  function genAllVoices(btn) {
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    btn.disabled = true;
+    setStatus('সব দৃশ্যের ভয়েস বানানো হচ্ছে…', 'busy');
+    var chain = Promise.resolve();
+    state.scenes.forEach(function (sc, i) {
+      chain = chain.then(function () {
+        setStatus('ভয়েস ' + (i + 1) + '/' + state.scenes.length + '…', 'busy');
+        return genVoice(i, null);
+      });
+    });
+    chain.then(function () {
+      setStatus('সব ভয়েস তৈরি!', 'ok');
+      btn.disabled = false;
+    }).catch(function () { btn.disabled = false; });
+  }
+
+  /* ================= Flow prompt export ================= */
+  function flowPromptText() {
+    var lines = [];
+    lines.push('Munajat Motion Video Studio — Google Flow image prompts');
+    lines.push('Project: ' + ($('projTitle').value || 'ai-video') + ' | Aspect: ' + $('aspectSel').value);
+    if (state.character.name) lines.push('Character reference image: ' + state.character.name + ' — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    lines.push('');
+    state.scenes.forEach(function (sc, i) {
+      lines.push('Scene ' + (i + 1) + ' [' + (sc.imgStatus === 'done' ? 'IMPORTED ✓' : 'MISSING') + ']:');
+      lines.push(scenePrompt(sc, i));
+      lines.push('');
+    });
+    lines.push('Flow-তে ছবি বানিয়ে প্রতিটি দৃশ্যের "ছবি আপলোড" দিয়ে এখানে আনুন (scene-01.png, scene-02.png…).');
+    return lines.join('\n');
+  }
+  function flowPromptMarkdown() {
+    var lines = [];
+    lines.push('# Munajat Motion Video Studio — Google Flow image prompts');
+    lines.push('');
+    lines.push('- Project: **' + ($('projTitle').value || 'ai-video') + '** | Aspect: **' + $('aspectSel').value + '**');
+    if (state.character.name) lines.push('- Character reference image: **' + state.character.name + '** — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    lines.push('');
+    state.scenes.forEach(function (sc, i) {
+      lines.push('## Scene ' + (i + 1) + ' ' + (sc.imgStatus === 'done' ? '✓ imported' : '— MISSING'));
+      lines.push('');
+      lines.push('```');
+      lines.push(scenePrompt(sc, i));
+      lines.push('```');
+      lines.push('');
+    });
+    return lines.join('\n');
+  }
+
+  /* ================= render engine (Canvas + MediaRecorder) ================= */
+  function sceneDuration(sc) {
+    var d = sc.audioDuration || 0;
+    if (d > 0) return Math.max(2, d);
+    var def = parseFloat($('defaultSceneSecs').value) || 5;
+    return Math.max(2, Math.min(15, def));
+  }
+  function transitionSecs(sc) { return sc.transition === 'cut' ? 0 : 0.5; }
+
+  function buildTimeline() {
+    var items = [];
+    var t = 0;
+    state.scenes.forEach(function (sc, i) {
+      var dur = sceneDuration(sc);
+      items.push({ scene: sc, index: i, start: t, duration: dur });
+      var trans = (i < state.scenes.length - 1) ? transitionSecs(sc) : 0;
+      t += dur - trans;
+    });
+    return { items: items, total: t };
+  }
+
+  function motionParams(motion, p) {
+    /* returns { z, cx, cy, tilt } — zoom + window centre (fractions of image) */
+    switch (motion) {
+      case 'zoom-out': return { z: 1.12 - 0.12 * p, cx: 0.5, cy: 0.5, tilt: false };
+      case 'pan-left': return { z: 1.12, cx: 0.72 - 0.44 * p, cy: 0.5, tilt: false };
+      case 'pan-right': return { z: 1.12, cx: 0.28 + 0.44 * p, cy: 0.5, tilt: false };
+      case 'pan-up': return { z: 1.12, cx: 0.5, cy: 0.72 - 0.44 * p, tilt: false };
+      case 'pan-down': return { z: 1.12, cx: 0.5, cy: 0.28 + 0.44 * p, tilt: false };
+      case 'drift': return { z: 1.05 + 0.10 * p, cx: 0.35 + 0.30 * p, cy: 0.35 + 0.30 * p, tilt: false };
+      case 'breathe': return { z: 1.06 + 0.04 * Math.sin(2 * Math.PI * p), cx: 0.5, cy: 0.5, tilt: false };
+      case 'shake': return { z: 1.08, cx: 0.5 + 0.02 * Math.sin(p * 47), cy: 0.5 + 0.02 * Math.cos(p * 39), tilt: false };
+      case 'static': return { z: 1.05, cx: 0.5, cy: 0.5, tilt: false };
+      case 'tilt-shift': return { z: 1.08, cx: 0.5, cy: 0.5, tilt: true };
+      case 'zoom-in': default: return { z: 1.0 + 0.12 * p, cx: 0.5, cy: 0.5, tilt: false };
+    }
+  }
+
+  function drawSceneInto(ctx, img, motion, p, W, H) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var mp = motionParams(motion, p);
+    var s0 = Math.max(W / iw, H / ih);
+    var ww = W / (s0 * mp.z), wh = H / (s0 * mp.z);
+    var sx = Math.min(Math.max(mp.cx * iw - ww / 2, 0), Math.max(iw - ww, 0));
+    var sy = Math.min(Math.max(mp.cy * ih - wh / 2, 0), Math.max(ih - wh, 0));
+    ctx.drawImage(img, sx, sy, ww, wh, 0, 0, W, H);
+    if (mp.tilt) {
+      /* Tilt-shift approximation: soft bright bands top + bottom. */
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(255,255,255,0.22)');
+      g.addColorStop(0.25, 'rgba(255,255,255,0)');
+      g.addColorStop(0.75, 'rgba(255,255,255,0)');
+      g.addColorStop(1, 'rgba(255,255,255,0.22)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawPlaceholderInto(ctx, label, W, H) {
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#1e293b'); g.addColorStop(1, '#0f172a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold ' + Math.round(W / 14) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, W / 2, H / 2);
+  }
+
+  function wrapLines(ctx, text, maxWidth) {
+    var words = String(text).split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      var test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxWidth && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    });
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawCaptions(ctx, narration, p, W, H) {
+    var words = String(narration || '').split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    var idx = Math.min(words.length - 1, Math.floor(p * words.length));
+    var barH = Math.round(H * 0.16);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, H - barH, W, barH);
+    ctx.textAlign = 'center';
+    var smallSize = Math.round(W / 34);
+    ctx.font = smallSize + 'px system-ui, sans-serif';
+    var lines = wrapLines(ctx, narration, W * 0.9).slice(0, 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    lines.forEach(function (ln, li) {
+      ctx.fillText(ln, W / 2, H - barH + smallSize * (li + 1) + 6);
+    });
+    var bigSize = Math.round(W / 16);
+    ctx.font = 'bold ' + bigSize + 'px system-ui, sans-serif';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(words[idx], W / 2, H - Math.round(barH * 0.35));
+  }
+
+  function pickRecorderMime() {
+    var candidates = [
+      'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    for (var i = 0; i < candidates.length; i++) {
+      try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {}
+    }
+    return '';
+  }
+
+  function startRender() {
+    if (state.rendering) return;
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    var missing = [];
+    state.scenes.forEach(function (sc, i) { if (!sc.imgBlob) missing.push(i + 1); });
+    if (missing.length) {
+      setStatus('দৃশ্য ' + missing.join(', ') + '-এ ছবি নেই — আগে ছবি বানান বা আপলোড করুন।', 'err');
+      return;
+    }
+    var size = aspectSize();
+    var W = size[0], H = size[1];
+    var fps = parseInt($('fpsSel').value, 10) || 30;
+    var tl = buildTimeline();
+    var total = tl.total;
+
+    /* load images */
+    var imgEls = state.scenes.map(function (sc) {
+      var im = new Image();
+      im.src = sc.imgUrl;
+      return im;
+    });
+    var imgsReady = Promise.all(imgEls.map(function (im) {
+      return new Promise(function (res) {
+        if (im.complete && im.naturalWidth) res();
+        else { im.onload = function () { res(); }; im.onerror = function () { res(); }; }
+      });
+    }));
+
+    setStatus('রেন্ডার প্রস্তুত হচ্ছে…', 'busy');
+    $('btnRender').disabled = true;
+    $('btnCancelRender').hidden = false;
+    $('renderProgress').hidden = false;
+    $('renderProgress').value = 0;
+    $('btnDownloadVideo').hidden = true;
+    $('renderPreview').hidden = true;
+    state.rendering = true; state.cancelRender = false;
+
+    imgsReady.then(function () {
+      var audioCtx = null;
+      var audioBuffers = [];
+      var decodeJobs = state.scenes.map(function (sc) {
+        if (!sc.audioBlob) return Promise.resolve(null);
+        return sc.audioBlob.arrayBuffer().then(function (ab) {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          return audioCtx.decodeAudioData(ab).catch(function () { return null; });
+        }).catch(function () { return null; });
+      });
+      return Promise.all(decodeJobs).then(function (bufs) {
+        audioBuffers = bufs;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        return audioCtx.resume().then(function () { return { audioCtx: audioCtx, audioBuffers: audioBuffers }; });
+      });
+    }).then(function (audio) {
+      var audioCtx = audio.audioCtx, audioBuffers = audio.audioBuffers;
+      /* ---- audio graph: scene voices + music -> MediaStreamDestination ---- */
+      var dest = audioCtx.createMediaStreamDestination();
+      var sources = [];
+      tl.items.forEach(function (it, i) {
+        var buf = audioBuffers[i];
+        if (!buf) return;
+        var src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        src.connect(dest);
+        src.start(audioCtx.currentTime + it.start + 0.05);
+        sources.push(src);
+      });
+      if (state.music.blob) {
+        state.music.blob.arrayBuffer().then(function (ab) {
+          return audioCtx.decodeAudioData(ab).catch(function () { return null; });
+        }).then(function (mbuf) {
+          if (!mbuf) return;
+          var msrc = audioCtx.createBufferSource();
+          msrc.buffer = mbuf; msrc.loop = true;
+          var gain = audioCtx.createGain();
+          gain.gain.value = (parseInt($('musicVol').value, 10) || 20) / 100;
+          msrc.connect(gain); gain.connect(dest);
+          msrc.start(audioCtx.currentTime + 0.05);
+          sources.push(msrc);
+        });
+      }
+
+      /* ---- canvas + recorder ---- */
+      var canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      var ctx = canvas.getContext('2d');
+      var offA = document.createElement('canvas'); offA.width = W; offA.height = H;
+      var offB = document.createElement('canvas'); offB.width = W; offB.height = H;
+      var ctxA = offA.getContext('2d'), ctxB = offB.getContext('2d');
+
+      var stream = canvas.captureStream(fps);
+      var tracks = stream.getVideoTracks().slice();
+      dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
+      var combined = new MediaStream(tracks);
+      var mime = pickRecorderMime();
+      var rec;
+      try {
+        rec = mime ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 8000000 }) : new MediaRecorder(combined);
+      } catch (e) {
+        throw new Error('এই ব্রাউজারে ভিডিও রেকর্ড করা যাচ্ছে না: ' + (e.message || e));
+      }
+      var chunks = [];
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+
+      var startPerf = null;
+      var rafId = 0;
+      var finished = false;
+
+      function drawFrame(t) {
+        /* find current scene */
+        var curIdx = 0;
+        for (var i = 0; i < tl.items.length; i++) {
+          if (t >= tl.items[i].start) curIdx = i;
+        }
+        var item = tl.items[curIdx];
+        var localP = Math.min(1, Math.max(0, (t - item.start) / item.duration));
+        var sc = item.scene;
+        var img = imgEls[curIdx];
+        ctxA.clearRect(0, 0, W, H);
+        if (img && img.naturalWidth) drawSceneInto(ctxA, img, sc.motion, localP, W, H);
+        else drawPlaceholderInto(ctxA, 'দৃশ্য ' + (curIdx + 1), W, H);
+        drawCaptions(ctxA, sc.narration, localP, W, H);
+
+        /* transition into the next scene? */
+        var nextIdx = curIdx + 1;
+        var drawn = false;
+        if (nextIdx < tl.items.length) {
+          var nextItem = tl.items[nextIdx];
+          var trans = transitionSecs(sc);
+          if (trans > 0 && t >= nextItem.start - trans && t < nextItem.start) {
+            var q = (t - (nextItem.start - trans)) / trans;
+            var nsc = nextItem.scene, nimg = imgEls[nextIdx];
+            ctxB.clearRect(0, 0, W, H);
+            if (nimg && nimg.naturalWidth) drawSceneInto(ctxB, nimg, nsc.motion, 0, W, H);
+            else drawPlaceholderInto(ctxB, 'দৃশ্য ' + (nextIdx + 1), W, H);
+            drawCaptions(ctxB, nsc.narration, 0, W, H);
+            ctx.clearRect(0, 0, W, H);
+            var tr = sc.transition;
+            if (tr === 'dissolve') {
+              ctx.drawImage(offA, 0, 0);
+              ctx.globalAlpha = q; ctx.drawImage(offB, 0, 0); ctx.globalAlpha = 1;
+            } else if (tr === 'dip-black') {
+              if (q < 0.5) {
+                ctx.drawImage(offA, 0, 0);
+                ctx.fillStyle = 'rgba(0,0,0,' + (q * 2) + ')'; ctx.fillRect(0, 0, W, H);
+              } else {
+                ctx.drawImage(offB, 0, 0);
+                ctx.fillStyle = 'rgba(0,0,0,' + ((1 - q) * 2) + ')'; ctx.fillRect(0, 0, W, H);
+              }
+            } else if (tr === 'push') {
+              ctx.drawImage(offA, -q * W, 0);
+              ctx.drawImage(offB, (1 - q) * W, 0);
+            } else if (tr === 'whip') {
+              var wq = q * q;
+              ctx.drawImage(offA, -wq * W, 0);
+              ctx.globalAlpha = 0.35; ctx.drawImage(offB, (1 - wq) * W + 24, 0); ctx.globalAlpha = 1;
+              ctx.drawImage(offB, (1 - wq) * W, 0);
+            } else if (tr === 'fade-white') {
+              ctx.drawImage(offA, 0, 0);
+              ctx.fillStyle = 'rgba(255,255,255,' + (Math.sin(q * Math.PI) * 0.9) + ')'; ctx.fillRect(0, 0, W, H);
+              ctx.globalAlpha = q; ctx.drawImage(offB, 0, 0); ctx.globalAlpha = 1;
+            } else {
+              ctx.drawImage(offA, 0, 0);
+            }
+            drawn = true;
+          }
+        }
+        if (!drawn) { ctx.clearRect(0, 0, W, H); ctx.drawImage(offA, 0, 0); }
+      }
+
+      function finish(ok, msg) {
+        if (finished) return;
+        finished = true;
+        cancelAnimationFrame(rafId);
+        try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
+        sources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+        setTimeout(function () {
+          try { audioCtx.close(); } catch (e) {}
+          state.rendering = false;
+          $('btnRender').disabled = false;
+          $('btnCancelRender').hidden = true;
+          if (!ok) setStatus(msg || 'রেন্ডার বাতিল হয়েছে।', 'err');
+        }, 300);
+      }
+
+      rec.onstop = function () {
+        var type = (mime && mime.indexOf('mp4') !== -1) ? 'video/mp4' : 'video/webm';
+        var blob = new Blob(chunks, { type: type });
+        renderResult = { blob: blob, ext: type === 'video/mp4' ? 'mp4' : 'webm' };
+        var url = URL.createObjectURL(blob);
+        var pv = $('renderPreview');
+        pv.src = url; pv.hidden = false;
+        $('btnDownloadVideo').hidden = false;
+        $('renderProgress').value = 100;
+        setStatus('ভিডিও তৈরি! (' + (blob.size / 1048576).toFixed(1) + ' MB) — নিচে দেখুন ও ডাউনলোড করুন।', 'ok');
+      };
+
+      rec.start(500);
+      setStatus('রেন্ডার চলছে… (রিয়েল-টাইম, মোট ' + total.toFixed(1) + ' সেকেন্ড)', 'busy');
+
+      function loop(now) {
+        if (state.cancelRender) { finish(false, 'রেন্ডার বাতিল করা হয়েছে।'); return; }
+        if (startPerf === null) startPerf = now;
+        var t = (now - startPerf) / 1000;
+        if (t >= total) {
+          drawFrame(total - 0.01);
+          $('renderProgress').value = 100;
+          finish(true);
+          return;
+        }
+        drawFrame(t);
+        $('renderProgress').value = Math.round((t / total) * 100);
+        setStatus('রেন্ডার চলছে… ' + t.toFixed(1) + ' / ' + total.toFixed(1) + ' সেকেন্ড', 'busy');
+        rafId = requestAnimationFrame(loop);
+      }
+      rafId = requestAnimationFrame(loop);
+
+      $('btnCancelRender').onclick = function () { state.cancelRender = true; };
+    }).catch(function (err) {
+      state.rendering = false;
+      $('btnRender').disabled = false;
+      $('btnCancelRender').hidden = true;
+      setStatus(err.message || String(err), 'err');
+    });
+  }
+
+  /* ================= wiring ================= */
+  function init() {
+    var vp = $('voicePreset2');
+    TTS.EDGE_PRESETS.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.label;
+      vp.appendChild(o);
+    });
+    var gv = $('geminiVoice2');
+    TTS.GEMINI_VOICES.forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v.id; o.textContent = v.label;
+      gv.appendChild(o);
+    });
+    gv.value = 'Fenrir';
+
+    document.querySelectorAll('input[name="imgSource"]').forEach(function (r) {
+      r.addEventListener('change', refreshKeyState);
+    });
+    document.querySelectorAll('input[name="voiceEngine"]').forEach(function (r) {
+      r.addEventListener('change', refreshKeyState);
+    });
+    $('btnSaveKey2').addEventListener('click', function () {
+      TTS.setGeminiKey($('geminiKey2').value.trim());
+      $('geminiKey2').value = '';
+      refreshKeyState();
+      setStatus('Key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+    });
+    $('musicVol').addEventListener('input', function () {
+      $('musicVolVal').textContent = $('musicVol').value + '%';
+    });
+    $('musicFile').addEventListener('change', function () {
+      var f = $('musicFile').files && $('musicFile').files[0];
+      if (!f) return;
+      state.music.blob = f; state.music.name = f.name;
+      $('musicName').textContent = 'মিউজিক: ' + f.name;
+    });
+    $('refImage').addEventListener('change', function () {
+      var f = $('refImage').files && $('refImage').files[0];
+      if (!f) return;
+      fileToDataUrl(f).then(function (dataUrl) {
+        var parts = dataUrl.split(',');
+        state.character.imageBase64 = parts[1] || '';
+        state.character.imageMime = f.type || 'image/png';
+        state.character.name = f.name;
+        var pv = $('refPreview');
+        pv.src = dataUrl; pv.style.display = 'block';
+      }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
+    });
+    $('btnClearRef').addEventListener('click', function () {
+      state.character = { imageBase64: '', imageMime: '', name: '' };
+      $('refImage').value = '';
+      $('refPreview').style.display = 'none';
+    });
+    $('btnSplitScenes').addEventListener('click', function () {
+      var lines = $('scriptText').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (!lines.length) { setStatus('আগে স্ক্রিপ্ট লিখুন।', 'err'); return; }
+      state.scenes = lines.map(function (ln) { return newScene(ln); });
+      renderScenes();
+      setStatus(lines.length + 'টি দৃশ্য তৈরি হয়েছে।', 'ok');
+    });
+    $('btnAddScene').addEventListener('click', function () {
+      state.scenes.push(newScene(''));
+      renderScenes();
+    });
+    $('btnVoiceAll').addEventListener('click', function () { genAllVoices(this); });
+    $('btnExportFlowTxt').addEventListener('click', function () {
+      if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+      downloadText(flowPromptText(), ($('projTitle').value || 'ai-video') + '-flow-prompts.txt');
+      setStatus('Flow প্রম্পট (.txt) ডাউনলোড হয়েছে।', 'ok');
+    });
+    $('btnExportFlowMd').addEventListener('click', function () {
+      if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+      downloadText(flowPromptMarkdown(), ($('projTitle').value || 'ai-video') + '-flow-prompts.md', 'text/markdown;charset=utf-8');
+      setStatus('Flow প্রম্পট (.md) ডাউনলোড হয়েছে।', 'ok');
+    });
+    $('btnRender').addEventListener('click', startRender);
+    $('btnDownloadVideo').addEventListener('click', function () {
+      if (!renderResult) return;
+      TTS.downloadBlob(renderResult.blob, ($('projTitle').value || 'ai-video') + '.' + renderResult.ext);
+    });
+    refreshKeyState();
+    renderScenes();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

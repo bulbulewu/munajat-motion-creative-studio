@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>কথাশিল্পী — KothaShilpi Voice Studio (Web) — Munajat Motion Video Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="password"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 130px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  .radio-row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .radio-row label { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; cursor: pointer; }
+  .btn {
+    background: #0284c7; color: #fff; border: none; border-radius: 8px;
+    padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  audio { width: 100%; margin-top: 10px; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .saved-item { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+  .saved-item button { background: #1e293b; color: #f87171; border: 1px solid #334155; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  input[type="range"] { width: 100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
+    <span class="muted">Web v2.0 · ব্রাউজারেই চলে — কোনো সার্ভার লাগে না</span>
+  </div>
+
+  <h1>🎙️ কথাশিল্পী — KothaShilpi Voice Studio</h1>
+  <p class="sub">বাংলা ভয়েসওভার — টেক্সট লিখুন, ভয়েস বানান, ডাউনলোড করুন। Text → voice → MP3 / WAV download.</p>
+
+  <div class="note">
+    <b>ফ্রি অপশন (কোনো key লাগে না):</b> Edge TTS — Microsoft-এর ফ্রি ভয়েস সার্ভার, ডেস্কটপ অ্যাপের ফ্রি ভয়েসগুলোই
+    (নাবানিতা / প্রদীপ)। ভয়েস ফাইল (MP3) ডাউনলোড করা যায়, আর AI Video Maker-এ সরাসরি ব্যবহার করা যায়।
+    <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না)।
+  </div>
+
+  <div class="card">
+    <h2>১. লেখা / Script — Text</h2>
+    <label for="ttsText">ভয়েসওভারের লেখা (বাংলা বা English)</label>
+    <textarea id="ttsText" placeholder="এখানে আপনার স্ক্রিপ্ট লিখুন… যেমন: আসসালামু আলাইকুম! আজকের গল্পে…"></textarea>
+    <div class="muted" id="charCount"></div>
+
+    <label>ভয়েসের ধরন / Voice preset</label>
+    <select id="voicePreset"></select>
+
+    <div class="row">
+      <div>
+        <label for="rateSlider">গতি / Speed: <span id="rateVal">+0%</span></label>
+        <input type="range" id="rateSlider" min="-40" max="40" value="0" step="5">
+      </div>
+      <div>
+        <label for="pitchSlider">স্বর / Pitch: <span id="pitchVal">+0Hz</span></label>
+        <input type="range" id="pitchSlider" min="-15" max="15" value="0" step="1">
+      </div>
+    </div>
+
+    <label>ভয়েসের মাধ্যম / Voice engine</label>
+    <div class="radio-row">
+      <label><input type="radio" name="ttsEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
+      <label><input type="radio" name="ttsEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
+      <label><input type="radio" name="ttsEngine" value="browser"> ব্রাউজার ভয়েস — শুধু শোনা (no file)</label>
+    </div>
+
+    <div id="geminiVoiceBox" hidden>
+      <label for="geminiVoice">Gemini ভয়েস / Gemini voice</label>
+      <select id="geminiVoice"></select>
+    </div>
+
+    <div id="browserVoiceBox" hidden>
+      <label for="browserVoiceSel">ব্রাউজারের বাংলা ভয়েস / Browser voice</label>
+      <select id="browserVoiceSel"></select>
+      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল হিসেবে সংরক্ষণ করা যায় না। ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।</div>
+    </div>
+
+    <div id="geminiKeyBox" hidden>
+      <label for="geminiKey">আপনার Gemini API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveKey">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted" id="keyState"></div>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnGenerate">▶ ভয়েস বানান (Generate Voice)</button>
+      <button type="button" class="btn ghost" id="btnStopBrowser" hidden>■ থামান (Stop)</button>
+    </div>
+    <div class="status" id="ttsStatus"></div>
+    <audio id="audioPlayer" controls hidden></audio>
+    <div class="btnrow">
+      <button type="button" class="btn green" id="btnDownload" hidden>⬇ ডাউনলোড করুন (Download audio)</button>
+      <button type="button" class="btn ghost" id="btnSaveVoice" hidden>💾 AI Video Maker-এর জন্য সংরক্ষণ করুন</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>২. সংরক্ষিত ভয়েস / Saved voices (for AI Video Maker)</h2>
+    <div class="muted">এখানে সংরক্ষণ করলে AI Video Maker পাতা থেকে এই ভয়েসটি সরাসরি ব্যবহার করা যাবে।</div>
+    <div id="savedVoices"></div>
+  </div>
+
+  <div class="note warn">
+    <b>সৎ সীমা (Honest limits):</b> Edge TTS Microsoft-এর ফ্রি সার্ভার — মাঝে মাঝে ব্যস্ত থাকলে বা নেটওয়ার্কে
+    আটকালে ত্রুটি দেখাতে পারে; তখন Gemini বা ব্রাউজার ভয়েস চেষ্টা করুন। Gemini ভয়েসের জন্য আপনার নিজের key লাগবে
+    (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
+  </div>
+</div>
+
+<script src="../js/tts.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TTS = window.MunajatTTS;
+  function $(id) { return document.getElementById(id); }
+  var lastBlob = null, lastName = 'kothashilpi-voice', lastMime = 'audio/mpeg';
+
+  /* --- fill selects --- */
+  var presetSel = $('voicePreset');
+  TTS.EDGE_PRESETS.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.id; o.textContent = p.label;
+    presetSel.appendChild(o);
+  });
+  var gemSel = $('geminiVoice');
+  TTS.GEMINI_VOICES.forEach(function (v) {
+    var o = document.createElement('option');
+    o.value = v.id; o.textContent = v.label;
+    gemSel.appendChild(o);
+  });
+  gemSel.value = 'Fenrir';
+
+  /* --- prefill from Studio "Send to Bangla TTS" --- */
+  try {
+    var pre = JSON.parse(sessionStorage.getItem('munajat-tts-prefill') || 'null');
+    if (pre && pre.text) {
+      $('ttsText').value = pre.text;
+      sessionStorage.removeItem('munajat-tts-prefill');
+      setStatus('Studio থেকে স্ক্রিপ্ট এসেছে — ভয়েস বানান চাপুন।', 'ok');
+    }
+  } catch (e) {}
+
+  function setStatus(msg, cls) {
+    var el = $('ttsStatus');
+    el.textContent = msg || '';
+    el.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function engine() {
+    var r = document.querySelector('input[name="ttsEngine"]:checked');
+    return r ? r.value : 'edge';
+  }
+  function refreshEngineBoxes() {
+    var e = engine();
+    $('geminiVoiceBox').hidden = e !== 'gemini';
+    $('geminiKeyBox').hidden = e !== 'gemini';
+    $('browserVoiceBox').hidden = e !== 'browser';
+    $('btnStopBrowser').hidden = e !== 'browser';
+    if (e === 'browser') refreshBrowserVoices();
+    refreshKeyState();
+  }
+  function refreshKeyState() {
+    $('keyState').textContent = TTS.getGeminiKey()
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+  }
+  function refreshBrowserVoices() {
+    var sel = $('browserVoiceSel');
+    sel.innerHTML = '';
+    var voices = TTS.listBrowserVoices();
+    if (!voices.length) {
+      var o = document.createElement('option');
+      o.textContent = 'কোনো ব্রাউজার ভয়েস পাওয়া যায়নি';
+      sel.appendChild(o);
+      return;
+    }
+    var bn = voices.filter(function (v) { return /^bn/i.test(v.lang || ''); });
+    var list = bn.length ? bn : voices;
+    list.forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v.uri; o.textContent = v.name + ' (' + v.lang + ')';
+      sel.appendChild(o);
+    });
+    if (bn.length) sel.selectedIndex = 0;
+  }
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = function () { if (engine() === 'browser') refreshBrowserVoices(); };
+  }
+
+  function preset() {
+    var id = presetSel.value;
+    for (var i = 0; i < TTS.EDGE_PRESETS.length; i++) {
+      if (TTS.EDGE_PRESETS[i].id === id) return TTS.EDGE_PRESETS[i];
+    }
+    return TTS.EDGE_PRESETS[0];
+  }
+  function rateStr() { var v = parseInt($('rateSlider').value, 10) || 0; return (v >= 0 ? '+' : '') + v + '%'; }
+  function pitchStr() { var v = parseInt($('pitchSlider').value, 10) || 0; return (v >= 0 ? '+' : '') + v + 'Hz'; }
+
+  $('rateSlider').addEventListener('input', function () { $('rateVal').textContent = rateStr(); });
+  $('pitchSlider').addEventListener('input', function () { $('pitchVal').textContent = pitchStr(); });
+  document.querySelectorAll('input[name="ttsEngine"]').forEach(function (r) {
+    r.addEventListener('change', refreshEngineBoxes);
+  });
+  $('ttsText').addEventListener('input', function () {
+    $('charCount').textContent = $('ttsText').value.length + ' অক্ষর';
+  });
+  $('btnSaveKey').addEventListener('click', function () {
+    TTS.setGeminiKey($('geminiKey').value.trim());
+    $('geminiKey').value = '';
+    refreshKeyState();
+    setStatus('Key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+  });
+
+  function showAudio(blob, mime, name) {
+    lastBlob = blob; lastMime = mime; lastName = name;
+    var url = URL.createObjectURL(blob);
+    var player = $('audioPlayer');
+    player.src = url; player.hidden = false;
+    $('btnDownload').hidden = false;
+    $('btnSaveVoice').hidden = false;
+  }
+
+  $('btnGenerate').addEventListener('click', function () {
+    var text = $('ttsText').value.trim();
+    if (!text) { setStatus('আগে লেখা দিন।', 'err'); return; }
+    var btn = $('btnGenerate');
+    btn.disabled = true;
+    $('btnDownload').hidden = true;
+    $('btnSaveVoice').hidden = true;
+    var e = engine();
+    var p = preset();
+
+    if (e === 'browser') {
+      setStatus('ব্রাউজার ভয়েসে বলা হচ্ছে…', 'busy');
+      TTS.speakWithBrowserVoice(text, $('browserVoiceSel').value,
+        1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
+        1 + (parseInt($('pitchSlider').value, 10) || 0) / 20)
+        .then(function () { setStatus('বলা শেষ। ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।', 'ok'); })
+        .catch(function (err) { setStatus(err.message || String(err), 'err'); })
+        .finally(function () { btn.disabled = false; });
+      return;
+    }
+
+    if (e === 'edge') {
+      setStatus('Edge TTS-এ ভয়েস বানানো হচ্ছে… (ফ্রি)', 'busy');
+      TTS.edgeTtsMp3({
+        text: text, voice: p.voice,
+        pitch: pitchStr(), rate: rateStr(),
+        onProgress: function (i, n) { setStatus('Edge TTS… অংশ ' + i + '/' + n, 'busy'); }
+      }).then(function (blob) {
+        showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3');
+        setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+      }).catch(function (err) {
+        setStatus(err.message || String(err), 'err');
+      }).finally(function () { btn.disabled = false; });
+      return;
+    }
+
+    /* gemini */
+    var key = TTS.getGeminiKey() || $('geminiKey').value.trim();
+    if (!key) { setStatus('Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
+    setStatus('Gemini TTS-এ ভয়েস বানানো হচ্ছে…', 'busy');
+    TTS.geminiTtsWav({
+      text: text, voice: gemSel.value, apiKey: key,
+      onProgress: function (i, n) { setStatus('Gemini TTS… অংশ ' + i + '/' + n, 'busy'); }
+    }).then(function (blob) {
+      showAudio(blob, 'audio/wav', 'kothashilpi-' + Date.now() + '.wav');
+      setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+    }).catch(function (err) {
+      setStatus(err.message || String(err), 'err');
+    }).finally(function () { btn.disabled = false; });
+  });
+
+  $('btnStopBrowser').addEventListener('click', function () {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setStatus('থামানো হয়েছে।', '');
+  });
+
+  $('btnDownload').addEventListener('click', function () {
+    if (lastBlob) TTS.downloadBlob(lastBlob, lastName);
+  });
+
+  $('btnSaveVoice').addEventListener('click', function () {
+    if (!lastBlob) return;
+    var name = prompt('ভয়েসটির নাম দিন (AI Video Maker-এ এভাবে দেখাবে):', lastName.replace(/\.(mp3|wav)$/, ''));
+    if (name === null) return;
+    TTS.saveVoiceAudio({ name: name || lastName, blob: lastBlob, mimeType: lastMime, voice: preset().label, engine: engine() })
+      .then(function () { setStatus('সংরক্ষিত হয়েছে — AI Video Maker থেকে ব্যবহার করা যাবে।', 'ok'); refreshSaved(); })
+      .catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+
+  function refreshSaved() {
+    var box = $('savedVoices');
+    box.innerHTML = '<div class="muted">লোড হচ্ছে…</div>';
+    TTS.listSavedVoices().then(function (list) {
+      box.innerHTML = '';
+      if (!list.length) { box.innerHTML = '<div class="muted">এখনো কোনো ভয়েস সংরক্ষিত নেই।</div>'; return; }
+      list.forEach(function (v) {
+        var div = document.createElement('div');
+        div.className = 'saved-item';
+        var kb = v.size ? Math.round(v.size / 1024) + ' KB' : '';
+        div.innerHTML = '<span><b></b> <span class="muted"></span></span>';
+        div.querySelector('b').textContent = v.name;
+        div.querySelector('.muted').textContent = (v.engine || '') + ' · ' + (v.voice || '') + ' · ' + kb;
+        var del = document.createElement('button');
+        del.textContent = 'মুছুন';
+        del.addEventListener('click', function () {
+          TTS.deleteSavedVoice(v.id).then(refreshSaved);
+        });
+        div.appendChild(del);
+        box.appendChild(div);
+      });
+    }).catch(function (err) {
+      box.innerHTML = '<div class="muted">' + (err.message || String(err)) + '</div>';
+    });
+  }
+
+  refreshEngineBoxes();
+  refreshSaved();
+  $('ttsText').dispatchEvent(new Event('input'));
+})();
+</script>
+</body>
+</html>

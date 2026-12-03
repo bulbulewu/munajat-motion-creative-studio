@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scheduler (Web) — Munajat Motion Video Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="password"], input[type="datetime-local"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #b91c1c; }
+  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .pill.scheduled { background: #334155; color: #cbd5e1; }
+  .pill.ready { background: #065f46; color: #34d399; }
+  .pill.held { background: #7f1d1d; color: #f87171; }
+  .pill.published { background: #1e3a8a; color: #93c5fd; }
+  .entry { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
+  .entry b { color: #f8fafc; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .cal div { min-height: 64px; background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 4px 6px; font-size: 12px; }
+  .cal .head { min-height: 0; text-align: center; font-weight: 700; color: #94a3b8; background: transparent; border: none; }
+  .cal .today { border-color: #0284c7; }
+  .cal .ev { background: #0c4a6e; border-radius: 4px; padding: 1px 4px; margin-top: 2px; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .cal .ev.held { background: #7f1d1d; }
+  progress { width: 100%; height: 14px; }
+  .checkline { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-top: 12px; cursor: pointer; }
+  .checkline input { width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
+    <span class="muted">Web v2.0 · ব্রাউজারেই চলে</span>
+  </div>
+
+  <h1>📅 Scheduler — Web</h1>
+  <p class="sub">ভিডিও পাবলিশের সময়সূচি — ক্যালেন্ডার, কিউ, অনুমোদন, Publish-now। Calendar, queue, approval, Publish-now.</p>
+
+  <div class="note">
+    <b>এই ওয়েব সংস্করণে যা হয়:</b> সময়সূচি বানানো, অনুমোদন দেওয়া, আর <b>Publish-now</b> (এখনই পাবলিশ করা) —
+    আপনার নিজের YouTube / Facebook অ্যাকাউন্ট কানেক্ট করে।
+    <br><b>সৎ সীমা:</b> <b>সময়মতো অটো-পাবলিশ</b> ওয়েব থেকে হয় না — তার জন্য সার্ভার + সংরক্ষিত লগইন লাগে,
+    যা এই স্ট্যাটিক ওয়েবসাইটে নেই। সময় হয়ে গেলে এখানে "Ready" দেখাবে, আর আপনি Publish-now চাপলেই পাবলিশ হবে।
+  </div>
+
+  <div class="note warn" id="schedAttention" hidden></div>
+
+  <!-- Connect -->
+  <div class="card">
+    <h2>১. অ্যাকাউন্ট কানেক্ট করুন — Connect accounts (BYOK: নিজের অ্যাকাউন্ট)</h2>
+    <div class="row">
+      <div>
+        <h3 style="margin:0 0 4px; color:#f8fafc; font-size:15px">▶ YouTube</h3>
+        <div class="muted">আপনার নিজের Google OAuth client লাগবে (Google Cloud Console → OAuth client, Web application)।
+        এই পাতার ঠিকানা (URL) authorized redirect URI হিসেবে যোগ করতে হবে।</div>
+        <label for="ytClientId">Google OAuth Client ID</label>
+        <input type="text" id="ytClientId" placeholder="123456789012-xxxx.apps.googleusercontent.com" autocomplete="off">
+        <label for="ytClientSecret">Client secret (ঐচ্ছিক — Web client হলে লাগে)</label>
+        <input type="password" id="ytClientSecret" placeholder="GOCSPX-…" autocomplete="off">
+        <div class="btnrow">
+          <button type="button" class="btn" id="btnYtConnect">YouTube কানেক্ট করুন</button>
+          <button type="button" class="btn ghost" id="btnYtDisconnect" hidden>সংযোগ ছিন্ন করুন</button>
+        </div>
+        <div class="status" id="ytStatus"></div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 4px; color:#f8fafc; font-size:15px">📘 Facebook Page</h3>
+        <div class="muted">আপনার নিজের Page ID + Page access token লাগবে (Meta Graph API Explorer বা আপনার নিজের Meta app থেকে)।
+        টোকেন শুধু আপনার ব্রাউজারে থাকবে।</div>
+        <label for="fbPageId">Page ID</label>
+        <input type="text" id="fbPageId" placeholder="61597240884471" autocomplete="off">
+        <label for="fbPageToken">Page access token</label>
+        <input type="password" id="fbPageToken" placeholder="EAAB…" autocomplete="off">
+        <div class="btnrow">
+          <button type="button" class="btn" id="btnFbConnect">Facebook কানেক্ট করুন</button>
+          <button type="button" class="btn ghost" id="btnFbDisconnect" hidden>সংযোগ ছিন্ন করুন</button>
+        </div>
+        <div class="status" id="fbStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add entry -->
+  <div class="card">
+    <h2>২. নতুন সময়সূচি যোগ করুন — Add to queue</h2>
+    <div class="row">
+      <div>
+        <label for="schedTitle">ভিডিওর টাইটেল / Title</label>
+        <input type="text" id="schedTitle" placeholder="চার্জার যুদ্ধ!">
+      </div>
+      <div>
+        <label for="schedFile">ভিডিও ফাইলের নাম / Video filename</label>
+        <input type="text" id="schedFile" placeholder="charger-juddho.mp4">
+      </div>
+    </div>
+    <label for="schedCaption">ক্যাপশন / Caption</label>
+    <textarea id="schedCaption" placeholder="ভিডিওর বর্ণনা…"></textarea>
+    <div class="row3">
+      <div>
+        <label for="schedPlatform">প্ল্যাটফর্ম / Platform</label>
+        <select id="schedPlatform">
+          <option value="youtube">YouTube</option>
+          <option value="facebook">Facebook Page</option>
+        </select>
+      </div>
+      <div>
+        <label for="schedDateTime">প্রকাশের সময় / Publish at</label>
+        <input type="datetime-local" id="schedDateTime">
+      </div>
+      <div>
+        <label for="schedPrivacy">গোপনীয়তা / Privacy (YouTube)</label>
+        <select id="schedPrivacy">
+          <option value="public">Public</option>
+          <option value="unlisted">Unlisted</option>
+          <option value="private">Private</option>
+        </select>
+      </div>
+    </div>
+    <label class="checkline"><input type="checkbox" id="schedApproved"> এই ভিডিওটি পাবলিশের অনুমোদন দিচ্ছি (Approve this video for publishing)</label>
+    <div class="muted">অনুমোদন ছাড়া কোনো ভিডিও পাবলিশ হবে না — সময় পার হয়ে গেলেও সেটি HELD থাকবে।</div>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnAddEntry">➕ কিউতে যোগ করুন</button>
+    </div>
+    <div class="status" id="schedStatus"></div>
+  </div>
+
+  <!-- Calendar -->
+  <div class="card">
+    <h2>৩. ক্যালেন্ডার — Calendar</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center">
+      <button type="button" class="btn ghost sm" id="btnCalPrev">‹ আগের মাস</button>
+      <b id="calTitle"></b>
+      <button type="button" class="btn ghost sm" id="btnCalNext">পরের মাস ›</button>
+    </div>
+    <div class="cal" id="calGrid"></div>
+  </div>
+
+  <!-- Queue -->
+  <div class="card">
+    <h2>৪. কিউ — Queue</h2>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="btnExportSchedule">⬇ schedule.json ডাউনলোড (Drive কিউয়ের জন্য)</button>
+      <a class="btn ghost" href="https://drive.google.com/drive/folders/1SYoeHRoQnCaZjQkS7AXswJZNCmUoWZwP" target="_blank" rel="noopener" style="text-decoration:none; display:inline-flex; align-items:center">📁 Drive কিউ ফোল্ডার খুলুন</a>
+      <a class="btn ghost" href="drive-setup.html" style="text-decoration:none; display:inline-flex; align-items:center">📁 Drive সেটআপ নির্দেশনা</a>
+    </div>
+    <div id="schedQueue"></div>
+    <div style="margin-top:12px">
+      <progress id="publishProgress" value="0" max="100" hidden></progress>
+    </div>
+    <div class="status" id="publishStatus"></div>
+  </div>
+
+  <div class="note warn">
+    <b>সৎ সীমা (Honest limits):</b> এই পাতা থেকে Publish-now করতে হলে ভিডিও ফাইলটি আবার বেছে দিতে হবে
+    (ব্রাউজার বন্ধ করলে ফাইল মনে থাকে না — শুধু সময়সূচির তথ্য সংরক্ষিত থাকে)। সময়মতো অটো-পাবলিশের জন্য
+    ডেস্কটপ অ্যাপ + Drive কিউ ব্যবহার করুন, অথবা ডেস্কটপ Scheduler-এর নির্দেশনা দেখুন।
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  var QUEUE_KEY = 'munajat-scheduler-queue-v1';
+  var YT_TOKENS_KEY = 'munajat-yt-tokens';
+  var YT_CLIENT_KEY = 'munajat-yt-client';
+  var FB_KEY = 'munajat-fb-account';
+  var YT_SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
+  var DRIVE_QUEUE_URL = 'https://drive.google.com/drive/folders/1SYoeHRoQnCaZjQkS7AXswJZNCmUoWZwP';
+
+  /* ================= queue storage ================= */
+  function loadQueue() {
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+  }
+  function newId() { return 'sched-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+  function entryStatus(e) {
+    if (e.status === 'published') return 'published';
+    var due = e.scheduled_at ? (Date.now() >= new Date(e.scheduled_at).getTime()) : false;
+    if (due && e.approved) return 'ready';
+    if (due && !e.approved) return 'held';
+    return 'scheduled';
+  }
+  var STATUS_LABEL = {
+    scheduled: ['scheduled', 'Scheduled — সময়সূচিতে আছে'],
+    ready: ['ready', 'Ready — সময় হয়েছে, অনুমোদিত'],
+    held: ['held', 'HELD — সময় হয়েছে, কিন্তু অনুমোদন দেওয়া হয়নি'],
+    published: ['published', 'Published — প্রকাশিত']
+  };
+
+  function renderQueue() {
+    var q = loadQueue();
+    var box = $('schedQueue');
+    box.innerHTML = '';
+    if (!q.length) {
+      box.appendChild(el('div', 'muted', 'কিউ খালি — উপরে সময়সূচি যোগ করুন।'));
+      renderAttention(q);
+      renderCalendar(q);
+      return;
+    }
+    q.sort(function (a, b) { return new Date(a.scheduled_at || 0) - new Date(b.scheduled_at || 0); });
+    q.forEach(function (e) {
+      var st = entryStatus(e);
+      var div = el('div', 'entry');
+      var head = el('div');
+      var pill = el('span', 'pill ' + STATUS_LABEL[st][0], STATUS_LABEL[st][1]);
+      head.appendChild(pill);
+      head.appendChild(document.createTextNode(' '));
+      var b = el('b', null, e.title || '(শিরোনাম নেই)');
+      head.appendChild(b);
+      div.appendChild(head);
+      var meta = el('div', 'muted');
+      var when = e.scheduled_at ? new Date(e.scheduled_at).toLocaleString('bn-BD') : '—';
+      meta.textContent = (e.platform === 'youtube' ? 'YouTube' : 'Facebook') + ' · ' + when
+        + ' · ' + (e.filename || '') + (e.privacy ? ' · ' + e.privacy : '')
+        + (e.url ? ' · ' + e.url : '');
+      div.appendChild(meta);
+      if (e.caption) div.appendChild(el('div', null, e.caption));
+      var btns = el('div', 'btnrow');
+      if (st !== 'published') {
+        if (!e.approved) {
+          var ap = el('button', 'btn green sm', '✓ অনুমোদন দিন (Approve)');
+          ap.addEventListener('click', function () {
+            e.approved = true; saveQueue(q); renderQueue();
+          });
+          btns.appendChild(ap);
+        }
+        var pub = el('button', 'btn sm', '🚀 এখনই পাবলিশ করুন (Publish now)');
+        pub.disabled = !e.approved;
+        pub.title = e.approved ? '' : 'আগে অনুমোদন দিন';
+        pub.addEventListener('click', function () { publishNow(e.id, pub); });
+        btns.appendChild(pub);
+      }
+      var del = el('button', 'btn ghost sm', '✕ মুছুন');
+      del.addEventListener('click', function () {
+        if (!confirm('এই এন্ট্রিটি মুছে ফেলবেন?')) return;
+        saveQueue(q.filter(function (x) { return x.id !== e.id; }));
+        renderQueue();
+      });
+      btns.appendChild(del);
+      div.appendChild(btns);
+      box.appendChild(div);
+    });
+    renderAttention(q);
+    renderCalendar(q);
+  }
+
+  function renderAttention(q) {
+    var held = q.filter(function (e) { return entryStatus(e) === 'held'; });
+    var ready = q.filter(function (e) { return entryStatus(e) === 'ready'; });
+    var box = $('schedAttention');
+    if (!held.length && !ready.length) { box.hidden = true; return; }
+    var msg = '';
+    if (held.length) msg += '⚠ ' + held.length + 'টি ভিডিওর সময় হয়েছে কিন্তু অনুমোদন দেওয়া হয়নি (HELD) — পাবলিশ করতে অনুমোদন দিন। ';
+    if (ready.length) msg += '✓ ' + ready.length + 'টি ভিডিও Ready — Publish-now চাপলেই পাবলিশ হবে।';
+    box.textContent = msg;
+    box.hidden = false;
+  }
+
+  /* ================= calendar ================= */
+  var calCursor = new Date();
+  calCursor.setDate(1);
+  function renderCalendar(q) {
+    var grid = $('calGrid');
+    grid.innerHTML = '';
+    var y = calCursor.getFullYear(), m = calCursor.getMonth();
+    var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    $('calTitle').textContent = monthNames[m] + ' ' + y;
+    ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'].forEach(function (d) {
+      grid.appendChild(el('div', 'head', d));
+    });
+    var first = new Date(y, m, 1).getDay();
+    var days = new Date(y, m + 1, 0).getDate();
+    var today = new Date();
+    for (var i = 0; i < first; i++) grid.appendChild(el('div'));
+    for (var d = 1; d <= days; d++) {
+      var cell = el('div');
+      if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === d) cell.className += ' today';
+      cell.appendChild(el('b', null, String(d)));
+      var dayStart = new Date(y, m, d, 0, 0, 0).getTime();
+      var dayEnd = new Date(y, m, d, 23, 59, 59).getTime();
+      q.forEach(function (e) {
+        var t = e.scheduled_at ? new Date(e.scheduled_at).getTime() : 0;
+        if (t >= dayStart && t <= dayEnd) {
+          var st = entryStatus(e);
+          var ev = el('div', 'ev' + (st === 'held' ? ' held' : ''), e.title || '(শিরোনাম নেই)');
+          ev.title = (e.platform || '') + ' · ' + new Date(e.scheduled_at).toLocaleTimeString('bn-BD') + ' · ' + STATUS_LABEL[st][1];
+          cell.appendChild(ev);
+        }
+      });
+      grid.appendChild(cell);
+    }
+  }
+  $('btnCalPrev').addEventListener('click', function () { calCursor.setMonth(calCursor.getMonth() - 1); renderCalendar(loadQueue()); });
+  $('btnCalNext').addEventListener('click', function () { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(loadQueue()); });
+
+  /* ================= add entry / export ================= */
+  $('btnAddEntry').addEventListener('click', function () {
+    var title = $('schedTitle').value.trim();
+    var dt = $('schedDateTime').value;
+    if (!title) { setSchedStatus('টাইটেল দিন।', 'err'); return; }
+    if (!dt) { setSchedStatus('প্রকাশের সময় দিন।', 'err'); return; }
+    var q = loadQueue();
+    q.push({
+      id: newId(),
+      filename: $('schedFile').value.trim() || '',
+      title: title,
+      caption: $('schedCaption').value.trim(),
+      platform: $('schedPlatform').value,
+      scheduled_at: new Date(dt).toISOString(),
+      privacy: $('schedPrivacy').value,
+      approved: $('schedApproved').checked,
+      status: 'scheduled',
+      url: '',
+      source: 'web'
+    });
+    saveQueue(q);
+    renderQueue();
+    setSchedStatus('কিউতে যোগ হয়েছে। অনুমোদন ছাড়া পাবলিশ হবে না।', 'ok');
+    $('schedTitle').value = ''; $('schedCaption').value = ''; $('schedApproved').checked = false;
+  });
+  function setSchedStatus(msg, cls) {
+    var e = $('schedStatus');
+    e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  $('btnExportSchedule').addEventListener('click', function () {
+    var q = loadQueue();
+    var data = { entries: q.map(function (e) {
+      return {
+        id: e.id, filename: e.filename, title: e.title, caption: e.caption,
+        platform: e.platform, scheduled_at: e.scheduled_at, privacy: e.privacy,
+        approved: !!e.approved, status: e.status || 'scheduled'
+      };
+    }) };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'schedule.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+    setSchedStatus('schedule.json ডাউনলোড হয়েছে — Drive কিউ ফোল্ডারে MP4-এর পাশে রাখুন: ' + DRIVE_QUEUE_URL, 'ok');
+  });
+
+  /* ================= YouTube / Facebook connect + Publish-now ================= */
+  var YT_TOKENS_KEY = 'munajat-yt-tokens';
+  var YT_CLIENT_KEY = 'munajat-yt-client';
+  var FB_KEY = 'munajat-fb-account';
+  var YT_SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
+  var YT_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+  var YT_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+  var YT_UPLOAD_URL = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status';
+  var FB_API = 'https://graph.facebook.com/v21.0';
+
+  /* ================= small helpers ================= */
+  function b64url(bytes) {
+    var bin = '';
+    var arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    for (var i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function randomVerifier() {
+    var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+    var out = '';
+    var rnd = new Uint8Array(64);
+    crypto.getRandomValues(rnd);
+    for (var i = 0; i < 64; i++) out += chars[rnd[i] % chars.length];
+    return out;
+  }
+  function sha256(str) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  }
+  function setPublishStatus(msg, cls) {
+    var e = $('publishStatus');
+    e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function setYtStatus(msg, cls) {
+    var e = $('ytStatus');
+    e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function setFbStatus(msg, cls) {
+    var e = $('fbStatus');
+    e.textContent = msg || '';
+    e.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function loadQueue() {
+    try { return JSON.parse(localStorage.getItem('munajat-scheduler-queue-v1') || '[]') || []; }
+    catch (e) { return []; }
+  }
+  function saveQueue(q) {
+    try { localStorage.setItem('munajat-scheduler-queue-v1', JSON.stringify(q)); } catch (e) {}
+  }
+  function pickVideoFile() {
+    return new Promise(function (resolve) {
+      var inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'video/*';
+      inp.onchange = function () { resolve(inp.files && inp.files[0] ? inp.files[0] : null); };
+      inp.click();
+    });
+  }
+
+  /* ================= YouTube OAuth (PKCE, user's own client) ================= */
+  function ytClient() {
+    try { return JSON.parse(localStorage.getItem(YT_CLIENT_KEY) || 'null') || {}; }
+    catch (e) { return {}; }
+  }
+  function ytTokens() {
+    try { return JSON.parse(localStorage.getItem(YT_TOKENS_KEY) || 'null') || null; }
+    catch (e) { return null; }
+  }
+  function redirectUri() {
+    return location.origin + location.pathname;
+  }
+
+  $('btnYtConnect').addEventListener('click', function () {
+    var clientId = $('ytClientId').value.trim();
+    var clientSecret = $('ytClientSecret').value.trim();
+    if (!clientId) { setYtStatus('Client ID দিন — Google Cloud Console থেকে আপনার নিজের OAuth client বানান।', 'err'); return; }
+    try { localStorage.setItem(YT_CLIENT_KEY, JSON.stringify({ client_id: clientId, client_secret: clientSecret })); } catch (e) {}
+    var verifier = randomVerifier();
+    try { sessionStorage.setItem('munajat-yt-verifier', verifier); } catch (e) {}
+    sha256(verifier).then(function (hash) {
+      var challenge = b64url(new Uint8Array(hash));
+      var params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri(),
+        response_type: 'code',
+        scope: YT_SCOPE,
+        code_challenge: challenge,
+        code_challenge_method: 'S256',
+        access_type: 'offline',
+        prompt: 'consent'
+      });
+      location.href = YT_AUTH_URL + '?' + params.toString();
+    });
+  });
+
+  $('btnYtDisconnect').addEventListener('click', function () {
+    try { localStorage.removeItem(YT_TOKENS_KEY); } catch (e) {}
+    refreshYtStatus();
+    setYtStatus('YouTube সংযোগ ছিন্ন হয়েছে।', '');
+  });
+
+  function exchangeCode(code) {
+    var client = ytClient();
+    var verifier = '';
+    try { verifier = sessionStorage.getItem('munajat-yt-verifier') || ''; } catch (e) {}
+    var body = new URLSearchParams({
+      grant_type: 'authorization_code',
+      code: code,
+      client_id: client.client_id || '',
+      redirect_uri: redirectUri(),
+      code_verifier: verifier
+    });
+    if (client.client_secret) body.append('client_secret', client.client_secret);
+    return fetch(YT_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error('টোকেন পাওয়া যায়নি (' + r.status + '): ' + t.slice(0, 200)); });
+      return r.json();
+    }).then(function (j) {
+      var tokens = {
+        access_token: j.access_token,
+        refresh_token: j.refresh_token || (ytTokens() && ytTokens().refresh_token) || '',
+        expires_at: Date.now() + (j.expires_in || 3600) * 1000,
+        token_type: j.token_type || 'Bearer'
+      };
+      try { localStorage.setItem(YT_TOKENS_KEY, JSON.stringify(tokens)); } catch (e) {}
+      return tokens;
+    });
+  }
+
+  function refreshAccessToken() {
+    var tokens = ytTokens();
+    var client = ytClient();
+    if (!tokens || !tokens.refresh_token) return Promise.reject(new Error('YouTube কানেক্ট করা নেই।'));
+    var body = new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: tokens.refresh_token,
+      client_id: client.client_id || ''
+    });
+    if (client.client_secret) body.append('client_secret', client.client_secret);
+    return fetch(YT_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    }).then(function (r) {
+      if (!r.ok) throw new Error('টোকেন রিফ্রেশ ব্যর্থ (' + r.status + ') — আবার কানেক্ট করুন।');
+      return r.json();
+    }).then(function (j) {
+      tokens.access_token = j.access_token;
+      tokens.expires_at = Date.now() + (j.expires_in || 3600) * 1000;
+      try { localStorage.setItem(YT_TOKENS_KEY, JSON.stringify(tokens)); } catch (e) {}
+      return tokens.access_token;
+    });
+  }
+
+  function getValidAccessToken() {
+    var tokens = ytTokens();
+    if (!tokens || !tokens.access_token) return Promise.reject(new Error('YouTube কানেক্ট করা নেই।'));
+    if (Date.now() < tokens.expires_at - 60000) return Promise.resolve(tokens.access_token);
+    return refreshAccessToken();
+  }
+
+  function checkYtChannel(accessToken) {
+    return fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', {
+      headers: { 'Authorization': 'Bearer ' + accessToken }
+    }).then(function (r) {
+      if (!r.ok) throw new Error('চ্যানেল যাচাই ব্যর্থ (' + r.status + ')');
+      return r.json();
+    }).then(function (j) {
+      var ch = (j.items && j.items[0]) || null;
+      return ch ? (ch.snippet && ch.snippet.title ? ch.snippet.title : ch.id) : 'চ্যানেল';
+    });
+  }
+
+  function refreshYtStatus() {
+    var client = ytClient();
+    if (client.client_id) $('ytClientId').value = client.client_id;
+    if (client.client_secret) $('ytClientSecret').value = client.client_secret;
+    var tokens = ytTokens();
+    $('btnYtDisconnect').hidden = !tokens;
+    if (!tokens) { setYtStatus('YouTube কানেক্ট করা নেই।', ''); return; }
+    getValidAccessToken().then(function (at) {
+      return checkYtChannel(at);
+    }).then(function (name) {
+      setYtStatus('✓ YouTube যুক্ত আছে: ' + name, 'ok');
+    }).catch(function (err) {
+      setYtStatus('YouTube টোকেন আছে, কিন্তু যাচাই ব্যর্থ: ' + (err.message || err), 'err');
+    });
+  }
+
+  /* handle OAuth return (?code=...) */
+  (function handleOAuthReturn() {
+    var params = new URLSearchParams(location.search);
+    var code = params.get('code');
+    var err = params.get('error');
+    if (err) {
+      setYtStatus('YouTube অনুমোদন ব্যর্থ: ' + err, 'err');
+      return;
+    }
+    if (!code) return;
+    history.replaceState(null, '', redirectUri());
+    setYtStatus('YouTube অনুমোদন পাওয়া গেছে — টোকেন নেওয়া হচ্ছে…', 'busy');
+    exchangeCode(code).then(function () {
+      return getValidAccessToken();
+    }).then(function (at) {
+      return checkYtChannel(at);
+    }).then(function (name) {
+      setYtStatus('✓ YouTube যুক্ত হয়েছে: ' + name, 'ok');
+      refreshYtStatus();
+    }).catch(function (e) {
+      setYtStatus('YouTube কানেক্ট ব্যর্থ: ' + (e.message || e), 'err');
+    });
+  })();
+
+  /* ================= Facebook connect ================= */
+  function fbAccount() {
+    try { return JSON.parse(localStorage.getItem(FB_KEY) || 'null') || null; }
+    catch (e) { return null; }
+  }
+  $('btnFbConnect').addEventListener('click', function () {
+    var pageId = $('fbPageId').value.trim();
+    var token = $('fbPageToken').value.trim();
+    if (!pageId || !token) { setFbStatus('Page ID ও Page access token — দুটোই দিন।', 'err'); return; }
+    setFbStatus('Page যাচাই করা হচ্ছে…', 'busy');
+    fetch(FB_API + '/' + encodeURIComponent(pageId) + '?fields=name&access_token=' + encodeURIComponent(token))
+      .then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('Page যাচাই ব্যর্থ (' + r.status + '): ' + t.slice(0, 200)); });
+        return r.json();
+      }).then(function (j) {
+        try { localStorage.setItem(FB_KEY, JSON.stringify({ page_id: pageId, token: token, name: j.name || '' })); } catch (e) {}
+        setFbStatus('✓ Facebook Page যুক্ত আছে: ' + (j.name || pageId), 'ok');
+        refreshFbStatus();
+      }).catch(function (e) {
+        setFbStatus('Facebook কানেক্ট ব্যর্থ: ' + (e.message || e), 'err');
+      });
+  });
+  $('btnFbDisconnect').addEventListener('click', function () {
+    try { localStorage.removeItem(FB_KEY); } catch (e) {}
+    refreshFbStatus();
+    setFbStatus('Facebook সংযোগ ছিন্ন হয়েছে।', '');
+  });
+  function refreshFbStatus() {
+    var acc = fbAccount();
+    $('btnFbDisconnect').hidden = !acc;
+    if (acc) {
+      $('fbPageId').value = acc.page_id || '';
+      setFbStatus('✓ Facebook Page যুক্ত আছে: ' + (acc.name || acc.page_id), 'ok');
+    } else {
+      setFbStatus('Facebook কানেক্ট করা নেই।', '');
+    }
+  }
+
+  /* ================= Publish-now ================= */
+  function publishNow(entryId, btn) {
+    var q = loadQueue();
+    var entry = null;
+    for (var i = 0; i < q.length; i++) if (q[i].id === entryId) entry = q[i];
+    if (!entry) return;
+    if (!entry.approved) {
+      setPublishStatus('এই ভিডিওটি এখনো অনুমোদিত নয় — আগে অনুমোদন দিন।', 'err');
+      return;
+    }
+    if (btn) btn.disabled = true;
+    setPublishStatus('ভিডিও ফাইলটি বেছে দিন…', 'busy');
+    pickVideoFile().then(function (file) {
+      if (!file) { setPublishStatus('ফাইল বাছা হয়নি — পাবলিশ বাতিল।', 'err'); if (btn) btn.disabled = false; return; }
+      if (entry.platform === 'youtube') return publishToYoutube(entry, file);
+      return publishToFacebook(entry, file);
+    }).then(function (url) {
+      if (!url) return;
+      entry.status = 'published';
+      entry.url = url;
+      saveQueue(q);
+      renderQueue();
+      setPublishStatus('✓ প্রকাশিত হয়েছে: ' + url, 'ok');
+    }).catch(function (err) {
+      setPublishStatus('পাবলিশ ব্যর্থ: ' + (err.message || err), 'err');
+    }).finally(function () {
+      if (btn) btn.disabled = false;
+    });
+  }
+
+  function publishToYoutube(entry, file) {
+    return getValidAccessToken().then(function (accessToken) {
+      setPublishStatus('YouTube-এ আপলোড সেশন খোলা হচ্ছে…', 'busy');
+      var meta = {
+        snippet: { title: entry.title, description: entry.caption || '' },
+        status: { privacyStatus: entry.privacy || 'public' }
+      };
+      return fetch(YT_UPLOAD_URL, {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + accessToken,
+          'Content-Type': 'application/json',
+          'X-Upload-Content-Type': file.type || 'video/mp4',
+          'X-Upload-Content-Length': String(file.size)
+        },
+        body: JSON.stringify(meta)
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('আপলোড সেশন ব্যর্থ (' + r.status + '): ' + t.slice(0, 300)); });
+        var loc = r.headers.get('Location');
+        if (!loc) throw new Error('আপলোড সেশন URL পাওয়া যায়নি।');
+        return { sessionUrl: loc, accessToken: accessToken };
+      });
+    }).then(function (ctx) {
+      var chunkSize = 1024 * 1024; /* 1 MB chunks */
+      var offset = 0;
+      var progress = $('publishProgress');
+      progress.hidden = false;
+      progress.value = 0;
+      function uploadChunk() {
+        if (offset >= file.size) return Promise.resolve(null);
+        var end = Math.min(offset + chunkSize, file.size);
+        var slice = file.slice(offset, end);
+        setPublishStatus('YouTube-এ আপলোড চলছে… ' + Math.round((offset / file.size) * 100) + '%', 'busy');
+        return slice.arrayBuffer().then(function (buf) {
+          return fetch(ctx.sessionUrl, {
+            method: 'PUT',
+            headers: {
+              'Authorization': 'Bearer ' + ctx.accessToken,
+              'Content-Type': file.type || 'video/mp4',
+              'Content-Length': String(buf.byteLength),
+              'Content-Range': 'bytes ' + offset + '-' + (end - 1) + '/' + file.size
+            },
+            body: buf
+          });
+        }).then(function (r) {
+          progress.value = Math.round((end / file.size) * 100);
+          if (r.status === 200 || r.status === 201) return r.json();
+          if (r.status === 308) {
+            var range = r.headers.get('Range') || '';
+            var m = /bytes=0-(\d+)/.exec(range);
+            offset = m ? parseInt(m[1], 10) + 1 : end;
+            return uploadChunk();
+          }
+          return r.text().then(function (t) { throw new Error('আপলোড ব্যর্থ (' + r.status + '): ' + t.slice(0, 300)); });
+        });
+      }
+      return uploadChunk().then(function (j) {
+        progress.hidden = true;
+        if (!j || !j.id) throw new Error('YouTube থেকে ভিডিও ID পাওয়া যায়নি।');
+        return 'https://www.youtube.com/watch?v=' + j.id;
+      });
+    });
+  }
+
+  function publishToFacebook(entry, file) {
+    var acc = fbAccount();
+    if (!acc) return Promise.reject(new Error('Facebook Page কানেক্ট করা নেই।'));
+    setPublishStatus('Facebook-এ আপলোড চলছে…', 'busy');
+    $('publishProgress').hidden = false;
+    $('publishProgress').value = 50;
+    var fd = new FormData();
+    fd.append('title', entry.title);
+    fd.append('description', entry.caption || '');
+    fd.append('access_token', acc.token);
+    fd.append('source', file, file.name);
+    return fetch(FB_API + '/' + encodeURIComponent(acc.page_id) + '/videos', {
+      method: 'POST',
+      body: fd
+    }).then(function (r) {
+      $('publishProgress').hidden = true;
+      if (!r.ok) return r.text().then(function (t) { throw new Error('Facebook আপলোড ব্যর্থ (' + r.status + '): ' + t.slice(0, 300)); });
+      return r.json();
+    }).then(function (j) {
+      if (!j.id) throw new Error('Facebook থেকে ভিডিও ID পাওয়া যায়নি।');
+      return 'https://www.facebook.com/watch/?v=' + j.id;
+    });
+  }
+
+  /* ================= init ================= */
+  refreshYtStatus();
+  refreshFbStatus();
+  renderQueue();
+  setInterval(function () { renderQueue(); }, 60000); /* due-status refresh */
+})();
+</script>
+</body>
+</html>
