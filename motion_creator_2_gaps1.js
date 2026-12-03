@@ -106,6 +106,7 @@
   G._exporting = false;
   G._exportDest = null;
   G._exportTimer = null;
+  G._exportEscHandler = null;
   G._delegatedBound = false;
   G._autosaveStarted = false;
   G._noiseBuf = null;
@@ -1067,6 +1068,81 @@
     }
   }
 
+  /* ── Export dialog: always closable (fix 2026-12-03) ───────────────────
+     Bug: after an MP4 export the dialog stayed open with its header + ✕
+     above the viewport — the base overlay centres the card with flex, and
+     the gaps1/gaps3/gaps4 sections make the card taller than the viewport,
+     so the top overflows off-screen; there was no Escape/backdrop close and
+     the download button (now exportVideo()) no longer closes the dialog.
+     Fix (all inside this wrapper — the base markup is not touched):
+     overlay scrolls + card gets margin:auto (centred when it fits,
+     top-aligned + scrollable when taller), card max-height + own scroll,
+     sticky header so ✕ stays visible, Escape + backdrop click close it,
+     and a "বন্ধ করুন" button is appended at the very bottom of the card
+     (setTimeout: the gaps3/gaps4 sections are appended after this wrapper
+     returns, so the button lands last). ─────────────────────────────── */
+  function closeExportModal() {
+    var m = $('mmExportModal');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+    if (G._exportEscHandler) {
+      document.removeEventListener('keydown', G._exportEscHandler);
+      G._exportEscHandler = null;
+    }
+  }
+  function makeExportModalClosable(modal) {
+    var card = modal.firstElementChild; // the inner dialog card
+    if (card) {
+      // Overlay: allow scrolling; card margin:auto centres it when it fits
+      // and top-aligns it (scrollable) when it is taller than the viewport.
+      modal.style.alignItems = 'flex-start';
+      modal.style.overflowY = 'auto';
+      modal.style.padding = '24px 12px';
+      modal.style.boxSizing = 'border-box';
+      card.style.margin = 'auto';
+      card.style.maxHeight = 'calc(100vh - 48px)';
+      card.style.overflowY = 'auto';
+      card.style.boxSizing = 'border-box';
+      // Header row (title + ✕) sticks to the top while the card scrolls.
+      var head = card.firstElementChild;
+      if (head) {
+        head.style.position = 'sticky';
+        head.style.top = '0';
+        head.style.background = '#0f1523';
+        head.style.zIndex = '5';
+        head.style.paddingTop = '2px';
+        head.style.paddingBottom = '8px';
+      }
+      card.scrollTop = 0; // auto-scroll to top on open
+    }
+    // Escape closes the dialog (bound once; removed when the dialog closes).
+    if (!G._exportEscHandler) {
+      G._exportEscHandler = function (e) {
+        if (e && (e.key === 'Escape' || e.key === 'Esc')) closeExportModal();
+      };
+      document.addEventListener('keydown', G._exportEscHandler);
+    }
+    // Backdrop click closes the dialog (clicks inside the card do not).
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeExportModal(); });
+    // Header ✕ goes through the same close path (cleans up the Escape handler).
+    var xBtn = modal.querySelector('#mmModalClose');
+    if (xBtn) xBtn.onclick = function () { closeExportModal(); };
+    // Visible "বন্ধ করুন" button at the BOTTOM of the dialog body.
+    setTimeout(function () {
+      var m = $('mmExportModal');
+      if (!m) return;
+      var c = m.firstElementChild;
+      if (!c || c.querySelector('#mc2g1BtnCloseExport')) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'mc2g1BtnCloseExport';
+      b.className = 'mm-opt-btn';
+      b.style.cssText = 'width:100%;text-align:center;padding:12px;margin-top:16px;border-color:#eab308;font-weight:700';
+      b.textContent = '✕ বন্ধ করুন';
+      b.onclick = function () { closeExportModal(); };
+      c.appendChild(b);
+    }, 0);
+  }
+
   function syncExportModal(modal) {
     Array.prototype.forEach.call(modal.querySelectorAll('[data-mc2g1-fmt]'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-mc2g1-fmt') === G.exportOpts.format);
@@ -1091,6 +1167,7 @@
     var r = origShowExportModal.apply(this, arguments);
     var modal = $('mmExportModal');
     if (!modal) return r;
+    makeExportModalClosable(modal);
     var dlBtn = modal.querySelector('#mmBtnDownloadCanvas');
     if (!dlBtn || modal.querySelector('.mc2g1-export-opts')) return r;
     if (!mp4Supported()) G.exportOpts.format = 'webm';
