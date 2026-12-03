@@ -25,10 +25,21 @@
 (function (global) {
   'use strict';
 
-  /* ---------- public Edge TTS protocol constants (not secrets) ---------- */
-  var EDGE_TRUSTED_CLIENT_TOKEN = '6A5AA1D4-9539-4C1E-9F8C-...';
-  var EDGE_WSS_URL = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1'
-    + '?TrustedClientToken=' + EDGE_TRUSTED_CLIENT_TOKEN;
+  /* ---------- public Edge TTS protocol constants (not secrets) ----------
+     Endpoint (Microsoft migrated it in 2026 — the old
+     speech.platform.bing.com host now rejects the WebSocket handshake
+     with 403): wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1
+     Auth (query params — browsers cannot set WebSocket headers):
+       Ocp-Apim-Subscription-Key = TRUSTED_CLIENT_TOKEN (public constant
+         from the open-source Edge TTS protocol; NOT an account credential)
+       Sec-MS-GEC = SHA-256 UPPERCASE hex of (Windows FILETIME ticks of
+         the current time rounded down to a 5-minute window, concatenated
+         with TRUSTED_CLIENT_TOKEN); Sec-MS-GEC-Version = Edge version.
+     If the server ever rejects the Sec-MS-GEC form, the code retries
+     once with the token alone (also accepted by the service). */
+  var EDGE_TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
+  var EDGE_WSS_BASE = 'wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1';
+  var EDGE_SEC_MS_GEC_VERSION = '1-140.0.3485.14';
   var EDGE_AUDIO_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
 
   /* ---------- voice presets (same voices as the desktop app) ---------- */
@@ -82,6 +93,44 @@
       + ':' + p(d.getUTCSeconds()) + ' GMT+0000 (Coordinated Universal Time)';
   }
 
+  function sha256Hex(str) {
+    /* Web Crypto SHA-256 -> UPPERCASE hex. Returns a Promise; resolves
+       null when crypto.subtle is unavailable (non-secure context). */
+    if (!global.crypto || !global.crypto.subtle || !global.crypto.subtle.digest) {
+      return Promise.resolve(null);
+    }
+    var data = new TextEncoder().encode(str);
+    return global.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+      var bytes = new Uint8Array(buf), out = '';
+      for (var i = 0; i < bytes.length; i++) out += ('0' + bytes[i].toString(16)).slice(-2);
+      return out.toUpperCase();
+    }).catch(function () { return null; });
+  }
+
+  function generateSecMsGec() {
+    /* Time-based token, as the open-source Edge TTS protocol documents:
+       Unix seconds -> +11644473600 (Windows epoch) -> round down to a
+       300-second window -> x10,000,000 (100-ns ticks) -> concat with the
+       trusted client token -> SHA-256 -> UPPERCASE hex. Valid ~5 min. */
+    var ticks = Math.floor(Date.now() / 1000);
+    ticks += 11644473600;
+    ticks -= ticks % 300;
+    ticks *= 10000000;
+    return sha256Hex(String(ticks) + EDGE_TRUSTED_CLIENT_TOKEN);
+  }
+
+  function edgeWssUrl(withGec) {
+    /* Browsers cannot set WebSocket headers, so all auth rides in the
+       URL query string. ConnectionId is a fresh random UUID per socket. */
+    var base = EDGE_WSS_BASE + '?Ocp-Apim-Subscription-Key=' + EDGE_TRUSTED_CLIENT_TOKEN
+      + '&ConnectionId=' + uuidHex();
+    if (!withGec) return Promise.resolve(base);
+    return generateSecMsGec().then(function (gec) {
+      if (!gec) return base; /* no crypto.subtle — token alone still works */
+      return base + '&Sec-MS-GEC=' + gec + '&Sec-MS-GEC-Version=' + EDGE_SEC_MS_GEC_VERSION;
+    });
+  }
+
   function escapeXml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -124,14 +173,15 @@
       + '</prosody></voice></speak>';
   }
 
-  function edgeTtsOneChunk(text, voice, pitch, rate, timeoutMs) {
+  function edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, withGec) {
+    return edgeWssUrl(withGec).then(function (url) {
     return new Promise(function (resolve, reject) {
       var audioParts = [];
       var finished = false;
-      var timer = null;
+      var timer = null, connectTimer = null;
       var ws;
       try {
-        ws = new WebSocket(EDGE_WSS_URL + '&ConnectionId=' + uuidHex());
+        ws = new WebSocket(url);
       } catch (e) {
         reject(new Error('WebSocket খোলা যায়নি: ' + (e.message || e)));
         return;
@@ -142,8 +192,12 @@
         if (finished) return;
         finished = true;
         if (timer) clearTimeout(timer);
+        if (connectTimer) clearTimeout(connectTimer);
         try { ws.close(); } catch (e) {}
-        if (err) reject(err);
+        if (err) {
+          if (!audioParts.length) err.noAudio = true; /* failed before any audio */
+          reject(err);
+        }
         else resolve(blob);
       }
 
@@ -151,7 +205,14 @@
         done(new Error('Edge TTS সাড়া দিচ্ছে না (timeout)। আবার চেষ্টা করুন, অথবা Gemini / ব্রাউজার ভয়েস ব্যবহার করুন।'));
       }, timeoutMs || 60000);
 
+      /* Handshake stall guard: 10 s without an open socket = fail fast
+         (the old code waited the full 60 s and left buttons disabled). */
+      connectTimer = setTimeout(function () {
+        done(new Error('Edge TTS সার্ভারে সংযোগ হচ্ছে না (১০ সেকেন্ডে সাড়া নেই)। নেটওয়ার্ক যাচাই করে আবার চেষ্টা করুন, অথবা Gemini / ব্রাউজার ভয়েস ব্যবহার করুন।'));
+      }, 10000);
+
       ws.onopen = function () {
+        if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
         var configMsg = 'X-Timestamp:' + edgeDateString() + '\r\n'
           + 'Content-Type:application/json; charset=utf-8\r\n'
           + 'Path:speech.config\r\n\r\n'
@@ -161,7 +222,7 @@
         ws.send(configMsg);
         var ssmlMsg = 'X-RequestId:' + uuidHex() + '\r\n'
           + 'Content-Type:application/ssml+xml\r\n'
-          + 'X-Timestamp:' + edgeDateString() + 'Z\r\n'
+          + 'X-Timestamp:' + edgeDateString() + '\r\n'
           + 'Path:ssml\r\n\r\n'
           + edgeSsml(text, voice, pitch, rate);
         ws.send(ssmlMsg);
@@ -178,25 +239,34 @@
             /* turn.start / response / audio.metadata need no action here */
             return;
           }
-          /* Binary frame: [2-byte header length][header text]\r\n[audio bytes] */
+          /* Binary frame: [2-byte big-endian header length][header][audio] */
           var bytes = new Uint8Array(ev.data);
           if (bytes.length < 4) return;
-          var sep = -1;
-          for (var i = 2; i < bytes.length - 3; i++) {
-            if (bytes[i] === 13 && bytes[i + 1] === 10 && bytes[i + 2] === 13 && bytes[i + 3] === 10) { sep = i; break; }
-          }
-          if (sep === -1) return;
+          var headerLen = (bytes[0] << 8) | bytes[1];
+          var audioStart = 2 + headerLen;
           var headerText = '';
-          try { headerText = new TextDecoder().decode(bytes.slice(2, sep)); } catch (e) { headerText = ''; }
-          if (headerText.indexOf('Path:audio') === -1) return;
-          var audio = bytes.slice(sep + 4);
+          if (audioStart <= bytes.length) {
+            try { headerText = new TextDecoder().decode(bytes.slice(2, audioStart)); } catch (e) { headerText = ''; }
+          }
+          if (headerText.indexOf('Path:audio') === -1) {
+            /* Fallback: find the header/body separator instead. */
+            var sep = -1;
+            for (var i = 2; i < bytes.length - 3; i++) {
+              if (bytes[i] === 13 && bytes[i + 1] === 10 && bytes[i + 2] === 13 && bytes[i + 3] === 10) { sep = i; break; }
+            }
+            if (sep === -1) return;
+            try { headerText = new TextDecoder().decode(bytes.slice(2, sep)); } catch (e2) { headerText = ''; }
+            if (headerText.indexOf('Path:audio') === -1) return;
+            audioStart = sep + 4;
+          }
+          var audio = bytes.slice(audioStart);
           if (audio.length) audioParts.push(audio);
         } catch (e) { /* ignore one bad frame */ }
       };
 
       ws.onerror = function () {
         if (!audioParts.length) {
-          done(new Error('Edge TTS-এ সংযোগ করা যায়নি। আপনার নেটওয়ার্ক / ব্রাউজার Microsoft-এর ভয়েস সার্ভারে পৌঁছাতে পারছে না। Gemini ভয়েস অথবা ব্রাউজার ভয়েস চেষ্টা করুন।'));
+          done(new Error('Edge TTS-এ সংযোগ করা যায়নি (সার্ভার সংযোগ প্রত্যাখ্যান করেছে বা ব্যস্ত)। একটু পরে আবার চেষ্টা করুন, অথবা Gemini ভয়েস / ব্রাউজার ভয়েস ব্যবহার করুন।'));
         }
       };
       ws.onclose = function () {
@@ -206,6 +276,20 @@
         }
       };
     });
+    });
+  }
+
+  function edgeTtsOneChunk(text, voice, pitch, rate, timeoutMs) {
+    /* First attempt: full auth (token + time-based Sec-MS-GEC). If the
+       server rejects the handshake before any audio arrives, retry once
+       with the token alone — the plain form is also accepted. */
+    return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, true)
+      .catch(function (err) {
+        if (err && err.noAudio) {
+          return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, false);
+        }
+        throw err;
+      });
   }
 
   function edgeTtsMp3(opts) {

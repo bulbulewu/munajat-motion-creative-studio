@@ -113,6 +113,14 @@
       <button type="button" class="btn ghost" id="btnStopBrowser" hidden>■ থামান (Stop)</button>
     </div>
     <div class="status" id="ttsStatus"></div>
+    <div id="edgeFallback" class="note warn" hidden>
+      <b>Edge TTS কাজ করছে না?</b> নিচের যেকোনো একটিতে চাপ দিন — এক ক্লিকেই হবে:
+      <div class="btnrow">
+        <button type="button" class="btn" id="btnFallbackBrowser">🔊 ব্রাউজার ভয়েসে শুনুন</button>
+        <button type="button" class="btn ghost" id="btnFallbackGemini">Gemini ভয়েসে চেষ্টা করুন</button>
+      </div>
+      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini ব্যবহার করুন।</div>
+    </div>
     <audio id="audioPlayer" controls hidden></audio>
     <div class="btnrow">
       <button type="button" class="btn green" id="btnDownload" hidden>⬇ ডাউনলোড করুন (Download audio)</button>
@@ -253,6 +261,7 @@
     btn.disabled = true;
     $('btnDownload').hidden = true;
     $('btnSaveVoice').hidden = true;
+    $('edgeFallback').hidden = true;
     var e = engine();
     var p = preset();
 
@@ -278,6 +287,8 @@
         setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
       }).catch(function (err) {
         setStatus(err.message || String(err), 'err');
+        lastEdgeText = text;
+        $('edgeFallback').hidden = false; /* one-click fallback, never dead buttons */
       }).finally(function () { btn.disabled = false; });
       return;
     }
@@ -300,6 +311,40 @@
   $('btnStopBrowser').addEventListener('click', function () {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     setStatus('থামানো হয়েছে।', '');
+  });
+
+  /* --- Edge failure fallback: one click runs the browser voice --- */
+  var lastEdgeText = '';
+  $('btnFallbackBrowser').addEventListener('click', function () {
+    var text = lastEdgeText || $('ttsText').value.trim();
+    if (!text) { setStatus('আগে লেখা দিন।', 'err'); return; }
+    var voices = TTS.listBrowserVoices();
+    var bn = voices.filter(function (v) { return /^bn/i.test(v.lang || ''); });
+    var pick = null;
+    if (bn.length) {
+      pick = bn[0];
+      for (var i = 0; i < bn.length; i++) {
+        if (/nabanita|pradeep|zobaida/i.test(bn[i].name || '')) { pick = bn[i]; break; }
+      }
+    } else if (voices.length) pick = voices[0];
+    if (!pick) { setStatus('কোনো ব্রাউজার ভয়েস পাওয়া যায়নি — Gemini চেষ্টা করুন।', 'err'); return; }
+    setStatus('ব্রাউজার ভয়েসে (' + pick.name + ') বলা হচ্ছে…', 'busy');
+    TTS.speakWithBrowserVoice(text, pick.uri,
+      1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
+      1 + (parseInt($('pitchSlider').value, 10) || 0) / 20)
+      .then(function () { setStatus('বলা শেষ। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।', 'ok'); })
+      .catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+  $('btnFallbackGemini').addEventListener('click', function () {
+    var r = document.querySelector('input[name="ttsEngine"][value="gemini"]');
+    if (r) { r.checked = true; refreshEngineBoxes(); }
+    $('edgeFallback').hidden = true;
+    if (!TTS.getGeminiKey() && !$('geminiKey').value.trim()) {
+      setStatus('Gemini ভয়েসের জন্য উপরে key দিন, তারপর ভয়েস বানান চাপুন।', 'err');
+      $('geminiKey').focus();
+    } else {
+      $('btnGenerate').click();
+    }
   });
 
   $('btnDownload').addEventListener('click', function () {
