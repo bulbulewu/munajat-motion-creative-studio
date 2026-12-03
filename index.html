@@ -107,7 +107,7 @@
   .green{background:#16a34a;color:#fff}
   .red{background:#dc2626;color:#fff}
   #dl{background:#16a34a;color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:10px;font-weight:700}
-  #status{background:var(--input-bg);border:1px solid var(--card-border);border-radius:10px;padding:10px;margin-top:12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+  #status{background:var(--input-bg);border:1px solid var(--card-border);border-radius:10px;padding:10px;margin-top:12px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;overflow:visible;text-overflow:clip;max-width:100%}
   #barwrap{background:var(--card-border);height:10px;border-radius:99px;overflow:hidden;margin-top:10px}
   #bar{background:#22c55e;height:10px;width:0%}
   #timer{font-size:13px;color:var(--text-muted);margin-top:6px;margin-bottom:14px}
@@ -2833,7 +2833,7 @@
           <span>🔑</span> Multi-Provider AI API Key Manager
         </h2>
         <p class="hint" style="margin:4px 0 0;font-size:13px">
-          Manage your Google Gemini, xAI Grok, and OpenAI API keys for automated Stock SEO metadata generation.
+          Manage your Google Gemini, xAI Grok, OpenAI, Groq, and OpenRouter API keys for automated Stock SEO metadata generation.
           All credentials are encrypted locally with Windows DPAPI and never exposed in browser logs, export files, or CSVs.
         </p>
       </div>
@@ -2853,10 +2853,12 @@
         <div>
           <label style="font-size:12px;color:var(--text-muted);font-weight:700;display:block;margin-bottom:4px">Preferred AI Provider</label>
           <select id="aiPrefProviderSelect" style="width:100%;background:var(--input-bg);color:var(--text);border:1px solid var(--input-border);border-radius:8px;padding:8px;font-size:13px">
-            <option value="auto">Auto Select (Gemini → Grok → OpenAI → Local Fallback)</option>
+            <option value="auto">Auto Select (Gemini → Grok → OpenAI → Groq → OpenRouter → Local Fallback)</option>
             <option value="gemini">Google Gemini</option>
             <option value="grok">xAI Grok</option>
             <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+            <option value="openrouter">OpenRouter</option>
           </select>
         </div>
         <div>
@@ -2881,7 +2883,7 @@
       </div>
     </div>
 
-    <!-- 3 Provider Columns: Gemini, Grok, OpenAI -->
+    <!-- 5 Provider Columns: Gemini, Grok, OpenAI, Groq, OpenRouter -->
     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px;margin-bottom:20px">
       <!-- Provider 1: Google Gemini -->
       <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;display:flex;flex-direction:column">
@@ -2942,6 +2944,46 @@
           <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12.5px">No OpenAI keys configured yet. Click "+ Add OpenAI Key" to add one.</div>
         </div>
       </div>
+
+      <!-- Provider 4: Groq -->
+      <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🚀</span>
+            <div>
+              <b style="color:var(--text);font-size:15px">Groq API</b>
+              <span id="groqKeysBadge" class="qc-badge" style="background:#ea580c;color:#fff;font-size:10px;margin-left:6px">0 keys</span>
+            </div>
+          </div>
+          <button type="button" class="action-btn-sm add-key-trigger-btn" data-provider="groq" style="background:#7c2d12;color:#fdba74;border:1px solid #ea580c;font-size:11.5px;font-weight:700">
+            + Add Groq Key
+          </button>
+        </div>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px">Models: llama-3.3-70b-versatile, llama-3.1-8b-instant.</p>
+        <div id="groqKeysContainer" style="display:flex;flex-direction:column;gap:10px;flex:1">
+          <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12.5px">No Groq keys configured yet. Click "+ Add Groq Key" to add one.</div>
+        </div>
+      </div>
+
+      <!-- Provider 5: OpenRouter -->
+      <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:20px">🔀</span>
+            <div>
+              <b style="color:var(--text);font-size:15px">OpenRouter API</b>
+              <span id="openrouterKeysBadge" class="qc-badge" style="background:#7c3aed;color:#fff;font-size:10px;margin-left:6px">0 keys</span>
+            </div>
+          </div>
+          <button type="button" class="action-btn-sm add-key-trigger-btn" data-provider="openrouter" style="background:#4c1d95;color:#ddd6fe;border:1px solid #8b5cf6;font-size:11.5px;font-weight:700">
+            + Add OpenRouter Key
+          </button>
+        </div>
+        <p class="hint" style="margin:0 0 10px;font-size:11.5px">Models: openai/gpt-4o-mini, meta-llama/llama-3.3-70b-instruct.</p>
+        <div id="openrouterKeysContainer" style="display:flex;flex-direction:column;gap:10px;flex:1">
+          <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:12.5px">No OpenRouter keys configured yet. Click "+ Add OpenRouter Key" to add one.</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2960,6 +3002,8 @@
             <option value="gemini">Google Gemini</option>
             <option value="grok">xAI Grok</option>
             <option value="openai">OpenAI</option>
+            <option value="groq">Groq</option>
+            <option value="openrouter">OpenRouter</option>
           </select>
         </div>
         <div>
@@ -2989,6 +3033,10 @@
             <option value="grok-2-latest">
             <option value="gpt-4o-mini">
             <option value="gpt-4o">
+            <option value="llama-3.3-70b-versatile">
+            <option value="llama-3.1-8b-instant">
+            <option value="openai/gpt-4o-mini">
+            <option value="meta-llama/llama-3.3-70b-instruct">
           </datalist>
         </div>
         <div style="display:flex;gap:16px;align-items:center;margin-top:4px">
@@ -3051,7 +3099,7 @@
           <span style="font-size:26px">🔑</span>
           <div>
             <h3 style="margin:0; font-size:15px; color:#f8fafc">Multi-Provider AI API Key Manager & Routing Strategy</h3>
-            <span style="font-size:12px; color:#a78bfa">Configured providers: Google Gemini, xAI Grok, OpenAI & Ollama with auto-rotation & DPAPI protection.</span>
+            <span style="font-size:12px; color:#a78bfa">Configured providers: Google Gemini, xAI Grok, OpenAI, Groq, OpenRouter & Ollama with auto-rotation & DPAPI protection.</span>
           </div>
         </div>
         <button type="button" class="action-btn-sm action-btn-primary" onclick="showTab('aiapi')" style="padding:9px 18px; font-weight:700; font-size:13px">
@@ -3084,6 +3132,20 @@
         <button type="button" class="theme-choice-btn" data-theme="emerald" style="background:#064e3b;border:1px solid #059669;color:#34d399;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🌲 Emerald Forest</button>
         <button type="button" class="theme-choice-btn" data-theme="slate" style="background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">☀️ Slate Light</button>
       </div>
+    </div>
+
+    <!-- ── Font Size / লেখার আকার (বড় লেখা) ── -->
+    <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;margin-bottom:14px">
+      <h3 style="margin:0 0 8px;color:var(--text)">🔠 লেখার আকার / Font Size</h3>
+      <p class="hint" style="margin:0 0 12px;font-size:13px">ছোট লেখা পড়তে কষ্ট হলে আকার বাড়ান — পুরো অ্যাপের লেখা (মেনু, প্যানেল, বাটন, ইনপুট) সাথে সাথে বড়/ছোট হবে। পছন্দটি সেভ থাকে, রিলোডের পরও একই থাকবে।</p>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <button type="button" id="fontSizeMinusBtn" class="action-btn-sm" style="padding:6px 12px;font-size:14px;font-weight:800" title="লেখা ছোট করুন">A−</button>
+        <input type="range" id="appFontSizeSlider" min="12" max="20" step="1" value="14" style="flex:1;min-width:160px;accent-color:#2563eb;cursor:pointer" aria-label="লেখার আকার">
+        <button type="button" id="fontSizePlusBtn" class="action-btn-sm" style="padding:6px 12px;font-size:14px;font-weight:800" title="লেখা বড় করুন">A+</button>
+        <span id="appFontSizeValue" style="font-size:13px;font-weight:700;color:#38bdf8;min-width:44px;text-align:center">14px</span>
+        <button type="button" id="bigTextToggleBtn" class="action-btn-sm action-btn-primary" style="padding:7px 16px;font-weight:700" title="এক ক্লিকে বড় লেখা চালু/বন্ধ করুন">🔠 বড় লেখা</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">সীমা: ১২–২০ • ডিফল্ট: ১৪ • বড় লেখা: ১৮</div>
     </div>
 
     <!-- Bilingual Readme: What this app can do & How to operate -->
@@ -6682,6 +6744,7 @@ function showToast(msg = 'Export Done', sub = '', duration = 3000) {
 function setStatus(t, pct) {
   if ($('statusSection')) $('statusSection').style.display = 'block';
   statusEl.textContent = t;
+  statusEl.title = t; // full message on hover — never truncated to an ellipsis
   if (typeof pct === 'number') barEl.style.width = pct + '%';
 }
 
@@ -7086,7 +7149,7 @@ function preparePreviewHtml(rawCode) {
   /* Completely hide blocking overlays and mandatory START screens without removing them from DOM */
   #ov, #ovs, #startOverlay, #start-overlay, .start-overlay, .start-screen,
   .audio-overlay, .audio-prompt, [id*="start-overlay"], [id*="audio-overlay"],
-  div[id*="ov"]:not(#previewWrap):not(#guidesOverlay) {
+  [id="ov"], [id^="ov-"], [id$="-ov"], [id*="-ov-"] {
     display: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
@@ -7520,7 +7583,7 @@ function preparePreviewHtml(rawCode) {
     const selectors = [
       '#tapOverlay', '#overlay', '.overlay', '.tap-overlay',
       '#startOverlay', '#start-overlay', '.start-overlay', '#startBtn', '#playBtn', '.play-btn',
-      '#ov', '#ovs', 'div[onclick]', 'button[onclick]'
+      '#ov', '#ovs'
     ];
     selectors.forEach(sel => {
       document.querySelectorAll(sel).forEach(el => {
@@ -7590,6 +7653,11 @@ function preparePreviewHtml(rawCode) {
 })();
 <\/script>`;
 
+  // Sizing-only base style (no colour/background, so a page that sets its
+  // own dark theme is never overridden): html/body get a definite 100%
+  // height, so a plain <div> using height:100% no longer collapses to
+  // zero height, and unstyled text renders in the default dark-on-white.
+  const PREVIEW_BASE_STYLE = '<style id="__preview_base">html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}body{display:block;min-height:100%}</style>';
   if (rawCode.toLowerCase().includes('<head>')) {
     return rawCode.replace(/<head>/i, '<head>' + ctrl);
   } else if (rawCode.toLowerCase().includes('<head ')) {
@@ -7598,8 +7666,16 @@ function preparePreviewHtml(rawCode) {
     return rawCode.replace(/<html>/i, '<html><head>' + ctrl + '</head>');
   } else if (rawCode.toLowerCase().includes('<html ')) {
     return rawCode.replace(/<html[^>]*>/i, '$&<head>' + ctrl + '</head>');
+  } else if (/<body[\s>]/i.test(rawCode)) {
+    // Bare <body> without <head>/<html>: inject base style + controls
+    // right after <body> so %-height content has a height to resolve.
+    return rawCode.replace(/<body[^>]*>/i, '$&' + PREVIEW_BASE_STYLE + ctrl);
   } else {
-    return ctrl + rawCode;
+    // Plain HTML fragment (e.g. a single static <div>): wrap it in a
+    // complete document. Previously the fragment was returned bare with
+    // no sized html/body, so height:100% content collapsed and the
+    // preview showed only white although the text was in the DOM.
+    return '<!doctype html><html><head><meta charset="utf-8">' + PREVIEW_BASE_STYLE + ctrl + '</head><body>' + rawCode + '</body></html>';
   }
 }
 
@@ -8920,7 +8996,7 @@ async function exportBrowser(code, s) {
   let doc;
   try { doc = frame.contentDocument; } catch (e) { throw new Error('Cannot read preview frame. Use Chrome/Edge and open from localhost (run.bat).'); }
   const srcCanvas = doc && doc.querySelector('canvas');
-  if (!srcCanvas) throw new Error('Browser mode needs a <canvas> in the code. For CSS animations, run run.bat for PC server mode.');
+  if (!srcCanvas) throw new Error('Browser mode needs a <canvas> in the code. This is a pure HTML/CSS animation — export it with the PC app (run.bat).');
 
   let streamCanvas = srcCanvas, rafId = null;
   if (srcCanvas.width !== s.w || srcCanvas.height !== s.h) {
@@ -8944,11 +9020,22 @@ async function exportBrowser(code, s) {
   setStatus('Exporting in browser — keep this tab in front…', 5);
   const timer = setInterval(() => {
     const el = (Date.now() - started) / 1000;
-    timerEl.textContent = el.toFixed(1) + 's / ' + s.duration + 's';
+    timerEl.textContent = Math.min(el, s.duration).toFixed(1) + 's / ' + s.duration + 's';
     barEl.style.width = Math.min(100, (el / s.duration) * 100) + '%';
   }, 200);
-  await sleep(s.duration * 1000);
+  // A 10 s request muxed as ~9 s: stopping exactly at the requested
+  // duration cut the last partial 500 ms timeslice, so the last frame's
+  // timestamp stayed under 10 s. Record one extra video frame plus a
+  // small guard, flush pending data with requestData(), then stop — the
+  // muxed duration now reaches (just past) the requested seconds.
+  // This sleep()+MediaRecorder.stop() pattern is the only one of its
+  // kind in this file; the Video Editor fallback records until the
+  // video's own trim-out time, not a wall-clock sleep, so it is unaffected.
+  const recordMs = s.duration * 1000 + Math.ceil(1000 / s.fps) + 250;
+  await sleep(recordMs);
   clearInterval(timer);
+  try { rec.requestData(); } catch (e) {}
+  await sleep(50);
   if (rec.state !== 'inactive') rec.stop();
   await stopped;
   if (rafId) cancelAnimationFrame(rafId);
@@ -9009,7 +9096,13 @@ $('go').addEventListener('click', async () => {
     }
     await exportBrowser(rawInput, s);
   } catch (e) {
-    setStatus('❌ Export failed: ' + (e && e.message ? e.message : e) + '\nTry: Run run.bat for PC server mode (RTX hardware NVENC).', 0);
+    const errMsg = e && e.message ? e.message : String(e);
+    // Full message, never truncated: #status wraps (pre-wrap +
+    // overflow-wrap) and setStatus also stores it as the title tooltip.
+    const errHint = errMsg.includes('<canvas>')
+      ? '\nব্রাউজার এক্সপোর্টে <canvas> লাগে। শুধু HTML/CSS অ্যানিমেশন এক্সপোর্ট করতে PC অ্যাপ চালান (run.bat)।'
+      : '\nসমস্যা হলে PC সার্ভার মোডে (run.bat) চেষ্টা করুন।';
+    setStatus('❌ Export failed: ' + errMsg + errHint, 0);
     console.error(e);
   }
 });
@@ -11509,6 +11602,55 @@ try {
   const savedTheme = localStorage.getItem('munajat_theme') || 'midnight';
   setTheme(savedTheme);
 } catch(e){}
+/* ── Font Size / লেখার আকার ──
+   Why this actually resizes the app: almost every size here is a fixed px
+   value (including inline styles), so changing only the root font-size
+   would resize nothing. document.body.style.zoom scales ALL rendered
+   text and layout proportionally in Chrome/Edge, and the root font-size
+   is set as well so any rem-based text follows. Default 14 → zoom 1
+   (no change). Choice persists in localStorage across reloads. */
+const APP_FONT_SIZE_DEFAULT = 14;
+const APP_FONT_SIZE_MIN = 12;
+const APP_FONT_SIZE_MAX = 20;
+const APP_FONT_SIZE_LARGE = 18;
+function applyAppFontSize(px) {
+  const size = Math.min(APP_FONT_SIZE_MAX, Math.max(APP_FONT_SIZE_MIN, parseInt(px, 10) || APP_FONT_SIZE_DEFAULT));
+  try { localStorage.setItem('munajat_app_font_size', String(size)); } catch (e) {}
+  document.documentElement.style.fontSize = size + 'px';
+  if (document.body) document.body.style.zoom = String(size / APP_FONT_SIZE_DEFAULT);
+  const slider = $('appFontSizeSlider');
+  if (slider) slider.value = String(size);
+  const val = $('appFontSizeValue');
+  if (val) val.textContent = size + 'px';
+  const bigBtn = $('bigTextToggleBtn');
+  if (bigBtn) {
+    const isBig = size >= APP_FONT_SIZE_LARGE;
+    bigBtn.textContent = isBig ? '🔠 সাধারণ লেখা' : '🔠 বড় লেখা';
+    bigBtn.classList.toggle('active', isBig);
+  }
+  return size;
+}
+function initAppFontSize() {
+  let saved = APP_FONT_SIZE_DEFAULT;
+  try { saved = parseInt(localStorage.getItem('munajat_app_font_size'), 10) || APP_FONT_SIZE_DEFAULT; } catch (e) {}
+  applyAppFontSize(saved);
+  const slider = $('appFontSizeSlider');
+  if (slider) slider.addEventListener('input', () => applyAppFontSize(slider.value));
+  if ($('fontSizeMinusBtn')) $('fontSizeMinusBtn').addEventListener('click', () => {
+    const cur = parseInt(slider ? slider.value : APP_FONT_SIZE_DEFAULT, 10) || APP_FONT_SIZE_DEFAULT;
+    applyAppFontSize(cur - 1);
+  });
+  if ($('fontSizePlusBtn')) $('fontSizePlusBtn').addEventListener('click', () => {
+    const cur = parseInt(slider ? slider.value : APP_FONT_SIZE_DEFAULT, 10) || APP_FONT_SIZE_DEFAULT;
+    applyAppFontSize(cur + 1);
+  });
+  if ($('bigTextToggleBtn')) $('bigTextToggleBtn').addEventListener('click', () => {
+    const cur = parseInt(slider ? slider.value : APP_FONT_SIZE_DEFAULT, 10) || APP_FONT_SIZE_DEFAULT;
+    applyAppFontSize(cur >= APP_FONT_SIZE_LARGE ? APP_FONT_SIZE_DEFAULT : APP_FONT_SIZE_LARGE);
+  });
+}
+initAppFontSize();
+
 
 /* ── Bilingual Readme Language Switcher ── */
 if ($('readmeLangEn') && $('readmeLangBn')) {
@@ -11550,10 +11692,31 @@ initPostRenderPreview();
 
 /* ══════════════════════════════════════════════════════════════════════════
    MULTI-PROVIDER AI API KEY MANAGER CLIENT (V5.7.0)
-   Google Gemini • xAI Grok • OpenAI • DPAPI Encrypted Local Storage
+   Google Gemini • xAI Grok • OpenAI • Groq • OpenRouter • DPAPI Encrypted Local Storage
    ══════════════════════════════════════════════════════════════════════════ */
 let aiKeysCache = [];
 let aiActiveRevealTimers = {};
+
+/* ── Fix 11a: read an API response as text first, then parse JSON.
+   A plain-text / HTML error page used to throw "Unexpected token 'T'..."
+   out of r.json(); now it is shown as readable text instead. ── */
+async function readApiResponseJson(r) {
+  const rawText = await r.text();
+  const trimmed = rawText.trim();
+  if (!trimmed) return { data: null, rawText: '' };
+  try { return { data: JSON.parse(trimmed), rawText: trimmed }; } catch (e) { return { data: null, rawText: trimmed }; }
+}
+function apiErrorText(data, rawText, fallback) {
+  if (data && (data.error || (data.test && data.test.error))) return data.error || data.test.error;
+  if (rawText) return rawText.length > 300 ? rawText.substring(0, 300) : rawText;
+  return fallback || 'Unknown error';
+}
+function aiProviderLabel(p) {
+  return { gemini: 'Google Gemini', grok: 'xAI Grok', openai: 'OpenAI', groq: 'Groq', openrouter: 'OpenRouter' }[p] || p;
+}
+function aiDefaultModel(p) {
+  return { gemini: 'gemini-3.8-flash', grok: 'grok-2-latest', openai: 'gpt-4o-mini', groq: 'llama-3.3-70b-versatile', openrouter: 'openai/gpt-4o-mini' }[p] || 'gpt-4o-mini';
+}
 
 async function loadAiApiManager() {
   try {
@@ -11583,18 +11746,26 @@ function renderAllAiKeys(keys) {
   const geminiCont = $('geminiKeysContainer');
   const grokCont = $('grokKeysContainer');
   const openaiCont = $('openaiKeysContainer');
+  const groqCont = $('groqKeysContainer');
+  const openrouterCont = $('openrouterKeysContainer');
 
   const geminiKeys = keys.filter(k => k.provider === 'gemini');
   const grokKeys = keys.filter(k => k.provider === 'grok');
   const openaiKeys = keys.filter(k => k.provider === 'openai');
+  const groqKeys = keys.filter(k => k.provider === 'groq');
+  const openrouterKeys = keys.filter(k => k.provider === 'openrouter');
 
   if ($('geminiKeysBadge')) $('geminiKeysBadge').textContent = `${geminiKeys.length} ${geminiKeys.length === 1 ? 'key' : 'keys'}`;
   if ($('grokKeysBadge')) $('grokKeysBadge').textContent = `${grokKeys.length} ${grokKeys.length === 1 ? 'key' : 'keys'}`;
   if ($('openaiKeysBadge')) $('openaiKeysBadge').textContent = `${openaiKeys.length} ${openaiKeys.length === 1 ? 'key' : 'keys'}`;
+  if ($('groqKeysBadge')) $('groqKeysBadge').textContent = `${groqKeys.length} ${groqKeys.length === 1 ? 'key' : 'keys'}`;
+  if ($('openrouterKeysBadge')) $('openrouterKeysBadge').textContent = `${openrouterKeys.length} ${openrouterKeys.length === 1 ? 'key' : 'keys'}`;
 
   renderProviderKeyList(geminiCont, geminiKeys, 'gemini', 'No Gemini keys configured yet. Click "+ Add Gemini Key" to add one.');
   renderProviderKeyList(grokCont, grokKeys, 'grok', 'No Grok keys configured yet. Click "+ Add Grok Key" to add one.');
   renderProviderKeyList(openaiCont, openaiKeys, 'openai', 'No OpenAI keys configured yet. Click "+ Add OpenAI Key" to add one.');
+  renderProviderKeyList(groqCont, groqKeys, 'groq', 'No Groq keys configured yet. Click "+ Add Groq Key" to add one.');
+  renderProviderKeyList(openrouterCont, openrouterKeys, 'openrouter', 'No OpenRouter keys configured yet. Click "+ Add OpenRouter Key" to add one.');
 }
 
 function renderProviderKeyList(container, keys, provider, emptyMsg) {
@@ -11663,14 +11834,14 @@ function renderProviderKeyList(container, keys, provider, emptyMsg) {
 function openAddKeyModal(provider) {
   const modal = $('aiKeyModal');
   if (!modal) return;
-  $('aiKeyModalTitle').textContent = `Add ${provider === 'gemini' ? 'Google Gemini' : (provider === 'grok' ? 'xAI Grok' : 'OpenAI')} Key`;
+  $('aiKeyModalTitle').textContent = `Add ${aiProviderLabel(provider)} Key`;
   $('modalKeyId').value = '';
   $('modalKeyProvider').value = provider || 'gemini';
   $('modalKeyLabel').value = '';
   $('modalKeySecret').value = '';
   $('modalKeySecret').placeholder = 'Paste API key (encrypted with Windows DPAPI)...';
   $('modalKeySecret').type = 'password';
-  $('modalKeyModel').value = provider === 'gemini' ? 'gemini-3.8-flash' : (provider === 'grok' ? 'grok-2-latest' : 'gpt-4o-mini');
+  $('modalKeyModel').value = aiDefaultModel(provider);
   $('modalKeyEnabled').checked = true;
   $('modalKeyPreferred').checked = false;
   $('modalTestResult').style.display = 'none';
@@ -11689,7 +11860,7 @@ function openEditKeyModal(keyId) {
   $('modalKeySecret').value = '';
   $('modalKeySecret').placeholder = `Keep unchanged (${k.masked_key}) or paste new key`;
   $('modalKeySecret').type = 'password';
-  $('modalKeyModel').value = (k.model && !k.model.includes('1.5')) ? k.model : (k.provider === 'gemini' ? 'gemini-3.8-flash' : 'gpt-4o-mini');
+  $('modalKeyModel').value = (k.model && !k.model.includes('1.5')) ? k.model : aiDefaultModel(k.provider);
   $('modalKeyEnabled').checked = k.enabled !== false;
   $('modalKeyPreferred').checked = !!k.preferred;
   $('modalTestResult').style.display = 'none';
@@ -11722,7 +11893,7 @@ if ($('modalKeyProvider')) {
   $('modalKeyProvider').addEventListener('change', () => {
     const prov = $('modalKeyProvider').value;
     if ($('modalKeyModel')) {
-      $('modalKeyModel').value = prov === 'gemini' ? 'gemini-3.8-flash' : (prov === 'grok' ? 'grok-2-latest' : 'gpt-4o-mini');
+      $('modalKeyModel').value = aiDefaultModel(prov);
     }
   });
 }
@@ -11739,9 +11910,17 @@ if ($('modalTestConnectionBtn')) {
     const provider = $('modalKeyProvider').value;
     const key_id = $('modalKeyId').value;
     const api_key = $('modalKeySecret').value.trim();
+    // Fix 11a: never fire a network request with an empty key. (When
+    // editing a saved key, key_id is set and the stored key is tested.)
+    if (!key_id && !api_key) {
+      resEl.style.background = '#7f1d1d';
+      resEl.style.color = '#fca5a5';
+      resEl.textContent = '⚠ আগে API Key দিন — খালি key দিয়ে টেস্ট করা যাবে না।';
+      return;
+    }
     let model = $('modalKeyModel').value.trim();
     if (!model || model === 'gemini-1.5-flash' || model === 'gemini-1.5-pro') {
-      model = provider === 'gemini' ? 'gemini-3.8-flash' : 'gpt-4o-mini';
+      model = aiDefaultModel(provider);
       $('modalKeyModel').value = model;
     }
 
@@ -11751,8 +11930,8 @@ if ($('modalTestConnectionBtn')) {
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ provider, key_id, api_key, model })
       });
-      const data = await r.json();
-      const isSuccess = Boolean(data.ok && (data.test ? data.test.ok : true));
+      const { data, rawText } = await readApiResponseJson(r);
+      const isSuccess = Boolean(data && data.ok && (data.test ? data.test.ok : true));
       if (isSuccess) {
         resEl.style.background = '#064e3b';
         resEl.style.color = '#6ee7b7';
@@ -11769,7 +11948,7 @@ if ($('modalTestConnectionBtn')) {
       } else {
         resEl.style.background = '#7f1d1d';
         resEl.style.color = '#fca5a5';
-        const errMsg = data.error || (data.test ? data.test.error : '') || 'Unknown error';
+        const errMsg = apiErrorText(data, rawText, 'Unknown error');
         resEl.textContent = `✕ Connection test failed: ${errMsg}`;
       }
     } catch(err) {
@@ -11829,13 +12008,13 @@ async function testKeyAction(keyId) {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ key_id: keyId })
     });
-    const d = await r.json();
-    const isSuccess = Boolean(d.ok && (d.test ? d.test.ok : true));
+    const { data: d, rawText } = await readApiResponseJson(r);
+    const isSuccess = Boolean(d && d.ok && (d.test ? d.test.ok : true));
     if (isSuccess) {
       const lat = d.latency_ms || (d.test ? d.test.latency_ms : 0);
       showToast('Connection Succeeded!', `Model '${d.tested_model || 'Gemini'}' verified (${lat}ms)`);
     } else {
-      const errMsg = d.error || (d.test ? d.test.error : '') || 'Failed';
+      const errMsg = apiErrorText(d, rawText, 'Failed');
       showToast('Connection Test Failed', errMsg);
     }
     await loadAiApiManager();
@@ -13896,6 +14075,153 @@ function parseTimecodeSeconds(str) {
   return isNaN(val) ? 0 : parseFloat(val.toFixed(2));
 }
 
+/* ── Master Prompt Hub: Bangla-digit helper (০-৯ → 0-9) ── */
+function toLatinDigits(s) {
+  if (s == null) return '';
+  return String(s).replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); });
+}
+
+/* Strip a leading scene/time label plus markdown/quote/table wrappers from one script line. */
+function cleanScriptLine(line) {
+  let s = String(line || '').trim();
+  s = s.replace(/^\|\s*/, '').replace(/\s*\|$/, '');
+  s = s.replace(/^#{1,6}\s*/, '');
+  s = s.replace(/^\*{1,2}\s*/, '').replace(/\s*\*{1,2}$/, '');
+  s = s.replace(/^[-*•–—]\s+/, '');
+  s = s.replace(/^[০-৯0-9]+[.)\]]\s+/, '');
+  s = s.replace(/^(?:সিন|Scene)\s*[০-৯0-9]+\s*(?:\([^)]*\)\s*)?[:：\-—–.]?\s*/i, '');
+  s = s.replace(/^[\(\[]?\s*[০-৯0-9]{1,2}(?::[০-৯0-9]{2})?(?:\.[০-৯0-9]+)?\s*(?:s|sec|সেকেন্ড)?\s*[-–—~]+\s*[০-৯0-9]{1,2}(?::[০-৯0-9]{2})?(?:\.[০-৯0-9]+)?\s*(?:s|sec|সেকেন্ড)?[\)\]]?\s*[:：\-—–.]?\s*/i, '');
+  s = s.replace(/^["“”‘’']+/, '').replace(/["“”‘’']+$/, '').trim();
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+function cleanStyleValue(v) {
+  let s = String(v || '').replace(/```/g, '').replace(/^[#>*\-—=\s]+/, '').replace(/[*_`#]+/g, '').trim();
+  s = s.replace(/^["“”‘’']+/, '').replace(/["“”‘’']+$/, '').trim();
+  if (!s) return '';
+  if (/^(voice\s*style|voiceover\s*style|ভয়েস\s*স্টাইল|style|স্টাইল)\s*$/i.test(s)) return '';
+  if (/^output\s*\d/i.test(s)) return '';
+  return s.substring(0, 200);
+}
+
+/* Voice style: accept a "Voice Style: ..." / "ভয়েস স্টাইল: ..." line anywhere
+   in the answer, a bare heading with the value on the next line, and finally
+   the legacy OUTPUT 2 block. Previously only the OUTPUT 2 block was tried,
+   so a hand-written answer's style line was missed and "Default style" shown. */
+function extractVoiceStyle(text) {
+  if (!text) return '';
+  const lineRe = /(?:voice\s*style|voiceover\s*style|vo\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন|কণ্ঠের\s*ধরন|voice\s*persona|ভয়েস\s*পারসোনা)\s*[:：=\-—–]\s*([^\n\r]+)/i;
+  const m = text.match(lineRe);
+  if (m && m[1]) {
+    const v = cleanStyleValue(m[1]);
+    if (v) return v;
+  }
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(?:#{1,6}\s*)?\*{0,2}\s*(?:voice\s*style|voiceover\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন)\s*\*{0,2}\s*[:：]?\s*$/i.test(lines[i])) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const v = cleanStyleValue(lines[j]);
+        if (v) return v;
+      }
+    }
+  }
+  const block = text.match(/(?:OUTPUT\s*2|##\s*OUTPUT\s*2|\*\*OUTPUT\s*2|বাংলা\s*TTS\s*ভয়েসওভার\s*স্টাইল|VOICE\s*PERSONA|ভয়েস\s*পারসোনা)[^]*?(?:STYLE|INSTRUCTIONS|স্টাইল)?(?:[\s:\-—=]+|\n)([^]*?)(?=(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:|$))/i);
+  if (block && block[1]) {
+    const first = block[1].split(/\r?\n/).map(cleanStyleValue).filter(Boolean)[0];
+    if (first) return first;
+  }
+  return '';
+}
+
+/* Spoken text after a leading time range on one line, e.g.
+   "0-5s: ...", "0:00-0:05 — ...", "সিন ১ (0-5 সেকেন্ড): ...",
+   "- 5-13s ...". Returns '' when the line has no time range. */
+function timedSpokenText(line) {
+  if (!line) return '';
+  const t = toLatinDigits(line);
+  const m = t.match(/^\s*\*{0,2}\s*(?:[-*•]\s*)?(?:\d+[.)\]]\s*)?(?:(?:সিন|Scene)\s*\d+\s*[:：]?\s*)?(?:[\(\[]\s*)?\d{1,2}(?::\d{2})?(?:\.\d+)?\s*(?:s|sec|সেকেন্ড)?\s*[-–—~]\s*\d{1,2}(?::\d{2})?(?:\.\d+)?\s*(?:s|sec|সেকেন্ড)?[\)\]]?\s*[:：\-—–.]?\s*(.+)$/i);
+  if (!m || !m[1]) return '';
+  const prefixLen = m[0].length - m[1].length;
+  return cleanScriptLine(String(line).slice(prefixLen));
+}
+
+function extractVoiceScript(text, htmlCode) {
+  if (!text) return '';
+  // Lines outside fenced / full HTML code (a fenced Bengali block is tried separately below).
+  const withoutHtml = text
+    .replace(/```(?:html)?\s*<!doctype[\s\S]*?```/gi, '\n')
+    .replace(/<!doctype\s+html[\s\S]*?<\/html>/gi, '\n');
+  const lines = withoutHtml.split(/\r?\n/);
+
+  // (1) Timed script lines, in any common format, anywhere in the answer.
+  const timed = [];
+  for (const line of lines) {
+    if (!line || line.includes('<') || line.includes('```')) continue;
+    const spoken = timedSpokenText(line);
+    if (spoken && spoken.length >= 2 && timed.indexOf(spoken) === -1) timed.push(spoken);
+  }
+  if (timed.length) return timed.join('\n');
+
+  // (2) Plain numbered / bulleted Bangla lines under a script heading.
+  const headRe = /(স্ক্রিপ্ট|script|সংলাপ|ভয়েসওভার|voiceover|narration|dialogue)/i;
+  const stopRe = /(^\s*#{1,6}\s*(?!.*(স্ক্রিপ্ট|script))|OUTPUT\s*[14]|HTML|টাইমকোড|CUE|কিউ-?শিট|SCENE\s*TIMECODES)/i;
+  let inSection = false;
+  const sectionLines = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!inSection) {
+      if (headRe.test(trimmed)) inSection = true;
+      continue;
+    }
+    if (stopRe.test(trimmed) && sectionLines.length) break;
+    if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
+    if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল)\s*[:：]/i.test(trimmed)) continue;
+    if (!/[\u0980-\u09FF]/.test(trimmed)) continue;
+    const cleaned = cleanScriptLine(trimmed);
+    if (cleaned && cleaned.length >= 2) sectionLines.push(cleaned);
+  }
+  if (sectionLines.length) return sectionLines.join('\n');
+
+  // (3) Legacy OUTPUT 3 block (perfected master-prompt format).
+  const scriptMatch = text.match(/(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:)[^]*?(?:TEXT|স্ক্রিপ্ট|SCRIPT)?[^ঀ-৿]*([ঀ-৿][\s\S]*?)(?=(?:OUTPUT\s*4|##\s*OUTPUT\s*4|##\s*SCENE\s*TIMECODES|\*\*OUTPUT\s*4|SCENE\s*TIMECODES|Production\s*synchronization|$))/i);
+  if (scriptMatch && scriptMatch[1].trim()) {
+    let s = scriptMatch[1].trim();
+    s = s.replace(/^```[a-zA-Z0-9_-]*\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+    s = s.replace(/[-=—_]{3,}[\s\S]*$/g, '').trim();
+    s = s.replace(/\n\s*---+\s*$/g, '').trim();
+    if (s) return s;
+  }
+
+  // (4) Markdown code fence containing Bengali text.
+  const textFenceMatch = text.match(/```(?:text|markdown)?\s*([\s\S]*?[\u0980-\u09FF][\s\S]*?)```/i);
+  if (textFenceMatch) {
+    const candidate = textFenceMatch[1].trim();
+    if (candidate && !candidate.includes('<html') && !candidate.includes('<canvas')) return candidate;
+  }
+
+  // (5) Fallback: every non-empty Bangla line outside code, minus headings
+  // and metadata labels — never just the title line on its own.
+  const generic = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
+    if (/^[-=—_]{3,}$/.test(trimmed)) continue;
+    if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল|output\s*\d|scene\s*\d+\s*[:：]?$|সিন\s*\d+\s*[:：]?$)/i.test(trimmed)) continue;
+    if (!/[\u0980-\u09FF]/.test(trimmed)) continue;
+    if (/^\d{1,2}:\d{2}/.test(toLatinDigits(trimmed))) continue;
+    const cleaned = cleanScriptLine(trimmed);
+    if (cleaned && cleaned.length >= 2 && generic.indexOf(cleaned) === -1) generic.push(cleaned);
+  }
+  if (generic.length) return generic.join('\n');
+
+  // (6) Last resort: first contiguous Bengali block (previous behaviour).
+  const noCodeText = text.replace(/```[\s\S]*?```/g, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  const bengaliBlock = noCodeText.match(/([\u0980-\u09FF][\u0980-\u09FF\s\d।,?!:;"'“”‘’—\-\.\(\)]{20,})/);
+  if (bengaliBlock) return bengaliBlock[1].trim();
+  return '';
+}
+
 function parseMasterAiResponse(raw) {
   if (!raw || !raw.trim()) return null;
   const text = raw.trim();
@@ -13920,71 +14246,60 @@ function parseMasterAiResponse(raw) {
     }
   }
 
-  // 2. Extract Voiceover Style (Universal across Claude, Gemini, ChatGPT)
-  let voStyle = '';
-  const styleMatch = text.match(/(?:OUTPUT\s*2|##\s*OUTPUT\s*2|\*\*OUTPUT\s*2|বাংলা\s*TTS\s*ভয়েসওভার\s*স্টাইল|VOICE\s*PERSONA|ভয়েস\s*পারসোনা)[^]*?(?:STYLE|INSTRUCTIONS|স্টাইল)?(?:[\s:\-—=]+|\n)([^]*?)(?=(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:|$))/i);
-  if (styleMatch && styleMatch[1].trim()) {
-    voStyle = styleMatch[1].replace(/```/g, '').replace(/^[=\-—\s]+/g, '').replace(/[=\-—\s]+$/g, '').trim();
-  }
+  // 2. Extract Voiceover Style — direct "Voice Style: ..." / "ভয়েস স্টাইল: ..."
+  // lines first, then a bare heading, then the legacy OUTPUT 2 block.
+  // (Previously only OUTPUT 2 was tried, so hand-written answers lost the style.)
+  const voStyle = extractVoiceStyle(text);
 
-  // 3. Extract Voiceover Script (Clean Bengali text - Multi-line & Single-line robust)
-  let voScript = '';
-  // Try pattern matching OUTPUT 3 with or without newlines
-  const scriptMatch = text.match(/(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:)[^]*?(?:TEXT|স্ক্রিপ্ট|SCRIPT)?[^ঀ-৿]*([ঀ-৿][\s\S]*?)(?=(?:OUTPUT\s*4|##\s*OUTPUT\s*4|##\s*SCENE\s*TIMECODES|\*\*OUTPUT\s*4|SCENE\s*TIMECODES|Production\s*synchronization|$))/i);
-  if (scriptMatch && scriptMatch[1].trim()) {
-    let s = scriptMatch[1].trim();
-    // remove markdown code fences or separator borders
-    s = s.replace(/^```[a-zA-Z0-9_-]*\s*\n?/i, '').replace(/\n?```\s*$/i, '');
-    s = s.replace(/[-=—_]{3,}[\s\S]*$/g, '').trim();
-    s = s.replace(/\n\s*---+\s*$/g, '').trim();
-    voScript = s;
-  }
+  // 3. Extract Voiceover Script — timed lines in any common format, then
+  // plain lines under a script heading, then legacy OUTPUT 3, fenced
+  // Bengali text, then all Bangla lines. (Previously only OUTPUT 3 was
+  // tried; anything else fell through to the first Bengali block, which
+  // was just the title line.)
+  const voScript = extractVoiceScript(text, htmlCode);
 
-  // Fallback 1: Markdown code fence containing Bengali text
-  if (!voScript) {
-    const textFenceMatch = text.match(/```(?:text|markdown)?\s*([\s\S]*?[\u0980-\u09FF][\s\S]*?)```/i);
-    if (textFenceMatch) {
-      const candidate = textFenceMatch[1].trim();
-      if (!candidate.includes('<html') && !candidate.includes('<canvas')) {
-        voScript = candidate;
-      }
-    }
-  }
-
-  // Fallback 2: Any contiguous block of Bengali text >= 20 chars outside of HTML code
-  if (!voScript) {
-    const noCodeText = text.replace(/```[\s\S]*?```/g, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
-    const bengaliBlock = noCodeText.match(/([\u0980-\u09FF][\u0980-\u09FF\s\d।,?!:;"'“”‘’—\-\.\(\)]{20,})/);
-    if (bengaliBlock) {
-      voScript = bengaliBlock[1].trim();
-    }
-  }
-
-  // 4. Auto-detect Timestamps (From Cue Sheet Table, Compact Rows, or Text)
+  // 4. Auto-detect Timestamps (Bangla digits normalised first, so
+  // "০-৫ সেকেন্ড" works the same as "0-5s")
   let timestamps = [];
+  const asciiText = toLatinDigits(text);
 
-  // Method A: Check time ranges e.g. "00:00.0 - 00:04.5", "00:04.5 - 00:13.5", "00:24.5 - 00:32.0"
-  // Handles glued text like "00:04.59 words" by slicing clean timecodes
-  const rangeRegex = /\d{1,2}:\d{2}(?:\.\d+)?\s*(?:–|-|to)\s*(\d{1,2}:\d{2}(?:\.\d+)?)/gi;
-  let rm;
-  while ((rm = rangeRegex.exec(text)) !== null) {
-    const rawVal = rm[1];
-    let cleanVal = rawVal;
-    const dotIdx = rawVal.indexOf('.');
-    if (dotIdx !== -1 && rawVal.length > dotIdx + 2) {
-      cleanVal = rawVal.substring(0, dotIdx + 2);
-    }
-    const sec = parseTimecodeSeconds(cleanVal);
+  // Method S: scene lines, e.g. "সিন ১ (0-5 সেকেন্ড)" / "Scene 1 (0-5s)"
+  const sceneRangeRe = /(?:সিন|Scene)\s*\d+\s*[:：]?\s*[\(\[]?\s*\d{1,2}(?::\d{2})?(?:\.\d+)?\s*(?:s|sec|সেকেন্ড)?\s*[-–—~]\s*(\d{1,2}(?::\d{2})?(?:\.\d+)?)\s*(?:s|sec|সেকেন্ড)?/gi;
+  let sm;
+  while ((sm = sceneRangeRe.exec(asciiText)) !== null) {
+    const sec = parseTimecodeSeconds(sm[1]);
     if (sec > 0 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
       timestamps.push(sec);
     }
   }
 
+  // Method A: Check time ranges e.g. "00:00.0 - 00:04.5", "00:04.5 - 00:13.5", "00:24.5 - 00:32.0"
+  // Handles glued text like "00:04.59 words" by slicing clean timecodes.
+  // Methods S/A/B merge (each only appends ends later than the last one),
+  // so a mixed-format answer keeps every scene end instead of only the
+  // first method's.
+  {
+    const rangeRegex = /\d{1,2}:\d{2}(?:\.\d+)?\s*(?:–|-|to)\s*(\d{1,2}:\d{2}(?:\.\d+)?)/gi;
+    let rm;
+    while ((rm = rangeRegex.exec(asciiText)) !== null) {
+      const rawVal = rm[1];
+      let cleanVal = rawVal;
+      const dotIdx = rawVal.indexOf('.');
+      if (dotIdx !== -1 && rawVal.length > dotIdx + 2) {
+        cleanVal = rawVal.substring(0, dotIdx + 2);
+      }
+      const sec = parseTimecodeSeconds(cleanVal);
+      if (sec > 0 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
+        timestamps.push(sec);
+      }
+    }
+  }
+
   // Method B: Table row separator format e.g. | 1 | 00:00 - 00:05.5 |
-  if (!timestamps.length) {
+  {
     const tableRowRegex = /\|\s*(?:\d+|Scene\s*\d+)[^|]*\|\s*[^|]*?(?:–|-|to)\s*([0-9:.]+)\s*(?:s|sec|seconds)?\s*\|/gi;
     let trm;
-    while ((trm = tableRowRegex.exec(text)) !== null) {
+    while ((trm = tableRowRegex.exec(asciiText)) !== null) {
       const sec = parseTimecodeSeconds(trm[1]);
       if (sec > 0 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
         timestamps.push(sec);
@@ -13992,13 +14307,31 @@ function parseMasterAiResponse(raw) {
     }
   }
 
-  // Method C: General cue seconds in text (e.g. "to 5.5s", "- 15.0s")
+  // Method C: General cue seconds in text (e.g. "to 5.5s", "- 15.0s", plain "0-5" ranges).
+  // Merged too, but capped at 120 s (the app's max duration) and strict:
+  // accept only a range end (dash preceded by a digit, e.g. "13-26s") or
+  // a number with a time unit ("- 15.0s"), so a stray dash-number inside
+  // the script ("- ২০ টাকা") cannot become a timestamp. If nothing was
+  // found at all, a second permissive pass takes anything dash-numbered.
+  {
+    const cueRegex = /(?:–|-|to)\s*([0-9:.]+)\s*(s|sec|seconds|সেকেন্ড)?\b/gi;
+    let cm;
+    while ((cm = cueRegex.exec(asciiText)) !== null) {
+      const before = asciiText.slice(0, cm.index).replace(/\s+$/, '');
+      const isRangeEnd = before !== '' && /[0-9]$/.test(before);
+      if (!isRangeEnd && !cm[2]) continue;
+      const sec = parseTimecodeSeconds(cm[1]);
+      if (sec > 0 && sec <= 120 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
+        timestamps.push(sec);
+      }
+    }
+  }
   if (!timestamps.length) {
     const cueRegex = /(?:–|-|to)\s*([0-9:.]+)\s*(?:s|sec|seconds)?\b/gi;
     let cm;
-    while ((cm = cueRegex.exec(text)) !== null) {
+    while ((cm = cueRegex.exec(asciiText)) !== null) {
       const sec = parseTimecodeSeconds(cm[1]);
-      if (sec > 0 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
+      if (sec > 0 && sec <= 120 && (!timestamps.length || sec > timestamps[timestamps.length - 1])) {
         timestamps.push(sec);
       }
     }

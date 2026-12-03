@@ -319,6 +319,14 @@ function setMode(mode){
     $('resultTitle').textContent = 'Professional Video Prompt';
     $('generate').textContent = 'GENERATE VIDEO PROMPT';
   }
+  // FIX 13: the status line (#appMessage) was never updated here, so it kept
+  // the previous mode's "... ready." text after a mode switch (e.g. "Image
+  // ready. Click Generate Image Prompt." while in VIDEO mode). Refresh it for
+  // the new mode. useImageFile/useVideoFile set the same text right after
+  // calling setMode(), so this is overwritten with the identical string there.
+  setAppMessage(mode === 'video'
+    ? 'Video ready. Click Generate Video Prompt.'
+    : 'Image ready. Click Generate Image Prompt.', true);
 }
 
 $('modeImage').addEventListener('click', () => setMode('image'));

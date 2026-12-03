@@ -58,7 +58,9 @@
   <div class="note">
     <b>ফ্রি অপশন (কোনো key লাগে না):</b> Edge TTS — Microsoft-এর ফ্রি ভয়েস সার্ভার, ডেস্কটপ অ্যাপের ফ্রি ভয়েসগুলোই
     (নাবানিতা / প্রদীপ)। ভয়েস ফাইল (MP3) ডাউনলোড করা যায়, আর AI Video Maker-এ সরাসরি ব্যবহার করা যায়।
-    <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না)।
+    Edge-এ সংযোগ না হলে ব্রাউজার ভয়েসে <b>নিজে থেকেই</b> শোনানো হবে (শুধু শোনা যাবে, ফাইল হবে না)।
+    <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না) — এটি সবচেয়ে নির্ভরযোগ্য বিকল্প।
+    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini key ব্যবহার করুন।
   </div>
 
   <div class="card">
@@ -96,7 +98,7 @@
     <div id="browserVoiceBox" hidden>
       <label for="browserVoiceSel">ব্রাউজারের বাংলা ভয়েস / Browser voice</label>
       <select id="browserVoiceSel"></select>
-      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল হিসেবে সংরক্ষণ করা যায় না। ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।</div>
+      <div class="muted" id="browserVoiceNote">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল হিসেবে সংরক্ষণ করা যায় না। ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।</div>
     </div>
 
     <div id="geminiKeyBox" hidden>
@@ -114,12 +116,12 @@
     </div>
     <div class="status" id="ttsStatus"></div>
     <div id="edgeFallback" class="note warn" hidden>
-      <b>Edge TTS কাজ করছে না?</b> নিচের যেকোনো একটিতে চাপ দিন — এক ক্লিকেই হবে:
+      <b>Edge TTS-এ সংযোগ হয়নি।</b> ব্রাউজার ভয়েসে শোনানোর চেষ্টা করা হয়েছে (উপরে দেখুন) — ফাইল লাগলে নিচের একটিতে চাপ দিন:
       <div class="btnrow">
-        <button type="button" class="btn" id="btnFallbackBrowser">🔊 ব্রাউজার ভয়েসে শুনুন</button>
+        <button type="button" class="btn" id="btnFallbackBrowser">🔊 ব্রাউজার ভয়েসে আবার শুনুন</button>
         <button type="button" class="btn ghost" id="btnFallbackGemini">Gemini ভয়েসে চেষ্টা করুন</button>
       </div>
-      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini ব্যবহার করুন।</div>
+      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
     </div>
     <audio id="audioPlayer" controls hidden></audio>
     <div class="btnrow">
@@ -136,8 +138,8 @@
 
   <div class="note warn">
     <b>সৎ সীমা (Honest limits):</b> Edge TTS Microsoft-এর ফ্রি সার্ভার — মাঝে মাঝে ব্যস্ত থাকলে বা নেটওয়ার্কে
-    আটকালে ত্রুটি দেখাতে পারে; তখন Gemini বা ব্রাউজার ভয়েস চেষ্টা করুন। Gemini ভয়েসের জন্য আপনার নিজের key লাগবে
-    (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
+    আটকালে ত্রুটি দেখাতে পারে; তখন ব্রাউজার ভয়েসে নিজে থেকেই শোনানো হবে, আর ফাইল লাগলে Gemini চেষ্টা করুন।
+    Gemini ভয়েসের জন্য আপনার নিজের key লাগবে (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
   </div>
 </div>
 
@@ -215,6 +217,9 @@
       sel.appendChild(o);
     });
     if (bn.length) sel.selectedIndex = 0;
+    $('browserVoiceNote').textContent = bn.length
+      ? 'ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল হিসেবে সংরক্ষণ করা যায় না। ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।'
+      : 'এই ব্রাউজারে বাংলা ভয়েস নেই — ব্রাউজার ভয়েস ইংরেজিতে শোনাবে। বাংলা ফাইল লাগলে Edge বা Gemini ব্যবহার করুন।';
   }
   if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = function () { if (engine() === 'browser') refreshBrowserVoices(); };
@@ -246,12 +251,14 @@
   });
 
   function showAudio(blob, mime, name) {
+    if (!blob || !blob.size) return false; /* never show a player for an empty file */
     lastBlob = blob; lastMime = mime; lastName = name;
     var url = URL.createObjectURL(blob);
     var player = $('audioPlayer');
     player.src = url; player.hidden = false;
     $('btnDownload').hidden = false;
     $('btnSaveVoice').hidden = false;
+    return true;
   }
 
   $('btnGenerate').addEventListener('click', function () {
@@ -278,17 +285,36 @@
 
     if (e === 'edge') {
       setStatus('Edge TTS-এ ভয়েস বানানো হচ্ছে… (ফ্রি)', 'busy');
-      TTS.edgeTtsMp3({
+      lastEdgeText = text;
+      /* Edge না চললে speakTextWithFallback নিজে থেকেই ব্রাউজার ভয়েসে
+         শোনাবে — ব্যবহারকারীকে আর কিছু চাপতে হবে না। ফলাফল সবসময় সৎ:
+         'edge' = MP3 ফাইল তৈরি, 'browser' = শুধু শোনা গেছে (ফাইল হয়নি),
+         'none' = কিছুই হয়নি — তখন Gemini-র পথ দেখানো হবে। */
+      TTS.speakTextWithFallback({
         text: text, voice: p.voice,
         pitch: pitchStr(), rate: rateStr(),
-        onProgress: function (i, n) { setStatus('Edge TTS… অংশ ' + i + '/' + n, 'busy'); }
-      }).then(function (blob) {
-        showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3');
-        setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+        browserRate: 1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
+        browserPitch: 1 + (parseInt($('pitchSlider').value, 10) || 0) / 20,
+        onProgress: function (i, n) { setStatus('Edge TTS… অংশ ' + i + '/' + n, 'busy'); },
+        onEdgeFailed: function (err) { setStatus('Edge TTS-এ সংযোগ হয়নি — ব্রাউজার ভয়েসে শোনানো হচ্ছে…', 'busy'); }
+      }).then(function (res) {
+        if (res.engine === 'edge') {
+          if (showAudio(res.blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
+            setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+          } else {
+            setStatus('Edge TTS খালি অডিও ফেরত দিয়েছে — Gemini ভয়েস চেষ্টা করুন।', 'err');
+            $('edgeFallback').hidden = false;
+          }
+        } else if (res.engine === 'browser') {
+          setStatus(res.message, ''); /* শোনা গেছে, কিন্তু ফাইল হয়নি — সফলতার বার্তা নয় */
+          $('edgeFallback').hidden = false; /* ফাইল লাগলে Gemini */
+        } else {
+          setStatus(res.message, 'err');
+          $('edgeFallback').hidden = false;
+        }
       }).catch(function (err) {
         setStatus(err.message || String(err), 'err');
-        lastEdgeText = text;
-        $('edgeFallback').hidden = false; /* one-click fallback, never dead buttons */
+        $('edgeFallback').hidden = false;
       }).finally(function () { btn.disabled = false; });
       return;
     }
@@ -313,26 +339,20 @@
     setStatus('থামানো হয়েছে।', '');
   });
 
-  /* --- Edge failure fallback: one click runs the browser voice --- */
+  /* --- Edge failure fallback: one click replays the browser voice --- */
   var lastEdgeText = '';
   $('btnFallbackBrowser').addEventListener('click', function () {
     var text = lastEdgeText || $('ttsText').value.trim();
     if (!text) { setStatus('আগে লেখা দিন।', 'err'); return; }
-    var voices = TTS.listBrowserVoices();
-    var bn = voices.filter(function (v) { return /^bn/i.test(v.lang || ''); });
-    var pick = null;
-    if (bn.length) {
-      pick = bn[0];
-      for (var i = 0; i < bn.length; i++) {
-        if (/nabanita|pradeep|zobaida/i.test(bn[i].name || '')) { pick = bn[i]; break; }
-      }
-    } else if (voices.length) pick = voices[0];
-    if (!pick) { setStatus('কোনো ব্রাউজার ভয়েস পাওয়া যায়নি — Gemini চেষ্টা করুন।', 'err'); return; }
-    setStatus('ব্রাউজার ভয়েসে (' + pick.name + ') বলা হচ্ছে…', 'busy');
-    TTS.speakWithBrowserVoice(text, pick.uri,
+    setStatus('ব্রাউজার ভয়েসে বলা হচ্ছে…', 'busy');
+    TTS.speakWithBestBrowserVoice(text,
       1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
       1 + (parseInt($('pitchSlider').value, 10) || 0) / 20)
-      .then(function () { setStatus('বলা শেষ। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।', 'ok'); })
+      .then(function (info) {
+        setStatus(info.isBangla
+          ? 'বলা শেষ (' + info.voiceName + ')। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।'
+          : 'বলা শেষ — এই ব্রাউজারে বাংলা ভয়েস নেই, তাই ইংরেজি ভয়েসে (' + info.voiceName + ') শোনানো হয়েছে। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।', '');
+      })
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
   $('btnFallbackGemini').addEventListener('click', function () {

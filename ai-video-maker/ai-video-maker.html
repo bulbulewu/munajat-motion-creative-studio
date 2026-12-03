@@ -61,13 +61,13 @@
   </div>
 
   <h1>🎬 AI Video Maker — Web</h1>
-  <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (MP4) | Idea / script → scenes → images → voice → video (MP4)</p>
+  <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (WebM) | Idea / script → scenes → images → voice → video (WebM)</p>
 
   <div class="note">
     <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini), আর ভিডিও
     আপনার <b>ব্রাউজারের ভেতরেই</b> বানানো হয় (Canvas + রেকর্ডিং) — কোনো সার্ভার লাগে না।
     <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
-    আপস্কেল নেই। Chrome-এ MP4 ডাউনলোড হয়, অন্য ব্রাউজারে WebM হতে পারে।
+    আপস্কেল নেই। ভিডিও <b>WebM (VP9)</b> ফরম্যাটে ডাউনলোড হয় — MP4 নয়; রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়।
   </div>
 
   <!-- 1. Project settings -->
@@ -104,10 +104,14 @@
         </select>
       </div>
       <div>
-        <label for="defaultSceneSecs">ভয়েস না থাকলে প্রতি দৃশ্য কত সেকেন্ড (Default scene length)</label>
-        <input type="number" id="defaultSceneSecs" value="5" min="2" max="15" step="1">
+        <label for="defaultSceneSecs">ভয়েস না থাকলে প্রতি দৃশ্য কত সেকেন্ড (সর্বোচ্চ ৩০ সেকেন্ড / Default scene length)</label>
+        <input type="number" id="defaultSceneSecs" value="5" min="2" max="30" step="1">
       </div>
     </div>
+
+    <label for="charDesc">চরিত্রের বর্ণনা / Character description (ইংরেজিতে — সব দৃশ্যের ছবিতে ব্যবহার হবে)</label>
+    <input type="text" id="charDesc" value="a young Bangladeshi Muslim boy wearing a white prayer cap (topi)">
+    <div class="muted">এই বর্ণনাটি প্রতিটি দৃশ্যের ছবির প্রম্পটে যোগ হয়, যাতে সব দৃশ্যে একই ছেলে-চরিত্র (সাদা টুপি) থাকে — মেয়ে বা হিজাব নয়। অন্য চরিত্র চাইলে এখানে বদলে লিখুন।</div>
 
     <label>ছবি বানানোর মাধ্যম / Image generation — প্রজেক্টের জন্য একটি বেছে নিন</label>
     <div class="radio-row">
@@ -184,7 +188,16 @@
   <!-- 4. Music -->
   <div class="card">
     <h2>৪. ব্যাকগ্রাউন্ড মিউজিক / Music (ঐচ্ছিক)</h2>
-    <label for="musicFile">মিউজিক ফাইল (MP3 / WAV)</label>
+    <label for="musicLib">ফ্রি মিউজিক লাইব্রেরি / Free music library (কোনো key বা আপলোড লাগে না)</label>
+    <select id="musicLib">
+      <option value="" selected>কোনোটিই নয় — মিউজিক ছাড়া</option>
+      <option value="https://upload.wikimedia.org/wikipedia/commons/3/37/Kevin_MacLeod_-_Monkeys_Spinning_Monkeys.ogg">Monkeys Spinning Monkeys — Kevin MacLeod (মজার, ২:০৫)</option>
+      <option value="https://upload.wikimedia.org/wikipedia/commons/5/58/Kevin_MacLeod_-_Carefree.ogg">Carefree — Kevin MacLeod (হালকা-খুশি, ৩:২৫)</option>
+      <option value="https://upload.wikimedia.org/wikipedia/commons/2/2e/Life_of_Riley_%28ISRC_USUAN1400054%29.mp3">Life of Riley — Kevin MacLeod (প্রাণবন্ত, ৩:৫৫)</option>
+      <option value="https://upload.wikimedia.org/wikipedia/commons/2/2c/The_Entertainer_-_1902_-_By_Scott_Joplin.ogg">The Entertainer — Scott Joplin, ১৯০২ (পাবলিক ডোমেইন, ৩:২০)</option>
+    </select>
+    <div class="muted">Wikimedia Commons থেকে আসে (সরাসরি লিংক, যাচাই করা)। Kevin MacLeod-এর গান CC-BY — ভিডিওর বিবরণে "Music: Kevin MacLeod (incompetech.com, CC-BY)" লিখতে হয়; The Entertainer পাবলিক ডোমেইন।</div>
+    <label for="musicFile">অথবা নিজের মিউজিক ফাইল আপলোড করুন (MP3 / WAV)</label>
     <input type="file" id="musicFile" accept="audio/*">
     <div class="muted" id="musicName">কোনো মিউজিক বাছা হয়নি।</div>
     <label for="musicVol">মিউজিকের ভলিউম: <span id="musicVolVal">20%</span></label>
@@ -203,6 +216,8 @@
       <progress id="renderProgress" value="0" max="100" hidden></progress>
     </div>
     <div class="status" id="renderStatus"></div>
+    <div class="muted" id="voiceSummary"></div>
+    <div class="muted" id="renderFormat">ফরম্যাট: রেন্ডারের সময় জানা যাবে (সাধারণত WebM / VP9 — MP4 নয়)।</div>
     <video id="renderPreview" controls hidden></video>
     <div class="btnrow">
       <button type="button" class="btn green" id="btnDownloadVideo" hidden>⬇ ভিডিও ডাউনলোড করুন</button>
@@ -273,6 +288,38 @@
     e.textContent = msg || '';
     e.className = 'status' + (cls ? ' ' + cls : '');
   }
+  function bnNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
+  }
+  /* Fix 1b: count voices honestly — never claim "সব ভয়েস তৈরি!" when some failed. */
+  function voiceCounts() {
+    var done = 0, failed = 0, none = 0;
+    state.scenes.forEach(function (sc) {
+      if (sc.audioStatus === 'done') done++;
+      else if (sc.audioStatus === 'failed') failed++;
+      else none++;
+    });
+    return { total: state.scenes.length, done: done, failed: failed, none: none };
+  }
+  function updateVoiceSummary() {
+    var elx = $('voiceSummary');
+    if (!elx) return;
+    var c = voiceCounts();
+    if (!c.total) { elx.textContent = ''; return; }
+    var msg = 'ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে তৈরি হয়েছে';
+    if (c.failed) msg += ', ' + bnNum(c.failed) + 'টিতে ব্যর্থ';
+    if (c.none) msg += ', ' + bnNum(c.none) + 'টিতে এখনো নেই';
+    msg += ' — ভয়েস ছাড়া দৃশ্য ডিফল্ট দৈর্ঘ্যে রেন্ডার হবে।';
+    elx.textContent = msg;
+  }
+  /* Fix 7: split on every line-break form. The old split('\n') lost breaks
+     pasted from Word / Google Docs / Facebook / mobile keyboards, which use
+     \r-only or U+2028/U+2029 separators — two visual lines then became ONE
+     scene. Blank lines are dropped, so lines separated by blank lines still
+     become separate scenes. */
+  function splitScriptText(text) {
+    return String(text || '').split(/\r\n|\r|\n|\u2028|\u2029/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
   function refreshKeyState() {
     $('keyState2').textContent = getKey()
       ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
@@ -313,10 +360,64 @@
       audioBlob: null, audioDuration: 0, audioStatus: 'none', audioError: ''
     };
   }
+  /* ---- Fix 9: Bengali narration -> English visual description + character enforcement ----
+     Pollinations works best in English, and raw Bengali narration as the whole prompt
+     gave semi-realistic images where "white prayer cap" became a hijab. Every scene
+     prompt is now composed as: English visual description + character description
+     (editable #charDesc field) + style + explicit boy/topi enforcement. */
+  var CHARACTER_DEFAULT = 'a young Bangladeshi Muslim boy wearing a white prayer cap (topi)';
+  var BN_VISUAL_WORDS = [
+    [/রফিক/g, 'Rafiq'], [/শিউলি/g, 'Shiuli'], [/টুনটুন/g, 'Tuntun'],
+    [/শাশুড়ি/g, 'mother-in-law'], [/শাশুড়ি/g, 'mother-in-law'],
+    [/বউ/g, 'wife'], [/বাবা/g, 'father'],
+    [/(^|[\s।,!?])মা([\s।,!?]|$)/g, 'mother'],
+    [/চার্জার/g, 'a phone charger'], [/রিমোট/g, 'a TV remote'],
+    [/খবর/g, 'watching TV news'], [/সিরিয়াল/g, 'watching a TV serial'],
+    [/ঘর/g, 'at home in the living room'], [/স্কুল/g, 'at school'],
+    [/মসজিদ/g, 'at the mosque'], [/বাজার/g, 'at the market'],
+    [/হাসছে|হেসে/g, 'laughing'], [/কাঁদছে|কান্না/g, 'crying'],
+    [/রাগ/g, 'angry'], [/খুশি/g, 'happy'], [/ভয়/g, 'scared'],
+    [/খুঁজছে|খুঁজে/g, 'searching'], [/দৌড়/g, 'running'],
+    [/বসে/g, 'sitting'], [/খাচ্ছে|খাবার/g, 'eating food'],
+    [/পড়ছে|পড়া/g, 'studying'], [/বৃষ্টি/g, 'in the rain'],
+    [/সকাল/g, 'in the morning'], [/রাত/g, 'at night'], [/বন্ধু/g, 'with friends']
+  ];
+  function bnToEnVisual(narration) {
+    /* Keyword-based Bengali -> English visual description. No API, no key.
+       Unknown Bengali words are dropped (never sent as raw Bengali to the
+       image model); if nothing matches, a generic family-scene fallback
+       is used so the prompt is still English + character + style. */
+    var text = String(narration || '');
+    var found = [];
+    BN_VISUAL_WORDS.forEach(function (pair) {
+      if (text.search(pair[0]) !== -1 && found.indexOf(pair[1]) === -1) found.push(pair[1]);
+    });
+    /* keep any Latin words the user already wrote (e.g. names, "charger") */
+    var latin = text.replace(/[\u0980-\u09FF]+/g, ' ').replace(/[^A-Za-z0-9 ,.'!?\n-]/g, ' ').split(/\s+/).filter(Boolean);
+    latin.forEach(function (w) { if (found.indexOf(w) === -1 && w.length > 1) found.push(w); });
+    if (!found.length) return 'a funny family moment at home';
+    return found.join(', ');
+  }
+  function characterClause() {
+    var v = ($('charDesc') && $('charDesc').value || '').trim();
+    return v || CHARACTER_DEFAULT;
+  }
   function scenePrompt(sc, i) {
-    if (sc.prompt && sc.prompt.trim()) return sc.prompt.trim();
-    var base = (sc.narration || '').trim() || ('Scene ' + (i + 1));
-    return base + (STYLE_SUFFIX[$('styleSel').value] || '');
+    var raw = (sc.prompt || '').trim();
+    /* If the user already wrote the character enforcement, do not duplicate it. */
+    if (raw && /prayer cap|topi|hijab/i.test(raw)) return raw;
+    var visual = raw || bnToEnVisual(sc.narration || '') || ('Scene ' + (i + 1));
+    var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
+    var style = $('styleSel').value;
+    var enforce = 'clearly a young boy, NOT a girl, NOT a hijab';
+    if (style === 'cinematic' || style === '3d') {
+      enforce += ', keep the same boy character with a white prayer cap (topi) in every scene';
+    } else {
+      enforce += ', flat 2D cartoon, children\'s storybook illustration style, NOT photorealistic, NOT semi-realistic';
+    }
+    var out = visual + ', ' + characterClause() + ', ' + enforce;
+    if (styleTxt) out += ', ' + styleTxt;
+    return out;
   }
   function pillFor(status) {
     var map = { none: ['idle', '—'], waiting: ['busy', 'অপেক্ষা…'], done: ['ok', '✓ তৈরি'], failed: ['err', '✕ ব্যর্থ'] };
@@ -360,7 +461,7 @@
       var lab2 = el('label', null, 'ছবির প্রম্পট / Image prompt');
       card.appendChild(lab2);
       var pi = document.createElement('input');
-      pi.type = 'text'; pi.value = scenePrompt(sc, i); pi.placeholder = 'ছবির বর্ণনা… (খালি রাখলে সংলাপ থেকেই বানানো হবে)';
+      pi.type = 'text'; pi.value = scenePrompt(sc, i); pi.placeholder = 'ছবির বর্ণনা… (খালি রাখলে সংলাপ + চরিত্রের বর্ণনা থেকে বানানো হবে)';
       pi.addEventListener('input', function () { sc.prompt = pi.value; });
       card.appendChild(pi);
 
@@ -457,6 +558,7 @@
       if (sc.audioDuration) card.appendChild(el('div', 'muted', 'ভয়েসের দৈর্ঘ্য: ' + sc.audioDuration.toFixed(1) + ' সেকেন্ড'));
       list.appendChild(card);
     });
+    updateVoiceSummary();
   }
 
   /* ================= image generation ================= */
@@ -583,7 +685,13 @@
       });
     });
     chain.then(function () {
-      setStatus('সব ভয়েস তৈরি!', 'ok');
+      var c = voiceCounts();
+      var msg = bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে ভয়েস তৈরি হয়েছে';
+      if (c.failed) msg += ' — ' + bnNum(c.failed) + 'টিতে ব্যর্থ, ভয়েস ছাড়াই রেন্ডার হবে';
+      else if (c.done === c.total) msg += ' — সব দৃশ্যে ভয়েস আছে';
+      else msg += ' — বাকিগুলো ভয়েস ছাড়াই রেন্ডার হবে';
+      setStatus(msg + '।', c.failed ? 'busy' : 'ok');
+      updateVoiceSummary();
       btn.disabled = false;
     }).catch(function () { btn.disabled = false; });
   }
@@ -626,7 +734,7 @@
     var d = sc.audioDuration || 0;
     if (d > 0) return Math.max(2, d);
     var def = parseFloat($('defaultSceneSecs').value) || 5;
-    return Math.max(2, Math.min(15, def));
+    return Math.max(2, Math.min(30, def));
   }
   function transitionSecs(sc) { return sc.transition === 'cut' ? 0 : 0.5; }
 
@@ -721,10 +829,12 @@
     ctx.fillText(words[idx], W / 2, H - Math.round(barH * 0.35));
   }
 
+  /* Fix 1a: WebM/VP9 first. Chrome desktop does NOT record MP4 in
+     MediaRecorder; asking for MP4 first only produced the VP9-in-.mp4 lie
+     (ffprobe: VP9 inside a file named .mp4). The real container is read
+     back from rec.mimeType at stop time, never assumed here. */
   function pickRecorderMime() {
     var candidates = [
-      'video/mp4;codecs="avc1.42E01E,mp4a.40.2"',
-      'video/mp4',
       'video/webm;codecs=vp9,opus',
       'video/webm;codecs=vp8,opus',
       'video/webm'
@@ -733,6 +843,12 @@
       try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(candidates[i])) return candidates[i]; } catch (e) {}
     }
     return '';
+  }
+  function mimeInfo(mime) {
+    var m = String(mime || '');
+    if (/mp4/.test(m)) return { label: 'MP4 (H.264)', ext: 'mp4', type: 'video/mp4' };
+    if (/vp8/.test(m)) return { label: 'WebM (VP8)', ext: 'webm', type: 'video/webm' };
+    return { label: 'WebM (VP9)', ext: 'webm', type: 'video/webm' };
   }
 
   function startRender() {
@@ -792,13 +908,16 @@
       /* ---- audio graph: scene voices + music -> MediaStreamDestination ---- */
       var dest = audioCtx.createMediaStreamDestination();
       var sources = [];
+      /* Capture the audio clock ONCE, right before recording starts, so the
+         voices line up with the video clock (which starts at rec.start). */
+      var audioT0 = audioCtx.currentTime;
       tl.items.forEach(function (it, i) {
         var buf = audioBuffers[i];
         if (!buf) return;
         var src = audioCtx.createBufferSource();
         src.buffer = buf;
         src.connect(dest);
-        src.start(audioCtx.currentTime + it.start + 0.05);
+        src.start(audioT0 + it.start + 0.05);
         sources.push(src);
       });
       if (state.music.blob) {
@@ -811,7 +930,7 @@
           var gain = audioCtx.createGain();
           gain.gain.value = (parseInt($('musicVol').value, 10) || 20) / 100;
           msrc.connect(gain); gain.connect(dest);
-          msrc.start(audioCtx.currentTime + 0.05);
+          msrc.start(audioT0 + 0.05);
           sources.push(msrc);
         });
       }
@@ -838,7 +957,6 @@
       var chunks = [];
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
 
-      var startPerf = null;
       var rafId = 0;
       var finished = false;
 
@@ -904,52 +1022,143 @@
         if (!drawn) { ctx.clearRect(0, 0, W, H); ctx.drawImage(offA, 0, 0); }
       }
 
+      /* ---- Fix 1: wall-clock render loop + honest container ----
+         Root cause of the 180s -> 1.5s bug: the ONLY thing painting the
+         canvas was requestAnimationFrame, and the timeline clock `t` was
+         taken from the rAF timestamp. When the tab is hidden, occluded or
+         headless, Chrome throttles/pauses rAF, so (a) the canvas is not
+         repainted, so canvas.captureStream() yields no new frames and the
+         MediaRecorder receives almost nothing, while (b) wall-clock time
+         keeps running — so when rAF fires again, `t` has jumped to near
+         `total`, the loop paints only the LAST scene for the remaining
+         ~1-2s and calls finish() -> rec.stop(). The file therefore
+         contains only the frames painted after the stall: ~1.5s of the
+         last scene. (The 10s -> 3.25s case is the same stall, shorter.)
+         The old code also closed the AudioContext 300ms after rec.stop(),
+         while the recorder was still flushing — a second truncation race —
+         and guessed the container from the requested mime (MP4 claimed,
+         VP9 actually recorded).
+         Fix: a wall-clock loop driven by BOTH rAF (smooth, when visible)
+         AND a 250ms setInterval watchdog (keeps painting + advancing the
+         timeline even with zero rAF callbacks, so every scene is recorded
+         and the file spans the full `total`); finish() only on wall-clock
+         time; the AudioContext is closed only inside rec.onstop, after the
+         blob is built; the real container comes from rec.mimeType. */
+      var renderStartPerf = 0;
+      var lastPaintT = -1;
+      var lastRafPerf = 0;
+      var rafStalled = false;
+      var wasCancelled = false;
+      var finalized = false;
+      var watchdogId = 0;
+
+      function finalizeRender() {
+        if (finalized) return;
+        finalized = true;
+        try { audioCtx.close(); } catch (e) {}
+        state.rendering = false;
+        $('btnRender').disabled = false;
+        $('btnCancelRender').hidden = true;
+      }
       function finish(ok, msg) {
         if (finished) return;
         finished = true;
+        wasCancelled = !ok;
         cancelAnimationFrame(rafId);
+        if (watchdogId) clearInterval(watchdogId);
         try { if (rec.state !== 'inactive') rec.stop(); } catch (e) {}
         sources.forEach(function (s) { try { s.stop(); } catch (e) {} });
+        /* Do NOT close audioCtx here: onstop still needs the destination
+           track alive while the recorder flushes. finalizeRender() runs
+           from onstop; this timeout is only a fallback if onstop never
+           fires (e.g. the recorder already died). */
         setTimeout(function () {
-          try { audioCtx.close(); } catch (e) {}
-          state.rendering = false;
-          $('btnRender').disabled = false;
-          $('btnCancelRender').hidden = true;
-          if (!ok) setStatus(msg || 'রেন্ডার বাতিল হয়েছে।', 'err');
-        }, 300);
+          if (!finalized) { finalizeRender(); if (!ok) setStatus(msg || 'রেন্ডার বাতিল হয়েছে।', 'err'); }
+        }, 8000);
       }
 
       rec.onstop = function () {
-        var type = (mime && mime.indexOf('mp4') !== -1) ? 'video/mp4' : 'video/webm';
-        var blob = new Blob(chunks, { type: type });
-        renderResult = { blob: blob, ext: type === 'video/mp4' ? 'mp4' : 'webm' };
+        /* If onstop fires before finish() ever ran, the recorder stopped
+           by itself mid-render — the blob is truncated, so do NOT present
+           it as a finished video. */
+        if (!finished && !wasCancelled) {
+          finalizeRender();
+          setStatus('রেকর্ডার আগেই থেমে গেছে — ফাইলটি ছোট হয়েছে। ট্যাবটি সামনে রেখে আবার রেন্ডার করুন।', 'err');
+          return;
+        }
+        if (wasCancelled) {
+          finalizeRender();
+          setStatus('রেন্ডার বাতিল করা হয়েছে।', 'err');
+          return;
+        }
+        /* Real container from the recorder itself, not the request. */
+        var info = mimeInfo(rec.mimeType || mime);
+        var blob = new Blob(chunks, { type: info.type });
+        renderResult = { blob: blob, ext: info.ext };
         var url = URL.createObjectURL(blob);
         var pv = $('renderPreview');
         pv.src = url; pv.hidden = false;
         $('btnDownloadVideo').hidden = false;
+        $('btnDownloadVideo').textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
         $('renderProgress').value = 100;
-        setStatus('ভিডিও তৈরি! (' + (blob.size / 1048576).toFixed(1) + ' MB) — নিচে দেখুন ও ডাউনলোড করুন।', 'ok');
+        $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
+        var c = voiceCounts();
+        var doneMsg = 'ভিডিও তৈরি! (' + (blob.size / 1048576).toFixed(1) + ' MB, ' + info.label + ', মোট ' + bnNum(total.toFixed(1)) + ' সেকেন্ড) — নিচে দেখুন ও ডাউনলোড করুন। ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে আছে' + (c.failed ? ', ' + bnNum(c.failed) + 'টিতে ব্যর্থ' : '') + '।';
+        if (rafStalled) doneMsg += ' (ট্যাব ব্যাকগ্রাউন্ডে থাকায় rAF থেমে গিয়েছিল — ওয়াচডগ দিয়ে পুরো দৈর্ঘ্য রেকর্ড হয়েছে।)';
+        setStatus(doneMsg, 'ok');
+        /* Duration self-check: a real file must span ~total. If the
+           browser reports a finite duration far from total, say so
+           honestly instead of claiming success. */
+        var probe = document.createElement('video');
+        probe.preload = 'metadata';
+        probe.onloadedmetadata = function () {
+          var d = probe.duration;
+          if (isFinite(d) && Math.abs(d - total) > Math.max(2, total * 0.05)) {
+            setStatus(doneMsg + ' সতর্কতা: ফাইলের দৈর্ঘ্য ' + d.toFixed(1) + ' সেকেন্ড দেখাচ্ছে, আশা করা হয়েছিল ' + total.toFixed(1) + ' সেকেন্ড — আবার রেন্ডার করে দেখুন।', 'busy');
+          }
+        };
+        probe.src = url;
+        finalizeRender();
       };
 
-      rec.start(500);
-      setStatus('রেন্ডার চলছে… (রিয়েল-টাইম, মোট ' + total.toFixed(1) + ' সেকেন্ড)', 'busy');
-
-      function loop(now) {
+      function tick() {
+        if (finished) return;
         if (state.cancelRender) { finish(false, 'রেন্ডার বাতিল করা হয়েছে।'); return; }
-        if (startPerf === null) startPerf = now;
-        var t = (now - startPerf) / 1000;
+        var nowPerf = performance.now();
+        if (lastRafPerf && nowPerf - lastRafPerf > 5000) rafStalled = true;
+        var t = (nowPerf - renderStartPerf) / 1000;
         if (t >= total) {
           drawFrame(total - 0.01);
           $('renderProgress').value = 100;
           finish(true);
           return;
         }
-        drawFrame(t);
+        /* Paint only when the timeline actually advanced by ~half a frame;
+           the rAF driver and the watchdog both call tick(), so this also
+           keeps the watchdog from repainting a frame rAF just painted. */
+        if (t - lastPaintT >= (1 / fps) * 0.5) { drawFrame(t); lastPaintT = t; }
         $('renderProgress').value = Math.round((t / total) * 100);
         setStatus('রেন্ডার চলছে… ' + t.toFixed(1) + ' / ' + total.toFixed(1) + ' সেকেন্ড', 'busy');
-        rafId = requestAnimationFrame(loop);
       }
-      rafId = requestAnimationFrame(loop);
+      function rafDriver() {
+        if (finished) return;
+        lastRafPerf = performance.now();
+        tick();
+        if (!finished) rafId = requestAnimationFrame(rafDriver);
+      }
+
+      var fmtInfo = mimeInfo(mime);
+      $('renderFormat').textContent = 'ফরম্যাট: ' + fmtInfo.label + ' (এই ব্রাউজারে এটাই রেকর্ড হবে)';
+      updateVoiceSummary();
+      rec.start(500);
+      renderStartPerf = performance.now();
+      lastRafPerf = renderStartPerf;
+      setStatus('রেন্ডার চলছে… (রিয়েল-টাইম, মোট ' + total.toFixed(1) + ' সেকেন্ড, ' + fmtInfo.label + ')', 'busy');
+      rafId = requestAnimationFrame(rafDriver);
+      /* Watchdog: fires even when rAF is throttled to zero (hidden /
+         headless tab), so the canvas keeps being painted and the
+         timeline keeps advancing on wall-clock time. */
+      watchdogId = setInterval(tick, 250);
 
       $('btnCancelRender').onclick = function () { state.cancelRender = true; };
     }).catch(function (err) {
@@ -991,10 +1200,28 @@
     $('musicVol').addEventListener('input', function () {
       $('musicVolVal').textContent = $('musicVol').value + '%';
     });
+    $('musicLib').addEventListener('change', function () {
+      var url = $('musicLib').value;
+      if (!url) { state.music = { blob: null, name: '', url: '' }; $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।'; return; }
+      var label = $('musicLib').options[$('musicLib').selectedIndex].textContent;
+      $('musicName').textContent = 'মিউজিক ডাউনলোড হচ্ছে… ' + label;
+      fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('মিউজিক ডাউনলোড ব্যর্থ (' + r.status + ')');
+        return r.blob();
+      }).then(function (blob) {
+        state.music = { blob: blob, name: label, url: url };
+        $('musicName').textContent = 'মিউজিক: ' + label + ' (ফ্রি লাইব্রেরি)';
+      }).catch(function (err) {
+        state.music = { blob: null, name: '', url: '' };
+        $('musicLib').value = '';
+        $('musicName').textContent = 'মিউজিক ডাউনলোড হয়নি: ' + (err.message || err) + ' — আবার চেষ্টা করুন বা নিজের ফাইল আপলোড করুন।';
+      });
+    });
     $('musicFile').addEventListener('change', function () {
       var f = $('musicFile').files && $('musicFile').files[0];
       if (!f) return;
-      state.music.blob = f; state.music.name = f.name;
+      state.music.blob = f; state.music.name = f.name; state.music.url = '';
+      $('musicLib').value = '';
       $('musicName').textContent = 'মিউজিক: ' + f.name;
     });
     $('refImage').addEventListener('change', function () {
@@ -1015,7 +1242,7 @@
       $('refPreview').style.display = 'none';
     });
     $('btnSplitScenes').addEventListener('click', function () {
-      var lines = $('scriptText').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+      var lines = splitScriptText($('scriptText').value);
       if (!lines.length) { setStatus('আগে স্ক্রিপ্ট লিখুন।', 'err'); return; }
       state.scenes = lines.map(function (ln) { return newScene(ln); });
       renderScenes();

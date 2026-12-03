@@ -132,8 +132,9 @@
         </select>
       </div>
       <div>
-        <label for="schedDateTime">প্রকাশের সময় / Publish at</label>
+        <label for="schedDateTime">প্রকাশের সময় — তারিখ ও সময় টাইপ করুন / Publish at</label>
         <input type="datetime-local" id="schedDateTime">
+        <div class="muted">সরাসরি টাইপ করা যায় (যেমন ২০২৬-১২-০৪, ১০:০০), অথবা ক্যালেন্ডার আইকনে ক্লিক করুন। ডিফল্ট: আগামীকাল সকাল ১০:০০।</div>
       </div>
       <div>
         <label for="schedPrivacy">গোপনীয়তা / Privacy (YouTube)</label>
@@ -207,15 +208,25 @@
     try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
   }
   function newId() { return 'sched-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+  /* FIX 10(a): unapproved entries must never read as plain "Scheduled".
+     Computed status (stored e.status is kept as-is for compatibility;
+     only 'published' is written to storage — see publishNow):
+       published            -> already published
+       due + approved       -> ready
+       due + unapproved     -> held
+       not due + approved   -> scheduled
+       not due + unapproved -> awaiting_approval (HELD until approved) */
   function entryStatus(e) {
     if (e.status === 'published') return 'published';
     var due = e.scheduled_at ? (Date.now() >= new Date(e.scheduled_at).getTime()) : false;
     if (due && e.approved) return 'ready';
     if (due && !e.approved) return 'held';
+    if (!e.approved) return 'awaiting_approval';
     return 'scheduled';
   }
   var STATUS_LABEL = {
     scheduled: ['scheduled', 'Scheduled — সময়সূচিতে আছে'],
+    awaiting_approval: ['held', 'অপেক্ষমাণ (অনুমোদন হয়নি) — HELD'],
     ready: ['ready', 'Ready — সময় হয়েছে, অনুমোদিত'],
     held: ['held', 'HELD — সময় হয়েছে, কিন্তু অনুমোদন দেওয়া হয়নি'],
     published: ['published', 'Published — প্রকাশিত']
@@ -264,13 +275,48 @@
         pub.addEventListener('click', function () { publishNow(e.id, pub); });
         btns.appendChild(pub);
       }
+      /* FIX 12: no blocking native confirmation dialog here. That dialog
+         is a synchronous modal that blocks the main thread; while it was
+         open the 60 s renderQueue interval and the click handler could
+         pile up behind it, and the tab appeared frozen until the dialog
+         was dismissed (delete then took effect late). Instead: a
+         non-blocking inline two-step confirm — first click arms the
+         button, second click deletes with exactly one save + one render,
+         and the button is disabled at once so a double-click cannot
+         re-enter. */
       var del = el('button', 'btn ghost sm', '✕ মুছুন');
+      var cancelDel = el('button', 'btn ghost sm', 'বাতিল');
+      cancelDel.hidden = true;
+      var delArmed = false;
+      var delTimer = null;
+      function disarmDelete() {
+        if (delTimer) { clearTimeout(delTimer); delTimer = null; }
+        delArmed = false;
+        if (!del.isConnected) return; /* entry already re-rendered away */
+        del.textContent = '✕ মুছুন';
+        del.classList.remove('red');
+        del.disabled = false;
+        cancelDel.hidden = true;
+      }
       del.addEventListener('click', function () {
-        if (!confirm('এই এন্ট্রিটি মুছে ফেলবেন?')) return;
-        saveQueue(q.filter(function (x) { return x.id !== e.id; }));
-        renderQueue();
+        if (!delArmed) {
+          delArmed = true;
+          del.textContent = '✓ নিশ্চিত — মুছুন?';
+          del.classList.add('red');
+          cancelDel.hidden = false;
+          delTimer = setTimeout(disarmDelete, 6000); /* auto-disarm after 6 s */
+          return;
+        }
+        if (delTimer) { clearTimeout(delTimer); delTimer = null; }
+        del.disabled = true;
+        cancelDel.disabled = true;
+        var remaining = q.filter(function (x) { return x.id !== e.id; });
+        saveQueue(remaining);
+        renderQueue(); /* single re-render: queue + attention + calendar, once */
       });
+      cancelDel.addEventListener('click', disarmDelete);
       btns.appendChild(del);
+      btns.appendChild(cancelDel);
       div.appendChild(btns);
       box.appendChild(div);
     });
@@ -316,7 +362,13 @@
         var t = e.scheduled_at ? new Date(e.scheduled_at).getTime() : 0;
         if (t >= dayStart && t <= dayEnd) {
           var st = entryStatus(e);
-          var ev = el('div', 'ev' + (st === 'held' ? ' held' : ''), e.title || '(শিরোনাম নেই)');
+          /* FIX 10(a) calendar: unapproved entries (held or not yet due)
+             get the red style AND a visible "অনুমোদন বাকি" marker in the
+             cell itself — not only in the hover tooltip — so they never
+             look like ordinary scheduled entries. */
+          var evText = e.title || '(শিরোনাম নেই)';
+          if (st === 'held' || st === 'awaiting_approval') evText += ' — অনুমোদন বাকি';
+          var ev = el('div', 'ev' + ((st === 'held' || st === 'awaiting_approval') ? ' held' : ''), evText);
           ev.title = (e.platform || '') + ' · ' + new Date(e.scheduled_at).toLocaleTimeString('bn-BD') + ' · ' + STATUS_LABEL[st][1];
           cell.appendChild(ev);
         }
@@ -328,11 +380,31 @@
   $('btnCalNext').addEventListener('click', function () { calCursor.setMonth(calCursor.getMonth() + 1); renderCalendar(loadQueue()); });
 
   /* ================= add entry / export ================= */
+  /* FIX 10(b): the single datetime-local control stays (no part-by-part
+     picker), but it is now fillable from the start: it is pre-filled with
+     a valid value (tomorrow 10:00 AM, local time) so it is never left
+     empty/invalid while the user sets AM/PM segment by segment, and the
+     add handler validates the parsed date instead of trusting .value.
+     Stored format is unchanged: scheduled_at is still an ISO string. */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function tomorrowAt10LocalValue() {
+    var d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(10, 0, 0, 0);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+      + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function ensureDateTimeDefault() {
+    var inp = $('schedDateTime');
+    if (inp && !inp.value) inp.value = tomorrowAt10LocalValue();
+  }
   $('btnAddEntry').addEventListener('click', function () {
     var title = $('schedTitle').value.trim();
     var dt = $('schedDateTime').value;
     if (!title) { setSchedStatus('টাইটেল দিন।', 'err'); return; }
-    if (!dt) { setSchedStatus('প্রকাশের সময় দিন।', 'err'); return; }
+    if (!dt) { setSchedStatus('প্রকাশের সময় দিন — তারিখ ও সময় টাইপ করুন।', 'err'); return; }
+    var parsed = new Date(dt);
+    if (isNaN(parsed.getTime())) { setSchedStatus('সঠিক তারিখ ও সময় দিন — যেমন আগামীকাল সকাল ১০:০০।', 'err'); return; }
     var q = loadQueue();
     q.push({
       id: newId(),
@@ -340,7 +412,7 @@
       title: title,
       caption: $('schedCaption').value.trim(),
       platform: $('schedPlatform').value,
-      scheduled_at: new Date(dt).toISOString(),
+      scheduled_at: parsed.toISOString(),
       privacy: $('schedPrivacy').value,
       approved: $('schedApproved').checked,
       status: 'scheduled',
@@ -351,6 +423,7 @@
     renderQueue();
     setSchedStatus('কিউতে যোগ হয়েছে। অনুমোদন ছাড়া পাবলিশ হবে না।', 'ok');
     $('schedTitle').value = ''; $('schedCaption').value = ''; $('schedApproved').checked = false;
+    $('schedDateTime').value = tomorrowAt10LocalValue();
   });
   function setSchedStatus(msg, cls) {
     var e = $('schedStatus');
@@ -363,7 +436,11 @@
       return {
         id: e.id, filename: e.filename, title: e.title, caption: e.caption,
         platform: e.platform, scheduled_at: e.scheduled_at, privacy: e.privacy,
-        approved: !!e.approved, status: e.status || 'scheduled'
+        /* FIX 10(a) export: export the COMPUTED status, not the stored
+           'scheduled' placeholder — so an unapproved future entry exports
+           as "awaiting_approval", a due unapproved one as "held", and an
+           approved future one as "scheduled". scheduled_at format unchanged. */
+        approved: !!e.approved, status: entryStatus(e)
       };
     }) };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -748,6 +825,7 @@
   }
 
   /* ================= init ================= */
+  ensureDateTimeDefault(); /* FIX 10(b): pre-fill tomorrow 10:00 AM so the picker is valid on load */
   refreshYtStatus();
   refreshFbStatus();
   renderQueue();

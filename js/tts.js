@@ -26,20 +26,36 @@
   'use strict';
 
   /* ---------- public Edge TTS protocol constants (not secrets) ----------
-     Endpoint (Microsoft migrated it in 2026 — the old
-     speech.platform.bing.com host now rejects the WebSocket handshake
-     with 403): wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1
+     Endpoint — the desktop app's edge-tts library (v7.4.2, what
+     `pip install edge-tts` gives today) still uses the ORIGINAL host:
+       wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1
+       ?TrustedClientToken=<public constant>
+     The Dec 2026 fix that moved the web code to api.msedgeservices.com
+     was a wrong turn: no desktop edge-tts version ever used that host.
      Auth (query params — browsers cannot set WebSocket headers):
-       Ocp-Apim-Subscription-Key = TRUSTED_CLIENT_TOKEN (public constant
-         from the open-source Edge TTS protocol; NOT an account credential)
-       Sec-MS-GEC = SHA-256 UPPERCASE hex of (Windows FILETIME ticks of
-         the current time rounded down to a 5-minute window, concatenated
-         with TRUSTED_CLIENT_TOKEN); Sec-MS-GEC-Version = Edge version.
-     If the server ever rejects the Sec-MS-GEC form, the code retries
-     once with the token alone (also accepted by the service). */
+       TrustedClientToken = TRUSTED_CLIENT_TOKEN (public constant from
+         the open-source Edge TTS protocol; NOT an account credential)
+       Sec-MS-GEC = v2 token (see generateSecMsGecV2): "<16 hex>-<64 hex>"
+       Sec-MS-GEC-Version = "2-143.0.3650.75".
+     WHY v2: Microsoft changed the token in late 2026 (edge-tts 7.x).
+     The old v1 token (plain SHA-256 hex) is now REJECTED by the server
+     with 403 — that is what broke the web build in Dec 2026 even though
+     the endpoint, the timestamp math and the SSML were all correct.
+     The v2 token is a custom SHA-256 variant (tweaked round constant
+     and initial state) plus a CS64 checksum, ported 1:1 from the
+     open-source edge-tts drm.py — no key, no secret, pure arithmetic.
+     Browsers also cannot send the desktop library's Origin
+     (chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold) or its
+     `Cookie: muid=...` header; the page's own Origin is sent instead.
+     That is an untestable-from-here risk (this sandbox blocks ALL
+     WebSocket handshakes, even to public echo servers), so the code
+     still retries once with the v1 token and, if Edge still fails,
+     falls back AUTOMATICALLY to the browser voice — see
+     speakTextWithFallback(). */
   var EDGE_TRUSTED_CLIENT_TOKEN = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
-  var EDGE_WSS_BASE = 'wss://api.msedgeservices.com/tts/cognitiveservices/websocket/v1';
-  var EDGE_SEC_MS_GEC_VERSION = '1-140.0.3485.14';
+  var EDGE_WSS_BASE = 'wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1';
+  var EDGE_SEC_MS_GEC_VERSION = '2-143.0.3650.75';
+  var EDGE_SEC_MS_GEC_VERSION_V1 = '1-130.0.2849.68';
   var EDGE_AUDIO_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
 
   /* ---------- voice presets (same voices as the desktop app) ---------- */
@@ -93,42 +109,255 @@
       + ':' + p(d.getUTCSeconds()) + ' GMT+0000 (Coordinated Universal Time)';
   }
 
-  function sha256Hex(str) {
-    /* Web Crypto SHA-256 -> UPPERCASE hex. Returns a Promise; resolves
-       null when crypto.subtle is unavailable (non-secure context). */
-    if (!global.crypto || !global.crypto.subtle || !global.crypto.subtle.digest) {
-      return Promise.resolve(null);
+  /* ---------- Sec-MS-GEC tokens (v2 current, v1 legacy) ----------
+     Both tokens hash the same input string: Windows FILETIME ticks of
+     the current time rounded down to a 5-minute window, concatenated
+     with TRUSTED_CLIENT_TOKEN. Ticks are computed with BigInt so the
+     17-digit value is exact (a plain JS number happens to be exact
+     here too — the value is a multiple of 3e9 — but BigInt removes
+     all doubt). Verified against the Python edge-tts 7.4.2 reference
+     for fixed timestamps (see the token test vectors in the repo
+     history of this fix); the v2 form is a port of that library's
+     drm.py: a SHA-256 compression with a tweaked initial state and
+     one tweaked round constant (K[14]), plus a CS64 checksum. */
+
+  var _SHA256_INITIAL = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
+  var _SHA256_STATE = [0xFD9FBEA2, 0x91243CE7, 0xBE499094, 0xCD2E1E0A, 0x6C006F49, 0x04BD35AB, 0xFEB0A7E4, 0x03EFFBD2];
+  var _SHA256_SCHEDULE = [0xEB24BF9E, 0x1558691F, 0xA0C09EE2, 0x0CFA32BA, 0xA622EE8C, 0xD1DD9491, 0xC0DD25A0, 0xF9E70AB6, 0xF0C31573, 0x7058CE4E, 0x7188E606, 0x00E5AB33, 0xD258B060, 0x72766564];
+  var _SHA256_K = [0x428A2F98, 0x71374491, 0xB5C0FBCF, 0xE9B5DBA5, 0x3956C25B, 0x59F111F1, 0x923F82A4, 0xAB1C5ED5, 0xD807AA98, 0x12835B01, 0x243185BE, 0x550C7DC3, 0x72BE5D74, 0x80DEB1FE, 0x9BDC06A7, 0xC19BF174, 0xE49B69C1, 0xEFBE4786, 0x0FC19DC6, 0x240CA1CC, 0x2DE92C6F, 0x4A7484AA, 0x5CB0A9DC, 0x76F988DA, 0x983E5152, 0xA831C66D, 0xB00327C8, 0xBF597FC7, 0xC6E00BF3, 0xD5A79147, 0x06CA6351, 0x14292967, 0x27B70A85, 0x2E1B2138, 0x4D2C6DFC, 0x53380D13, 0x650A7354, 0x766A0ABB, 0x81C2C92E, 0x92722C85, 0xA2BFE8A1, 0xA81A664B, 0xC24B8B70, 0xC76C51A3, 0xD192E819, 0xD6990624, 0xF40E3585, 0x106AA070, 0x19A4C116, 0x1E376C08, 0x2748774C, 0x34B0BCB5, 0x391C0CB3, 0x4ED8AA4A, 0x5B9CCA4F, 0x682E6FF3, 0x748F82EE, 0x78A5636F, 0x84C87814, 0x8CC70208, 0x90BEFFFA, 0xA4506CEB, 0xBEF9A3F7, 0xC67178F2];
+  var _SHA256_ADJUSTMENT = 0xC9DC06A7;
+  var _SHA256_SIGMA0_ADJ = 0x059C0B80;
+  var _SHA256_SIGMA1_ADJ = 0x000B92C0;
+  var _CS64_COEFFS = [[0xE82E91B1, 0xB32700D0], [0x44DE24C6, 0x88DFF51D], [0x3BEB65BC, 0x29514038], [0xC89C5933, 0xB328CBDF], [0x8D1EC211, 0xD405B4D5], [0x314EF5D5, 0x26E55F3C], [0xE92491B1, 0x607801C6], [0xF0A5B9D5, 0x82B2C1FB], [0x06064CF3, 0xFA51A3DA], [0xDA79FA60, 0x207CC464], [0xBED20560, 0x3C3C74F3], [0x89F9C9F8, 0xD2D14B61], [0x35FA38C6, 0xBB04A2C1], [0xCB49E3C6, 0xC5626167]];
+  var _CS64_FACTOR = 0x82893933;
+  var _CS64_ADJ0 = 0xF2F90B1A;
+  var _CS64_ADJ1 = 0x0B1A0000;
+
+  function _rotr32(x, n) { return (x >>> n) | (x << (32 - n)); }
+  function _sigma0msg(x) { return (_rotr32(x, 7) ^ _rotr32(x, 18) ^ (x >>> 3)) | 0; }
+  function _sigma1msg(x) { return (_rotr32(x, 17) ^ _rotr32(x, 19) ^ (x >>> 10)) | 0; }
+  function _sha256Expand(w, firstWord) {
+    for (var i = firstWord; i < 64; i++) {
+      w[i] = (_sigma1msg(w[i - 2]) + w[i - 7] + _sigma0msg(w[i - 15]) + w[i - 16]) | 0;
     }
-    var data = new TextEncoder().encode(str);
-    return global.crypto.subtle.digest('SHA-256', data).then(function (buf) {
-      var bytes = new Uint8Array(buf), out = '';
-      for (var i = 0; i < bytes.length; i++) out += ('0' + bytes[i].toString(16)).slice(-2);
-      return out.toUpperCase();
-    }).catch(function () { return null; });
+  }
+  function _sha256Rounds(state, w, firstRound, K) {
+    var a = state[0], b = state[1], c = state[2], d = state[3];
+    var e = state[4], f = state[5], g = state[6], h = state[7];
+    for (var i = firstRound; i < 64; i++) {
+      var S1 = (_rotr32(e, 6) ^ _rotr32(e, 11) ^ _rotr32(e, 25)) | 0;
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      var S0 = (_rotr32(a, 2) ^ _rotr32(a, 13) ^ _rotr32(a, 22)) | 0;
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    return [a, b, c, d, e, f, g, h];
+  }
+  function _addState(s, w) {
+    var out = new Array(8);
+    for (var i = 0; i < 8; i++) out[i] = (s[i] + w[i]) | 0;
+    return out;
+  }
+  function _u32be(bytes, off) {
+    return ((bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3]) | 0;
+  }
+  function _sha256InitV2(first7) {
+    var w = new Array(64);
+    for (var z = 0; z < 64; z++) w[z] = 0;
+    w[14] = ((first7[0] << 16) | (first7[1] << 8) | first7[2]) | 0;
+    w[15] = _u32be(first7, 3);
+    var index, value;
+    for (index = 16; index < 30; index++) {
+      value = _SHA256_SCHEDULE[index - 16];
+      if (index - 2 >= 14) {
+        value = (value + (index === 16 ? (_sigma1msg(w[index - 2]) ^ _SHA256_SIGMA1_ADJ) : _sigma1msg(w[index - 2]))) | 0;
+      }
+      if (index - 7 >= 14) value = (value + w[index - 7]) | 0;
+      if (index - 15 >= 14) {
+        value = (value + (index === 29 ? (_sigma0msg(w[index - 15]) ^ _SHA256_SIGMA0_ADJ) : _sigma0msg(w[index - 15]))) | 0;
+      }
+      w[index] = value | 0;
+    }
+    w[30] = (_sigma1msg(w[28]) + w[23] + _sigma0msg(w[15]) + w[14] + _SHA256_ADJUSTMENT - _SHA256_K[14]) | 0;
+    _sha256Expand(w, 31);
+    var Kblock = _SHA256_K.slice();
+    Kblock[14] = _SHA256_ADJUSTMENT;
+    return _addState(_SHA256_INITIAL, _sha256Rounds(_SHA256_STATE, w, 14, Kblock));
+  }
+  function _sha256DigestV2(data) {
+    if (data.length < 7) throw new Error('token data too short');
+    var length = 57 + data.length;
+    var padZeros = (((55 - length) % 64) + 64) % 64;
+    var padded = [];
+    var i;
+    for (i = 7; i < data.length; i++) padded.push(data[i]);
+    padded.push(0x80);
+    for (i = 0; i < padZeros; i++) padded.push(0);
+    var bitLen = length * 8;
+    var hi = Math.floor(bitLen / 4294967296);
+    var lo = bitLen >>> 0;
+    padded.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255,
+                (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    var state = _sha256InitV2(data.slice(0, 7));
+    for (var off = 0; off < padded.length; off += 64) {
+      var w = new Array(64);
+      for (i = 0; i < 16; i++) w[i] = _u32be(padded, off + i * 4);
+      _sha256Expand(w, 16);
+      state = _addState(state, _sha256Rounds(state, w, 0, _SHA256_K));
+    }
+    var out = [];
+    for (i = 0; i < 8; i++) {
+      var v = state[i] >>> 0;
+      out.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255);
+    }
+    return out;
+  }
+  function _rol16(v) { v = v | 0; return ((v << 16) | (v >>> 16)) | 0; }
+  function _wordsLe4Even(data) {
+    var bytes = [0].concat(data);
+    while (bytes.length % 4 !== 0) bytes.push(0);
+    var words = [];
+    for (var i = 0; i < bytes.length; i += 4) {
+      words.push((bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16) | (bytes[i + 3] << 24)) | 0);
+    }
+    if (words.length % 2) words.push(0);
+    return words;
+  }
+  function _cs64Digest(data, digest) {
+    var keyA = (((digest[0] | (digest[1] << 8) | (digest[2] << 16) | (digest[3] << 24)) | 0) | 1);
+    var keyB = (((digest[4] | (digest[5] << 8) | (digest[6] << 16) | (digest[7] << 24)) | 0) | 1);
+    var factors = [Math.imul(keyA, _CS64_FACTOR) | 0, Math.imul(keyB, _CS64_FACTOR) | 0];
+    var terms = [], offsets = [];
+    var i;
+    for (i = 0; i < _CS64_COEFFS.length; i++) {
+      terms.push(Math.imul(_CS64_COEFFS[i][0], factors[i % 2]) | 0);
+      offsets.push(_CS64_COEFFS[i][1]);
+    }
+    var words = _wordsLe4Even(data);
+    for (i = 0; i < words.length; i++) {
+      var word = words[i];
+      var term = Math.imul(word, (i % 2 === 0 ? keyA : keyB)) | 0;
+      var offset = Math.imul(_rol16(word), (i % 2 === 0 ? 0xEF0569FB : 0xC31713DB)) | 0;
+      if (i === 0) {
+        term = (term + Math.imul(_CS64_ADJ0, factors[0])) | 0;
+        offset = (offset + _CS64_ADJ1) | 0;
+      }
+      terms.push(term | 0);
+      offsets.push(offset | 0);
+    }
+    var swapAcc = 0, swapLast = 0, state = 0, acc = 0;
+    for (i = 0; i < terms.length; i += 2) {
+      var x = terms[i], y = terms[i + 1];
+      var t = _rol16((offsets[i] + x) | 0);
+      var q = Math.imul(t, 0x76F50F34) | 0;
+      swapAcc = (swapAcc + ((Math.imul(_rol16(q), 0xC3EFEA97) + q) | 0)) | 0;
+      t = _rol16((offsets[i + 1] + y) | 0);
+      q = Math.imul(t, 0x1881CE3C) | 0;
+      swapLast = (Math.imul(_rol16(q), 0x35BD1EC9) + q) | 0;
+      swapAcc = (swapAcc + swapLast) | 0;
+      state = (Math.imul(state, keyA) + x) | 0;
+      state = Math.imul(_rol16(state), 0xCF98B111) | 0;
+      state = Math.imul(_rol16(state), 0x87085B9F) | 0;
+      state = Math.imul(_rol16(state), 0x12CEB96D) | 0;
+      state = Math.imul(_rol16(state), 0x257E1D83) | 0;
+      acc = (acc + state) | 0;
+      t = (Math.imul(state, keyB) + y) | 0;
+      t = Math.imul(_rol16(t), 0xA27416F5) | 0;
+      t = Math.imul(_rol16(t), 0xD38396FF) | 0;
+      state = Math.imul(_rol16((Math.imul(_rol16(t), 0x7C932B89) | 0)), 0xBFA49F69) | 0;
+      acc = (acc + state) | 0;
+    }
+    return [swapLast ^ state, swapAcc ^ acc];
+  }
+  function _hexOfBytes(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += ('0' + (bytes[i] & 255).toString(16)).slice(-2);
+    return s.toUpperCase();
+  }
+  function _tokenHashV2(data) {
+    var digest = _sha256DigestV2(data);
+    var cs = _cs64Digest(data, digest);
+    var csBytes = [];
+    var v, k;
+    for (k = 0; k < 2; k++) {
+      v = cs[k] >>> 0;
+      csBytes.push(v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255);
+    }
+    return { cs64: _hexOfBytes(csBytes), sha256: _hexOfBytes(digest) };
   }
 
-  function generateSecMsGec() {
-    /* Time-based token, as the open-source Edge TTS protocol documents:
-       Unix seconds -> +11644473600 (Windows epoch) -> round down to a
-       300-second window -> x10,000,000 (100-ns ticks) -> concat with the
-       trusted client token -> SHA-256 -> UPPERCASE hex. Valid ~5 min. */
-    var ticks = Math.floor(Date.now() / 1000);
-    ticks += 11644473600;
-    ticks -= ticks % 300;
-    ticks *= 10000000;
-    return sha256Hex(String(ticks) + EDGE_TRUSTED_CLIENT_TOKEN);
+  function edgeTicksString(unixSeconds) {
+    /* Windows FILETIME ticks of the time rounded down to a 5-minute
+       window, as an exact decimal string. */
+    if (typeof BigInt === 'function') {
+      var t = BigInt(Math.floor(unixSeconds)) + 11644473600n;
+      t -= t % 300n;
+      return (t * 10000000n).toString();
+    }
+    var t2 = Math.floor(unixSeconds) + 11644473600;
+    t2 -= t2 % 300;
+    return String(t2 * 10000000);
+  }
+  function asciiBytes(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) out.push(str.charCodeAt(i) & 255);
+    return out;
   }
 
-  function edgeWssUrl(withGec) {
+  function generateSecMsGecV2(unixSeconds) {
+    /* Current token (edge-tts 7.x): "<16 hex CS64>-<64 hex SHA-256>". */
+    var h = _tokenHashV2(asciiBytes(edgeTicksString(unixSeconds) + EDGE_TRUSTED_CLIENT_TOKEN));
+    return h.cs64 + '-' + h.sha256;
+  }
+
+  function sha256HexStd(ascii) {
+    /* Plain standard SHA-256 (sync, no WebCrypto needed) — used for the
+       legacy v1 token, and to keep the code working in non-secure
+       contexts where crypto.subtle is unavailable. */
+    var bytes = asciiBytes(ascii);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255,
+               (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    var state = _SHA256_INITIAL.slice();
+    for (var off = 0; off < bytes.length; off += 64) {
+      var w = new Array(64);
+      for (var i = 0; i < 16; i++) w[i] = _u32be(bytes, off + i * 4);
+      _sha256Expand(w, 16);
+      state = _addState(state, _sha256Rounds(state, w, 0, _SHA256_K));
+    }
+    var out = '';
+    for (var j = 0; j < 8; j++) out += ('00000000' + (state[j] >>> 0).toString(16)).slice(-8);
+    return out.toUpperCase();
+  }
+
+  function generateSecMsGecV1(unixSeconds) {
+    /* Legacy token (edge-tts 6.x): plain SHA-256 UPPERCASE hex. The
+       server stopped accepting it in late 2026; kept only as the
+       second-chance retry. */
+    return sha256HexStd(edgeTicksString(unixSeconds) + EDGE_TRUSTED_CLIENT_TOKEN);
+  }
+
+  function edgeWssUrl(kind) {
     /* Browsers cannot set WebSocket headers, so all auth rides in the
-       URL query string. ConnectionId is a fresh random UUID per socket. */
-    var base = EDGE_WSS_BASE + '?Ocp-Apim-Subscription-Key=' + EDGE_TRUSTED_CLIENT_TOKEN
+       URL query string. ConnectionId is a fresh random UUID per socket.
+       kind: 'v2' (current) or 'v1' (legacy retry) or 'none'. */
+    var nowSec = Date.now() / 1000;
+    var base = EDGE_WSS_BASE + '?TrustedClientToken=' + EDGE_TRUSTED_CLIENT_TOKEN
       + '&ConnectionId=' + uuidHex();
-    if (!withGec) return Promise.resolve(base);
-    return generateSecMsGec().then(function (gec) {
-      if (!gec) return base; /* no crypto.subtle — token alone still works */
-      return base + '&Sec-MS-GEC=' + gec + '&Sec-MS-GEC-Version=' + EDGE_SEC_MS_GEC_VERSION;
-    });
+    if (kind === 'v2') {
+      return base + '&Sec-MS-GEC=' + generateSecMsGecV2(nowSec)
+        + '&Sec-MS-GEC-Version=' + EDGE_SEC_MS_GEC_VERSION;
+    }
+    if (kind === 'v1') {
+      return base + '&Sec-MS-GEC=' + generateSecMsGecV1(nowSec)
+        + '&Sec-MS-GEC-Version=' + EDGE_SEC_MS_GEC_VERSION_V1;
+    }
+    return base;
   }
 
   function escapeXml(s) {
@@ -173,8 +402,13 @@
       + '</prosody></voice></speak>';
   }
 
-  function edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, withGec) {
-    return edgeWssUrl(withGec).then(function (url) {
+  function edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, tokenKind) {
+    var url;
+    try {
+      url = edgeWssUrl(tokenKind);
+    } catch (e) {
+      return Promise.reject(new Error('Edge টোকেন বানানো যায়নি: ' + (e.message || e)));
+    }
     return new Promise(function (resolve, reject) {
       var audioParts = [];
       var finished = false;
@@ -222,7 +456,7 @@
         ws.send(configMsg);
         var ssmlMsg = 'X-RequestId:' + uuidHex() + '\r\n'
           + 'Content-Type:application/ssml+xml\r\n'
-          + 'X-Timestamp:' + edgeDateString() + '\r\n'
+          + 'X-Timestamp:' + edgeDateString() + 'Z\r\n' /* trailing Z: an Edge quirk, kept by the desktop library in both 6.x and 7.x */
           + 'Path:ssml\r\n\r\n'
           + edgeSsml(text, voice, pitch, rate);
         ws.send(ssmlMsg);
@@ -276,32 +510,53 @@
         }
       };
     });
-    });
   }
 
   function edgeTtsOneChunk(text, voice, pitch, rate, timeoutMs) {
-    /* First attempt: full auth (token + time-based Sec-MS-GEC). If the
-       server rejects the handshake before any audio arrives, retry once
-       with the token alone — the plain form is also accepted. */
-    return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, true)
+    /* First attempt: current v2 token on the original bing endpoint.
+       If the server rejects the handshake before any audio arrives,
+       retry once with the legacy v1 token (some servers/regions may
+       still accept it). A failure AFTER audio started is not retried
+       — the partial audio is kept. */
+    return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, 'v2')
       .catch(function (err) {
         if (err && err.noAudio) {
-          return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, false);
+          return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, 'v1');
         }
         throw err;
       });
   }
 
   function edgeTtsMp3(opts) {
-    /* opts: { text, voice, pitch, rate, volume, onProgress(chunkIndex, chunkCount) } */
+    /* opts: { text, voice, pitch, rate, volume,
+               onProgress(chunkIndex, chunkCount),
+               onChunkError(chunkIndex, chunkCount, error) }
+       Per-chunk reporting: a failed chunk is reported through
+       onChunkError AND attached to the thrown error as
+       err.failedChunks = [{ chunkIndex, chunkCount, message }] so a
+       caller that builds voices scene-by-scene (AI Video Maker) can
+       say exactly which scene got no voice instead of hiding it.
+       The error also carries err.engine = 'edge' and err.noAudio
+       when no audio was produced at all. */
     var chunks = chunkText(opts.text || '', 1500);
     var results = [];
+    var failedChunks = [];
     var chain = Promise.resolve();
     chunks.forEach(function (chunk, i) {
       chain = chain.then(function () {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
         return edgeTtsOneChunk(chunk, opts.voice, opts.pitch || '+0Hz', opts.rate || '+0%');
-      }).then(function (blob) { results.push(blob); });
+      }).then(function (blob) { results.push(blob); })
+      .catch(function (err) {
+        var rec = { chunkIndex: i + 1, chunkCount: chunks.length, message: (err && err.message) || String(err) };
+        failedChunks.push(rec);
+        if (opts.onChunkError) { try { opts.onChunkError(rec.chunkIndex, rec.chunkCount, err); } catch (e) {} }
+        var wrapped = err instanceof Error ? err : new Error(String(err));
+        wrapped.engine = 'edge';
+        wrapped.failedChunks = failedChunks.slice();
+        if (!results.length) wrapped.noAudio = true;
+        throw wrapped;
+      });
     });
     return chain.then(function () {
       /* MP3 frames concatenate cleanly into one valid MP3 file. */
@@ -403,6 +658,91 @@
       u.onend = function () { resolve(); };
       u.onerror = function (e) { reject(new Error('ব্রাউজার ভয়েস ব্যর্থ: ' + (e.error || 'অজানা ত্রুটি'))); };
       global.speechSynthesis.speak(u);
+    });
+  }
+
+  /* ---------- automatic fallback: Edge -> browser voice ----------
+     Edge TTS can refuse the browser handshake (see the note at the top
+     of this file). When it does, the user should NOT have to click
+     anything extra: speakTextWithFallback() tries Edge first and, on
+     failure, immediately plays the text with the best browser voice.
+     The result object is always honest about what actually happened:
+       { ok, engine: 'edge' | 'browser' | 'none', blob, audioProduced,
+         fileProduced, played, voiceName, isBangla, message, edgeError }
+     A browser voice plays sound but produces NO file (fileProduced
+     false, audioProduced false) — callers must never show a download
+     or a "voice ready" success for it, only "played". If no Bangla
+     voice exists in this browser, isBangla is false and the message
+     says so plainly instead of letting English audio pass as Bangla. */
+  function pickBrowserVoice() {
+    var voices = listBrowserVoices();
+    if (!voices.length) return null;
+    var bn = voices.filter(function (v) { return /^bn/i.test(v.lang || ''); });
+    var pick = null;
+    if (bn.length) {
+      pick = bn[0];
+      for (var i = 0; i < bn.length; i++) {
+        if (/nabanita|pradeep|zobaida/i.test(bn[i].name || '')) { pick = bn[i]; break; }
+      }
+      return { voice: pick, isBangla: true, hasBanglaVoice: true };
+    }
+    return { voice: voices[0], isBangla: false, hasBanglaVoice: false };
+  }
+
+  function speakWithBestBrowserVoice(text, rate, pitch) {
+    var picked = pickBrowserVoice();
+    if (!picked) {
+      var err = new Error('এই ব্রাউজারে কোনো ভয়েস নেই — Gemini ভয়েস ব্যবহার করুন।');
+      err.noVoice = true;
+      return Promise.reject(err);
+    }
+    return speakWithBrowserVoice(text, picked.voice.uri, rate, pitch).then(function () {
+      return { voiceName: picked.voice.name, lang: picked.voice.lang, isBangla: picked.isBangla };
+    }).catch(function (e) {
+      var err2 = e instanceof Error ? e : new Error(String(e));
+      err2.noBanglaVoice = !picked.isBangla;
+      throw err2;
+    });
+  }
+
+  function speakTextWithFallback(opts) {
+    /* opts: { text, voice, pitch, rate, browserRate, browserPitch,
+               onProgress, onChunkError, onEdgeFailed(edgeError) } — always
+       resolves with a result object (see above); rejects only on empty
+       text. Use it per scene in the AI Video Maker so each scene's voice
+       result is recorded: engine 'edge' = MP3 file ready; 'browser' =
+       only heard, no file; 'none' = nothing was produced — report the
+       scene as failed. */
+    var text = (opts.text || '').trim();
+    if (!text) return Promise.reject(new Error('আগে লেখা দিন।'));
+    var edgeErrMsg = '';
+    return edgeTtsMp3({
+      text: text, voice: opts.voice, pitch: opts.pitch || '+0Hz', rate: opts.rate || '+0%',
+      onProgress: opts.onProgress, onChunkError: opts.onChunkError
+    }).then(function (blob) {
+      if (blob && blob.size > 0) {
+        return { ok: true, engine: 'edge', blob: blob, audioProduced: true, fileProduced: true,
+                 played: false, voiceName: '', isBangla: true,
+                 message: 'Edge ভয়েস তৈরি হয়েছে।' };
+      }
+      throw new Error('Edge TTS খালি অডিও ফেরত দিয়েছে।');
+    }).catch(function (err) {
+      edgeErrMsg = (err && err.message) || String(err);
+      if (opts.onEdgeFailed) { try { opts.onEdgeFailed(err); } catch (e) {} }
+      return speakWithBestBrowserVoice(text,
+        opts.browserRate || 1, opts.browserPitch || 1).then(function (info) {
+        var msg = info.isBangla
+          ? 'Edge ভয়েসে সংযোগ হয়নি — ব্রাউজার ভয়েসে (' + info.voiceName + ') শুনুন। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।'
+          : 'Edge ভয়েসে সংযোগ হয়নি — এই ব্রাউজারে বাংলা ভয়েস নেই, তাই ইংরেজি ভয়েসে (' + info.voiceName + ') শোনাবে। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।';
+        return { ok: true, engine: 'browser', blob: null, audioProduced: false, fileProduced: false,
+                 played: true, voiceName: info.voiceName, isBangla: info.isBangla,
+                 message: msg, edgeError: edgeErrMsg };
+      }).catch(function (berr) {
+        return { ok: false, engine: 'none', blob: null, audioProduced: false, fileProduced: false,
+                 played: false, voiceName: '', isBangla: false,
+                 message: 'Edge ভয়েসে সংযোগ হয়নি, আর ব্রাউজার ভয়েসও চলল না (' + ((berr && berr.message) || String(berr)) + ') — Gemini ভয়েস (নিজের key) চেষ্টা করুন।',
+                 edgeError: edgeErrMsg };
+      });
     });
   }
 
@@ -511,6 +851,11 @@
     geminiTtsWav: geminiTtsWav,
     listBrowserVoices: listBrowserVoices,
     speakWithBrowserVoice: speakWithBrowserVoice,
+    pickBrowserVoice: pickBrowserVoice,
+    speakWithBestBrowserVoice: speakWithBestBrowserVoice,
+    speakTextWithFallback: speakTextWithFallback,
+    generateSecMsGecV2: function (unixSeconds) { return generateSecMsGecV2(unixSeconds || Date.now() / 1000); },
+    generateSecMsGecV1: function (unixSeconds) { return generateSecMsGecV1(unixSeconds || Date.now() / 1000); },
     audioDuration: audioDuration,
     downloadBlob: downloadBlob,
     saveVoiceAudio: saveVoiceAudio,
