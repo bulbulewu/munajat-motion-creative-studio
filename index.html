@@ -1621,6 +1621,19 @@
     transform: translateX(3px);
   }
 
+  /* ── Sidebar nav groups (Motion Studio / Adobe Stock) — collapsible, redesign style ── */
+  .sidebar-nav .nav-group { display: flex; flex-direction: column; gap: 5px; }
+  .sidebar-nav .nav-sub { display: flex; flex-direction: column; gap: 5px; margin-left: 12px; padding-left: 10px; border-left: 2px solid rgba(124, 58, 237, 0.35); }
+  .sidebar-nav .nav-group.collapsed .nav-sub { display: none; }
+  .sidebar-nav .nav-group:has(.tabbtn.active) .nav-sub { display: flex; }
+  .sidebar-nav .nav-group-head .nav-caret { margin-left: auto; transition: transform 0.2s ease; font-size: 11px; opacity: 0.8; }
+  .sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret { transform: rotate(-90deg); }
+  .sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head { background: rgba(124, 58, 237, 0.18); color: #f1f5f9; border-color: rgba(168, 85, 247, 0.35); }
+  .sidebar-nav .nav-group.nav-searching .nav-sub { display: flex; }
+  .sidebar-nav .nav-ext-desc { font-size: 11.5px; line-height: 1.5; color: var(--text-muted); padding: 0 4px 2px 2px; }
+  .sidebar-nav .nav-ext-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #7dd3fc; background: rgba(2, 132, 199, 0.18); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 99px; padding: 0 6px; margin-left: 6px; vertical-align: 1px; }
+  .sidebar-nav .nav-ext-mark { margin-left: auto; font-size: 12px; opacity: 0.8; }
+
   /* FluxMove Button Hover Polish */
   .action-btn-sm:hover, button.sec:hover {
     box-shadow: 0 4px 20px rgba(124, 58, 237, 0.3) !important;
@@ -1858,9 +1871,26 @@
 
     <!-- Sidebar Menu Options (Attached Image 1) -->
     <nav class="sidebar-nav tabs">
-      <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></button>
-      <button type="button" id="tabBtnTool" class="tabbtn active" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
-      <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></button>
+      <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
+      <div class="nav-group" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="true" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></button>
+          <button type="button" id="tabBtnTool" class="tabbtn active" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
+          <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></button>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
+      <div class="nav-group" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="true" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <button type="button" id="tabBtnMetadata" class="tabbtn" onclick="showTab('metadata');document.querySelectorAll('.sidebar-nav .tabbtn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');"><span>📊</span><span>Stock Metadata Center</span></button>
+          <a href="https://stockmetadata.com/studio" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🌐</span><span>Stock Metadata Studio</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
+          <div class="nav-ext-desc">Adobe Stock-এর বিক্রি ও ডাউনলোড বিশ্লেষণ, কীওয়ার্ড তৈরি আর ফাইলে IPTC/XMP মেটাডেটা বসানোর ফ্রি টুল।<span class="nav-ext-tag">বাইরের টুল</span></div>
+          <a href="https://nextools.mobarokhsn.com/microstock-studio/adobe-stock-tracker" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🔍</span><span>Adobe Stock Tracker</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
+          <div class="nav-ext-desc">কোনো কন্ট্রিবিউটরের পোর্টফোলিও ও ডাউনলোড সংখ্যা দেখে বেস্টসেলার খুঁজে বের করার ফ্রি টুল — নিজের ফ্রি Apify key লাগে।<span class="nav-ext-tag">বাইরের টুল</span></div>
+        </div>
+      </div>
       <button type="button" id="tabBtnPromptify" class="tabbtn" onclick="showTab('promptify')"><span>🪄</span> <span>Promptify Pro</span></button>
       <button type="button" id="tabBtnEditor" class="tabbtn" onclick="showTab('editor')"><span>🎞</span> <span>Video Editor</span></button>
       <a href="ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
@@ -1870,7 +1900,6 @@
       <a href="screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
       <a href="transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
       <button type="button" id="tabBtnAiApi" class="tabbtn" onclick="showTab('aiapi')"><span>🔑</span> <span>AI API Settings</span></button>
-      <button type="button" id="tabBtnPrompt" class="tabbtn" onclick="showTab('prompt')"><span>📝</span> <span>Prompt Rules</span></button>
       <button type="button" id="tabBtnSettings" class="tabbtn" onclick="showTab('settings')"><span>⚙</span> <span>Settings</span></button>
     </nav>
 
@@ -3213,6 +3242,20 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px">
       <h2 style="margin:0">⚙ Settings, Themes & Documentation</h2>
       <span class="hint">Saved in <code style="color:var(--accent-cyan)">SETTINGS.md</code></span>
+    </div>
+
+    <!-- ── Prompt Rules (moved here from the sidebar — opens the same Prompt Rules tab) ── -->
+    <div class="settings-card" id="settingsPromptRulesCard">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px">
+        <div style="display:flex; align-items:center; gap:12px">
+          <span style="font-size:26px">📝</span>
+          <div>
+            <h3 style="margin:0; font-size:15px; color:#f8fafc">Prompt Rules & Microstock Standards</h3>
+            <span style="font-size:12px; color:#94a3b8">Master Prompt Hub ব্যবহারের নিয়ম, কমান্ড লাইব্রেরি আর স্টক মার্কেটপ্লেসের স্ট্যান্ডার্ড — এখান থেকে খুলুন।</span>
+          </div>
+        </div>
+        <button type="button" id="tabBtnPrompt" class="tabbtn" onclick="showTab('prompt')" style="padding:9px 18px; font-weight:700; font-size:13px; background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:10px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; white-space:nowrap"><span>📝</span> <span>Prompt Rules</span></button>
+      </div>
     </div>
 
     <!-- ── Global App Language Switcher (Bangla / English) - v6.2.24 ── -->
@@ -9331,6 +9374,15 @@ function showTab(which) {
       }
     }
 
+    // ── Sidebar nav groups: expand/collapse (Motion Studio / Adobe Stock) ──
+    function toggleNavGroup(id) {
+      var g = document.getElementById(id);
+      if (!g) return;
+      var collapsed = g.classList.toggle('collapsed');
+      var head = g.querySelector('.nav-group-head');
+      if (head) head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
+
     // ── App 1 Sidebar Navigation Listeners ──
     if ($('tabBtnMasterHub')) $('tabBtnMasterHub').addEventListener('click', () => showTab('masterhub'));
     if ($('tabBtnTool')) $('tabBtnTool').addEventListener('click', () => showTab('tool'));
@@ -11841,6 +11893,16 @@ initAppFontSize();
       document.querySelectorAll('.sidebar-nav .tabbtn').forEach(function(btn){
         var txt = (btn.textContent || '').toLowerCase();
         btn.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+      });
+      /* Nav groups stay visible when a child matches, and open while searching. */
+      document.querySelectorAll('.sidebar-nav .nav-group').forEach(function(g){
+        var head = g.querySelector('.nav-group-head');
+        var anySubVisible = false;
+        g.querySelectorAll('.nav-sub .tabbtn').forEach(function(b){ if (b.style.display !== 'none') anySubVisible = true; });
+        if (!q) { g.classList.remove('nav-searching'); return; }
+        var headMatch = head && (head.textContent || '').toLowerCase().indexOf(q) !== -1;
+        if (head) head.style.display = (headMatch || anySubVisible) ? '' : 'none';
+        g.classList.toggle('nav-searching', anySubVisible);
       });
     });
   }catch(e){ /* search is additive; it must never break the nav */ }
