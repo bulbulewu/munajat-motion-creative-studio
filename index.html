@@ -1831,6 +1831,7 @@
             <b>Voice Style:</b> <span id="extractedVoStyle" style="color:#94a3b8">Not parsed yet</span><br>
             <b style="margin-top:4px;display:inline-block">Script Preview:</b>
             <div id="extractedVoScript" style="background:#090d16;padding:8px;border-radius:6px;max-height:80px;overflow-y:auto;color:#f1f5f9;font-size:11.5px;margin-top:4px;border:1px solid #1e293b"></div>
+            <div id="hubScriptSourceNote" style="display:none;font-size:11px;color:#fbbf24;margin-top:6px;line-height:1.5">ℹ️ HTML কোডের ভেতরের লেখা থেকে স্ক্রিপ্ট নেওয়া হয়েছে — আলাদা স্ক্রিপ্ট ছিল না।</div>
           </div>
           <button type="button" id="btnSendToBanglaTts" style="margin-top:12px;width:100%;background:#9333ea;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-weight:700;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
             🎙️ Send to Bangla TTS (কথাশিল্পী)
@@ -13983,7 +13984,8 @@ let masterParsedData = {
   htmlCode: '',
   voStyle: '',
   voScript: '',
-  timestamps: []
+  timestamps: [],
+  scriptFromHtml: false
 };
 
 const MASTER_PROMPT_TEMPLATE = `MASTER PROMPT — SYNCHRONIZED HTML CANVAS MOTION VIDEO & AUDIO PRODUCTION SYSTEM (V6.2.31 — 100% SYNC & CLEAN CANVAS EDITION)
@@ -14150,7 +14152,108 @@ function timedSpokenText(line) {
   return cleanScriptLine(String(line).slice(prefixLen));
 }
 
+/* Set by extractVoiceScript: true when the returned script was taken from
+   the visible Bangla text inside the HTML code itself (method 7 below),
+   because the answer had no separate script section outside the code. */
+let lastVoiceScriptFromHtml = false;
+
+/* Unescape a JS string-literal body (\n \t \' \" \\ \uXXXX …). */
+function unescapeJsString(s) {
+  return String(s).replace(/\\(u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g, function (m, c) {
+    if (c === 'n') return '\n';
+    if (c === 't') return '\t';
+    if (c === 'r') return '';
+    if (c.charAt(0) === 'u') return String.fromCharCode(parseInt(c.slice(1), 16));
+    if (c.charAt(0) === 'x') return String.fromCharCode(parseInt(c.slice(1), 16));
+    return c;
+  });
+}
+
+/* Scan `code` for quoted strings right after a key/call pattern
+   (e.g. text: '...' or fillText("...")), honouring backslash escapes.
+   Returns [{ value, index }] in document order. */
+function collectQuotedAfter(code, keyRe) {
+  const out = [];
+  const re = new RegExp(keyRe.source, keyRe.flags.indexOf('g') === -1 ? keyRe.flags + 'g' : keyRe.flags);
+  let m;
+  while ((m = re.exec(code)) !== null) {
+    const q = m[1];
+    let j = re.lastIndex;
+    let body = '';
+    let closed = false;
+    while (j < code.length) {
+      const ch = code[j];
+      if (ch === '\\' && j + 1 < code.length) { body += ch + code[j + 1]; j += 2; continue; }
+      if (ch === q) { closed = true; break; }
+      if (ch === '\n' && q !== '`') break; // '...' / "..." never span lines
+      body += ch;
+      j++;
+    }
+    if (closed) {
+      out.push({ value: unescapeJsString(body), index: m.index });
+      re.lastIndex = j + 1;
+    }
+  }
+  return out;
+}
+
+/* Fallback — visible Bangla text from INSIDE the HTML code itself.
+   Some AI answers contain ONLY the HTML document (no separate script
+   section outside the code). The HTML still carries the spoken lines:
+   the SCENES array's `text:` values (the master prompt requires each
+   scene's text to match the spoken sentences), then `title:` values,
+   then ctx.fillText(...) display strings, then the <title>. Returns ''
+   when the code has no Bangla display text. Never returns code. */
+function extractScriptFromHtmlCode(htmlCode) {
+  if (!htmlCode) return '';
+  const code = String(htmlCode)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  const BN = /[\u0980-\u09FF]/;
+  const CODEY = /[{}<>]|=>|\bfunction\b|console\.|document\.|window\.|getContext|https?:|www\.|\.(js|css|png|jpg|jpeg|svg|mp3|mp4|woff2?)\b|;|\$\{/;
+
+  function cleanCandidates(list) {
+    const out = [];
+    for (const item of list) {
+      const parts = String(item.value).split(/\r?\n/);
+      for (const part of parts) {
+        const cleaned = cleanScriptLine(part);
+        if (!cleaned || cleaned.length < 2) continue;
+        if (!BN.test(cleaned)) continue;
+        if (CODEY.test(cleaned)) continue;
+        if (/^(সিন|Scene)\s*[০-৯0-9]+\s*[:：.]?\s*$/.test(cleaned)) continue;
+        if (out.indexOf(cleaned) === -1) out.push(cleaned);
+      }
+    }
+    return out;
+  }
+
+  // Tier 1: spoken-line keys in scene objects (text/caption/subtitle/narration/dialogue).
+  let lines = cleanCandidates(collectQuotedAfter(code, /\b(?:text|caption|subtitle|narration|dialogue)\s*:\s*(['"`])/gi));
+  // Tier 2: scene titles / headings.
+  if (!lines.length) lines = cleanCandidates(collectQuotedAfter(code, /\b(?:title|heading)\s*:\s*(['"`])/gi));
+  // Tier 3: canvas display strings.
+  if (!lines.length) lines = cleanCandidates(collectQuotedAfter(code, /fillText\s*\(\s*(['"`])/gi));
+  // Tier 4: page <title>.
+  if (!lines.length) {
+    const tm = code.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    if (tm) lines = cleanCandidates([{ value: tm[1].replace(/<[^>]+>/g, ' ') }]);
+  }
+  // Tier 5: any quoted Bangla string left in the code.
+  if (!lines.length) {
+    const all = [];
+    const re = /(['"`])((?:\\.|(?!\1)[\s\S])*?)\1/g;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      if (m[2]) all.push({ value: unescapeJsString(m[2]) });
+    }
+    lines = cleanCandidates(all);
+  }
+  return lines.join('\n');
+}
+
 function extractVoiceScript(text, htmlCode) {
+  lastVoiceScriptFromHtml = false;
   if (!text) return '';
   // Lines outside fenced / full HTML code (a fenced Bengali block is tried separately below).
   const withoutHtml = text
@@ -14223,6 +14326,17 @@ function extractVoiceScript(text, htmlCode) {
   const noCodeText = text.replace(/```[\s\S]*?```/g, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
   const bengaliBlock = noCodeText.match(/([\u0980-\u09FF][\u0980-\u09FF\s\d।,?!:;"'“”‘’—\-\.\(\)]{20,})/);
   if (bengaliBlock) return bengaliBlock[1].trim();
+
+  // (7) Fallback: the answer had no script outside the code — take the
+  // visible Bangla text from INSIDE the HTML code itself (scene texts,
+  // titles, drawn strings). Only reached when methods 1–6 found nothing.
+  if (htmlCode) {
+    const fromHtml = extractScriptFromHtmlCode(htmlCode);
+    if (fromHtml) {
+      lastVoiceScriptFromHtml = true;
+      return fromHtml;
+    }
+  }
   return '';
 }
 
@@ -14261,6 +14375,9 @@ function parseMasterAiResponse(raw) {
   // tried; anything else fell through to the first Bengali block, which
   // was just the title line.)
   const voScript = extractVoiceScript(text, htmlCode);
+  // True when the script came from the visible Bangla text inside the
+  // HTML code (method 7) because the answer had no separate script section.
+  const scriptFromHtml = lastVoiceScriptFromHtml;
 
   // 4. Auto-detect Timestamps (Bangla digits normalised first, so
   // "০-৫ সেকেন্ড" works the same as "0-5s")
@@ -14350,7 +14467,7 @@ function parseMasterAiResponse(raw) {
     }
   }
 
-  return { htmlCode, voStyle, voScript, timestamps };
+  return { htmlCode, voStyle, voScript, timestamps, scriptFromHtml };
 }
 
 function stripTopProgressBar(code) {
@@ -14429,7 +14546,8 @@ window.addEventListener('DOMContentLoaded', () => {
     clearBtn.addEventListener('click', () => {
       if ($('txtMasterAiRaw')) $('txtMasterAiRaw').value = '';
       if ($('masterParsedResultsBox')) $('masterParsedResultsBox').style.display = 'none';
-      masterParsedData = { htmlCode: '', voStyle: '', voScript: '', timestamps: [] };
+      if ($('hubScriptSourceNote')) $('hubScriptSourceNote').style.display = 'none';
+      masterParsedData = { htmlCode: '', voStyle: '', voScript: '', timestamps: [], scriptFromHtml: false };
     });
   }
 
@@ -14454,6 +14572,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if ($('badgeVoLength')) $('badgeVoLength').textContent = `${wordCount} words`;
       if ($('extractedVoStyle')) $('extractedVoStyle').textContent = parsed.voStyle ? (parsed.voStyle.substring(0, 160) + '…') : 'Default style';
       if ($('extractedVoScript')) $('extractedVoScript').textContent = parsed.voScript ? (parsed.voScript.substring(0, 200) + '…') : 'Script not detected';
+      if ($('hubScriptSourceNote')) $('hubScriptSourceNote').style.display = parsed.scriptFromHtml ? 'block' : 'none';
 
       if ($('badgeHtmlSize')) $('badgeHtmlSize').textContent = `${parsed.htmlCode.length} chars`;
       if ($('extractedHtmlSnippet')) $('extractedHtmlSnippet').textContent = parsed.htmlCode ? parsed.htmlCode.substring(0, 150) + '…' : 'None';
