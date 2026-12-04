@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Metadata Studio — Munajat Motion Video Studio</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body{font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;}
+  a { color: #38bdf8; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="password"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  .btn {
+    background: linear-gradient(135deg,#7c3aed,#0d9488); color: #fff; border: none; border-radius: 8px;
+    padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #7f1d1d; color:#fca5a5; border:1px solid #991b1b; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .note.green { background: #052e16; border-color: #166534; color: #bbf7d0; }
+  .mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .mm-bg-anim i{position:absolute;display:block;pointer-events:none}
+  .mm-blob{border-radius:50%;filter:blur(70px);opacity:.5}
+  .mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%);animation:mm-drift1 78s ease-in-out infinite alternate}
+  .mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%);animation:mm-drift2 96s ease-in-out infinite alternate}
+  .mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%);animation:mm-drift3 110s ease-in-out infinite alternate}
+  @keyframes mm-drift1{to{transform:translate(90px,60px) scale(1.12)}}
+  @keyframes mm-drift2{to{transform:translate(-70px,80px) scale(1.08)}}
+  @keyframes mm-drift3{to{transform:translate(60px,-70px) scale(1.15)}}
+  .mm-stars{inset:0;background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 130px 90px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 220px 150px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 300px 60px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1px 1px at 90px 200px,rgba(255,255,255,.55) 50%,transparent 51%);background-size:340px 260px;opacity:.5;animation:mm-twinkle 4.2s ease-in-out infinite alternate,mm-star-drift 180s linear infinite}
+  .mm-stars-2{background-size:520px 380px;opacity:.38;animation-duration:6.5s,220s}
+  .mm-stars-3{background-size:680px 520px;opacity:.28;animation-duration:8.5s,240s}
+  @keyframes mm-twinkle{from{opacity:.22}to{opacity:.55}}
+  @keyframes mm-star-drift{to{background-position:340px 260px}}
+  @media (prefers-reduced-motion:reduce){.mm-bg-anim i{animation:none !important}}
+
+/* ── Shared Studio sidebar shell (main Studio page index.html-এর মতো) ── */
+:root{
+  --bg:#0f172a; --card-bg:#1e293b; --card-border:#334155; --input-bg:#0f172a; --input-border:#475569;
+  --text:#e2e8f0; --text-muted:#94a3b8; --accent-cyan:#38bdf8;
+  --sidebar-bg:rgba(14,18,36,0.88); --sidebar-border:rgba(255,255,255,0.08);
+}
+.app-layout{display:flex;min-height:100vh;position:relative;z-index:1;background:transparent}
+.app-sidebar{width:260px;min-width:260px;max-width:260px;background:var(--sidebar-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-right:1px solid var(--sidebar-border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px;box-sizing:border-box;z-index:100;overflow-y:auto;transition:all 0.2s ease}
+.sidebar-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--card-border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.sidebar-brand h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-0.3px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.version-pill{font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;padding:2px 7px;border-radius:99px}
+.badge{display:inline-block;background:#16a34a;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.off{background:#475569}
+.sidebar-status-box{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--input-bg);border:1px solid var(--card-border);padding:6px 10px;border-radius:8px}
+.sidebar-refresh-btn{background:transparent;color:var(--accent-cyan);font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-toggle-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#38bdf8;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center}
+.sidebar-toggle-btn:hover{background:rgba(56,189,248,0.2);border-color:#38bdf8;transform:scale(1.05)}
+.sidebar-nav{display:flex;flex-direction:column;gap:5px;flex:1;margin:4px 0 0;padding:0}
+.sidebar-nav .tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text-muted);border:1px solid transparent;font-size:14px;font-weight:600;transition:all 0.15s ease;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-nav .tabbtn:hover{background:rgba(124,58,237,0.16);color:#f1f5f9;border-color:rgba(168,85,247,0.35);box-shadow:0 0 18px rgba(124,58,237,0.25);transform:translateX(3px)}
+.sidebar-nav .tabbtn.active{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#ffffff;box-shadow:0 0 25px rgba(124,58,237,0.5),0 4px 15px rgba(20,184,166,0.35);border:1px solid rgba(255,255,255,0.2);transform:translateX(4px)}
+.sidebar-nav .nav-group{display:flex;flex-direction:column;gap:5px}
+.sidebar-nav .nav-sub{display:flex;flex-direction:column;gap:5px;margin-left:12px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.35)}
+.sidebar-nav .nav-group.collapsed .nav-sub{display:none}
+.sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub{display:flex}
+.sidebar-nav .nav-group-head .nav-caret{margin-left:auto;transition:transform 0.2s ease;font-size:11px;opacity:0.8}
+.sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret{transform:rotate(-90deg)}
+.sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head{background:rgba(124,58,237,0.18);color:#f1f5f9;border-color:rgba(168,85,247,0.35)}
+.sidebar-nav .nav-searching .nav-sub{display:flex}
+.sidebar-nav .nav-ext-desc{font-size:11.5px;line-height:1.5;color:var(--text-muted);padding:0 4px 2px 2px}
+.sidebar-nav .nav-ext-tag{display:inline-block;font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.35);border-radius:99px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.sidebar-nav .nav-ext-mark{margin-left:auto;font-size:12px;opacity:0.8}
+.sidebar-footer{padding-top:12px;margin-top:auto;border-top:1px solid var(--card-border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px}
+.sidebar-hw-pill{display:flex;align-items:center;gap:6px;color:#38bdf8;font-weight:700}
+.app-main-content{flex:1;min-width:0;padding:16px 20px 40px;box-sizing:border-box;overflow-x:hidden}
+.floating-sidebar-btn{position:fixed;top:18px;left:18px;z-index:9999;background:linear-gradient(135deg,#7c3aed,#0d9488);border:1px solid rgba(255,255,255,0.25);color:#ffffff;border-radius:10px;width:42px;height:42px;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.5);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);display:none;align-items:center;justify-content:center}
+.floating-sidebar-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,0.7)}
+body.sidebar-collapsed .app-sidebar{display:none !important}
+body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
+body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+@media (max-width:960px){
+  .app-layout{flex-direction:column}
+  .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
+  .sidebar-nav{flex-direction:row !important;flex-wrap:wrap !important}
+  .sidebar-nav .tabbtn{width:auto !important}
+}
+
+/* ── Stock Metadata Studio — page styles ── */
+.wrap{max-width:1020px;margin:0 auto}
+.dropzone{border:2px dashed #0284c7;border-radius:12px;padding:26px 16px;background:var(--input-bg);cursor:pointer;text-align:center;transition:border-color .2s, background .2s}
+.dropzone.drag{border-color:#14b8a6;background:#134e4a33}
+.file-card{display:flex;gap:14px;align-items:flex-start}
+.file-thumb{width:150px;min-width:150px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #334155;background:#0f172a}
+.file-body{flex:1;min-width:0}
+.file-name{font-weight:700;font-size:13.5px;color:#f1f5f9;word-break:break-all}
+.chip{display:inline-block;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:99px;padding:3px 10px;margin:3px 4px 3px 0;font-size:12px;cursor:pointer}
+.chip:hover{border-color:#14b8a6;color:#5eead4}
+.chip.on{background:#134e4a;border-color:#14b8a6;color:#5eead4}
+.counter{font-size:12px;color:#94a3b8;font-weight:600}
+.counter.over{color:#f87171}
+.counter.ok{color:#34d399}
+.qc-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 9px;margin-left:6px}
+.qc-pass{background:#052e16;color:#4ade80;border:1px solid #166534}
+.qc-warn{background:#451a03;color:#fbbf24;border:1px solid #92400e}
+.qc-bad{background:#450a0a;color:#f87171;border:1px solid #991b1b}
+.dup-warn{color:#fbbf24;font-size:12.5px;font-weight:700}
+.kw-input-note{font-size:12px;color:#94a3b8;margin-top:4px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.stat-card{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:10px 12px;text-align:center}
+.stat-label{display:block;font-size:11.5px;color:#94a3b8;font-weight:600}
+.stat-val{display:block;font-size:20px;font-weight:800;color:#f1f5f9}
+select.slim{width:auto;min-width:180px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .spacer{flex:1}
+@media (max-width:640px){ .file-card{flex-direction:column} .file-thumb{width:100%;height:180px} }
+</style>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i><i class="mm-stars mm-stars-1"></i><i class="mm-stars mm-stars-2"></i><i class="mm-stars mm-stars-3"></i></div>
+<!-- Floating Button to Restore Sidebar when collapsed -->
+<button type="button" id="btnExpandSidebar" class="floating-sidebar-btn" title="Show Sidebar / সাইডবার দেখান">☰</button>
+<div class="app-layout">
+  <!-- ── Left Studio Sidebar Navigation (main Studio page-এর মতো) ── -->
+  <aside id="appSidebar" class="app-sidebar">
+    <div class="sidebar-header">
+      <a href="../index.html" class="sidebar-brand">
+        <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:44px;height:44px;border-radius:12px">
+        <div>
+          <h2>Munajat Motion Video Studio</h2>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span class="version-pill">Web Online · v1.0.0</span>
+          </div>
+        </div>
+      </a>
+      <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="modeBadge" class="badge off">Browser mode</span>
+          <a href="#" id="refreshBtn" class="sidebar-refresh-btn">⟳ Refresh</a>
+        </div>
+        <button type="button" id="btnCollapseSidebar" class="sidebar-toggle-btn" title="Hide Sidebar (Expand to Full Screen) / সাইডবার লুকান">◀</button>
+      </div>
+    </div>
+
+    <!-- Sidebar Menu Options -->
+    <nav class="sidebar-nav">
+      <!-- ── মোশন স্টুডিও গ্রুপ ── -->
+      <div class="nav-group collapsed" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="false" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></a>
+          <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Motion Creator</span></a>
+          <a href="../index.html" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></a>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ ── -->
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
+          <a href="stock-metadata-studio.html" class="tabbtn active" style="text-decoration:none" aria-current="page"><span>🌐</span><span>Stock Metadata Studio</span></a>
+          <div class="nav-ext-desc">ছবির টাইটেল, বর্ণনা ও কীওয়ার্ড লিখুন, CSV এক্সপোর্ট করুন আর ফাইলের ভেতরে IPTC/XMP মেটাডেটা বসান — সম্পূর্ণ আমাদের নিজের টুল, ব্রাউজারেই চলে।</div>
+          <a href="../adobe-stock-tracker/adobe-stock-tracker.html" class="tabbtn" style="text-decoration:none"><span>🔍</span><span>Adobe Stock Tracker</span></a>
+          <div class="nav-ext-desc">কোনো কন্ট্রিবিউটরের পোর্টফোলিও ও ডাউনলোড সংখ্যা দেখে বেস্টসেলার খুঁজে বের করার টুল।</div>
+        </div>
+      </div>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🎞</span> <span>Video Editor</span></a>
+      <a href="../ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/scheduler.html" class="tabbtn" style="text-decoration:none"><span>📅</span> <span>Scheduler</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/drive-setup.html" class="tabbtn" style="text-decoration:none"><span>📁</span> <span>Drive সেটআপ</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../kothashilpi/kothashilpi.html" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Bangla TTS</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🔑</span> <span>AI API Settings</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>⚙</span> <span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-hw-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
+        <span>Cloud Web Edition (0% GPU)</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Free Web &amp; Mobile Motion Suite</div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content Area ── -->
+  <main id="appMain" class="app-main-content">
+<div class="wrap">
+  <h1>🌐 Stock Metadata Studio</h1>
+  <p class="sub">Adobe Stock ও অন্যান্য মার্কেটপ্লেসের জন্য ছবির টাইটেল, বর্ণনা ও কীওয়ার্ড তৈরি করুন — CSV এক্সপোর্ট, XMP সাইডকার, আর ফাইলের ভেতরে IPTC/XMP এমবেড — সবই আপনার ব্রাউজারে, কোনো সার্ভার ছাড়া।</p>
+
+  <div class="note" style="margin-bottom:14px">
+    <b>ℹ️ এই টুল সম্পর্কে সৎ কথা:</b> এটি আমাদের নিজের তৈরি স্টুডিও (আগের বাইরের টুলের লিংকের বদলে)।
+    <b>JPEG</b> ফাইলে টাইটেল/বর্ণনা/কীওয়ার্ড <b>ফাইলের ভেতরেই IPTC + XMP</b> হিসেবে লেখা হয় — Adobe Stock, Lightroom, Bridge সেটা পড়তে পারে।
+    <b>PNG</b>-তে IPTC-র কোনো স্ট্যান্ডার্ড নেই, তাই PNG-তে <b>শুধু XMP</b> লেখা হয় (Adobe-র টুলগুলো XMP পড়ে)।
+    ছবি কখনো সার্ভারে যায় না — সব কাজ এই ব্রাউজারেই হয়।
+  </div>
+
+  <div class="stat-grid" id="statGrid">
+    <div class="stat-card"><span class="stat-label">মোট ফাইল</span><span class="stat-val" id="statFiles">০</span></div>
+    <div class="stat-card"><span class="stat-label">QC পাস</span><span class="stat-val" id="statQcPass" style="color:#4ade80">০</span></div>
+    <div class="stat-card"><span class="stat-label">মোট কীওয়ার্ড</span><span class="stat-val" id="statKeywords" style="color:#38bdf8">০</span></div>
+    <div class="stat-card"><span class="stat-label">এমবেড প্রস্তুত</span><span class="stat-val" id="statReady" style="color:#a78bfa">০</span></div>
+  </div>
+
+  <!-- Upload -->
+  <div class="card">
+    <h2>১. ছবি আপলোড করুন</h2>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="ছবি আপলোড করুন">
+      <div style="font-size:32px;margin-bottom:6px">📸 ⬆</div>
+      <div style="font-weight:700;font-size:13.5px;color:var(--text)">JPG / PNG ছবি এখানে টেনে ছাড়ুন — অথবা ক্লিক করে বাছুন</div>
+      <div class="muted" style="margin-top:4px">একসাথে অনেকগুলো ছবি দেওয়া যায়। ছবি আপনার ব্রাউজারেই থাকে, কোথাও আপলোড হয় না।</div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple style="display:none">
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="btnBrowse">📁 ছবি বাছুন</button>
+      <button type="button" class="btn ghost" id="btnAddDemo">🖼️ নমুনা ছবি দিয়ে দেখুন</button>
+      <span class="muted" id="uploadStatus" style="align-self:center"></span>
+    </div>
+  </div>
+
+  <!-- Bulk tools -->
+  <div class="card" id="bulkCard" style="display:none">
+    <h2>২. একসাথে করুন (Bulk)</h2>
+    <div class="toolbar">
+      <label for="bulkCategory" style="margin:0">ক্যাটাগরি:</label>
+      <select id="bulkCategory" class="slim"></select>
+      <button type="button" class="btn ghost" id="btnApplyCategoryAll">সব ফাইলে প্রয়োগ</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="btnSuggestAll">✨ সব ফাইলে কীওয়ার্ড সাজেশন</button>
+      <button type="button" class="btn" id="btnGeminiAll">🤖 Gemini দিয়ে সবগুলো তৈরি করুন</button>
+    </div>
+    <div class="muted" id="geminiNote" style="margin-top:10px"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <button type="button" class="btn green" id="btnCsvAdobe">📑 Adobe Stock CSV</button>
+      <button type="button" class="btn green" id="btnCsvShutter">📑 Shutterstock CSV</button>
+      <button type="button" class="btn green" id="btnCsvFreepik">📑 Freepik CSV</button>
+      <button type="button" class="btn green" id="btnCsvMaster">📑 Master (সব মার্কেটপ্লেস) CSV</button>
+      <button type="button" class="btn ghost" id="btnCopyAll">📋 সব মেটাডেটা কপি</button>
+      <button type="button" class="btn ghost" id="btnDownloadAllXmp">⬇ সব XMP সাইডকার (ZIP নয়, একে একে)</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn red" id="btnClearAll">🗑 সব মুছুন</button>
+    </div>
+  </div>
+
+  <!-- File list -->
+  <div id="fileList"></div>
+  <div class="card" id="emptyState">
+    <p class="muted" style="text-align:center;margin:6px 0">এখনো কোনো ছবি যোগ করা হয়নি। উপরে ছবি আপলোড করলে এখানে প্রতিটি ছবির টাইটেল, বর্ণনা ও কীওয়ার্ড লেখার জায়গা আসবে।</p>
+  </div>
+
+  <!-- Projects -->
+  <div class="card">
+    <h2>৩. প্রজেক্ট সংরক্ষণ</h2>
+    <p class="muted" style="margin-top:0">মেটাডেটা (টাইটেল/বর্ণনা/কীওয়ার্ড/ক্যাটাগরি) এই ব্রাউজারে সংরক্ষিত হয়। ছবির ফাইল ব্রাউজারে সংরক্ষিত হয় না — প্রজেক্ট লোড করার পর ছবিগুলো আবার আপলোড করলে ফাইলের নাম মিলে গেলে মেটাডেটা নিজে থেকেই ফিরে আসবে।</p>
+    <div class="toolbar">
+      <input type="text" id="projectName" placeholder="প্রজেক্টের নাম — যেমন: ঈদের ছবি" style="flex:1;min-width:200px">
+      <button type="button" class="btn" id="btnSaveProject">💾 প্রজেক্ট সংরক্ষণ</button>
+      <select id="projectSelect" class="slim"><option value="">— সংরক্ষিত প্রজেক্ট —</option></select>
+      <button type="button" class="btn ghost" id="btnLoadProject">📂 লোড করুন</button>
+      <button type="button" class="btn red" id="btnDeleteProject">🗑 মুছুন</button>
+    </div>
+    <div class="muted" id="projectStatus" style="margin-top:8px"></div>
+  </div>
+
+  <div class="note warn">
+    <b>⚠️ Adobe Stock নিয়ম (সংক্ষেপ):</b> টাইটেল সর্বোচ্চ ২০০ অক্ষর; কীওয়ার্ড সর্বোচ্চ ২০০টি (প্রথম ১০টি সবচেয়ে গুরুত্বপূর্ণ — সবচেয়ে প্রাসঙ্গিক শব্দ আগে রাখুন);
+    ব্র্যান্ড/ট্রেডমার্ক নাম, ক্যামেরার ব্র্যান্ড বা অন্যের ছবির নাম কীওয়ার্ডে দেবেন না — নিচের QC সতর্কবার্তা এগুলো ধরিয়ে দেবে।
+    এই টুল কোনো মার্কেটপ্লেসে সরাসরি আপলোড করে না — CSV / এমবেড করা ফাইল ডাউনলোড করে নিজে আপলোড করতে হবে।
+  </div>
+  <p class="muted" style="text-align:center;margin-top:16px">Munajat Motion Video Studio · Stock Metadata Studio · আপনার ছবি ও key কখনো এই ব্রাউজারের বাইরে যায় না (Gemini ব্যবহার করলে শুধু লেখা Google-এর API-তে যায়)।</p>
+</div>
+  </main>
+</div>
+<script>
+(function(){
+'use strict';
+/* ═══════════ Stock Metadata Studio — সম্পূর্ণ ক্লায়েন্ট-সাইড ═══════════
+   মূল অ্যাপের Stock Metadata Center (index.html, showTab('metadata')) সার্ভার-নির্ভর
+   (backend /api/stock/*, 15-কলাম CSV, XMP ZIP) — এই পাতা তার ব্রাউজার-অনলি সংস্করণ:
+   একই ধারণা (টাইটেল/কীওয়ার্ড/QC/CSV/XMP), কিন্তু কোনো সার্ভার ছাড়াই চলে।
+   Gemini key: অ্যাপের বিদ্যমান ব্রাউজার-ফ্লো — localStorage 'munajat-gemini-key'
+   (js/tts.js TTS.getGeminiKey(), AI Video Maker-ও একই key পড়ে)। */
+
+var $ = function(id){ return document.getElementById(id); };
+var MAX_TITLE = 200, MAX_KEYWORDS = 200;
+var PROJECTS_KEY = 'sms_projects_v1';
+var GEMINI_KEY_NAME = 'munajat-gemini-key';
+
+/* ---------- Adobe Stock ক্যাটাগরি ---------- */
+var ADOBE_CATEGORIES = ['', 'Animals','Buildings and Architecture','Business','Drinks','Food','Graphic Resources','Holidays','Nature','Objects','People','Places','Plants and Flowers','Science','Sports and Recreation','Technology','Transportation'];
+
+/* ---------- কীওয়ার্ড লাইব্রেরি: বাংলা ক্যাটাগরি → ইংরেজি কীওয়ার্ড ---------- */
+var CATEGORIES = [
+  { bn:'🌿 প্রকৃতি', en:'Nature', kw:['nature','landscape','green','forest','mountain','river','sky','clouds','sunset','sunrise','tree','leaves','natural background','outdoor','scenery','valley','hill','grass','fresh air','environment'] },
+  { bn:'🏙️ শহর', en:'City', kw:['city','urban','street','building','architecture','skyline','traffic','cityscape','downtown','modern city','road','people walking','city life','skyscraper','town'] },
+  { bn:'🍲 খাবার', en:'Food', kw:['food','delicious','fresh','cooking','restaurant','vegetables','fruits','traditional food','healthy food','meal','breakfast','spices','homemade','tasty','cuisine'] },
+  { bn:'👨‍👩‍👧 মানুষ', en:'People', kw:['people','portrait','happy','family','woman','man','child','lifestyle','smile','friends','group of people','young','adult','casual','emotion'] },
+  { bn:'🎉 উৎসব', en:'Festival', kw:['festival','celebration','eid','ramadan','decoration','lights','fireworks','party','holiday','traditional festival','colorful','joy','gathering','culture'] },
+  { bn:'💻 প্রযুক্তি', en:'Technology', kw:['technology','computer','laptop','digital','internet','smartphone','workspace','software','data','innovation','modern technology','screen','online','device','coding'] },
+  { bn:'💼 ব্যবসা', en:'Business', kw:['business','office','meeting','teamwork','professional','finance','corporate','success','handshake','strategy','work','entrepreneur','growth','planning'] },
+  { bn:'✈️ ভ্রমণ', en:'Travel', kw:['travel','tourism','journey','beach','sea','vacation','adventure','tourist','trip','explore','destination','summer holiday','ocean','island'] },
+  { bn:'🐾 প্রাণী', en:'Animals', kw:['animal','cat','dog','bird','wildlife','pet','cute animal','domestic animal','kitten','puppy','nature wildlife','mammal'] },
+  { bn:'🌸 ফুল ও উদ্ভিদ', en:'Flowers', kw:['flower','rose','garden','plant','bloom','floral','petals','blossom','colorful flower','spring','botanical','flower background'] },
+  { bn:'🕌 ইসলামিক', en:'Islamic', kw:['islamic','mosque','prayer','ramadan','quran','muslim','islamic architecture','eid mubarak','faith','religion','arabic','islamic pattern','minaret'] },
+  { bn:'⚽ খেলাধুলা', en:'Sports', kw:['sports','football','cricket','running','fitness','exercise','athlete','game','stadium','soccer','training','healthy lifestyle','competition'] },
+  { bn:'🇧🇩 বাংলাদেশ', en:'Bangladesh', kw:['bangladesh','dhaka','bengali','south asia','village','rural','rickshaw','river','paddy field','bengali culture','asian','traditional'] }
+];
+var STYLES = [
+  { bn:'🏞️ ল্যান্ডস্কেপ', kw:['landscape','wide angle','panoramic','scenic view'] },
+  { bn:'🧑 পোর্ট্রেট', kw:['portrait','close up','face','human face'] },
+  { bn:'🔍 ম্যাক্রো', kw:['macro','close-up','detail','texture'] },
+  { bn:'🚁 এরিয়াল / ড্রোন', kw:['aerial view','drone photography','top view','bird eye view'] },
+  { bn:'🌙 রাত', kw:['night','night photography','dark','city lights'] },
+  { bn:'⬜ মিনিমাল', kw:['minimal','minimalist','simple background','copy space'] },
+  { bn:'🎞️ ভিনটেজ', kw:['vintage','retro','old style','nostalgic'] },
+  { bn:'⬛ সাদা-কালো', kw:['black and white','monochrome','black and white photography'] }
+];
+/* ট্রেডমার্ক / নিষিদ্ধ শব্দ — QC সতর্কবার্তার জন্য (ছোট তালিকা, সতর্কতা মাত্র) */
+var BANNED_WORDS = ['adobe','photoshop','shutterstock','getty','istock','dreamstime','nike','adidas','coca-cola','coke','pepsi','samsung','iphone','google','facebook','instagram','disney','marvel','mcdonald','kfc','bmw','toyota','sony','canon','nikon','microsoft','windows'];
+var FILENAME_STOP = ['img','image','photo','dsc','dscn','px','pic','file','screenshot','whatsapp','fb','untitled','copy','final','edited','export','jpeg','jpg','png','raw'];
+
+var files = []; /* {id, file, name, type, size, url, width, height, title, description, keywords[], category, styleTags[]} */
+var savedMetaByName = {}; /* প্রজেক্ট লোডের পর নাম-মিলে মেটাডেটা ফেরত */
+var uid = 0;
+
+function bn(n){ return String(n).replace(/[0-9]/g, function(d){ return '০১২৩৪৫৬৭৮৯'[+d]; }); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(msg){ var el=$('uploadStatus'); if(el){ el.textContent=msg; setTimeout(function(){ if(el.textContent===msg) el.textContent=''; }, 6000); } }
+function downloadBlob(blob, filename){
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function csvEscape(v){
+  v = String(v==null?'':v);
+  return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function getGeminiKey(){ try{ return localStorage.getItem(GEMINI_KEY_NAME)||''; }catch(e){ return ''; } }
+
+/* ---------- কীওয়ার্ড পার্স / QC ---------- */
+function parseKeywords(text){
+  var seen={}, out=[];
+  String(text||'').split(/[,\n;]+/).forEach(function(k){
+    k=k.trim().toLowerCase().replace(/\s+/g,' ');
+    if(k && !seen[k]){ seen[k]=1; out.push(k); }
+  });
+  return out;
+}
+function findDuplicates(list){
+  var seen={}, dup=[];
+  list.forEach(function(k){ var key=String(k).toLowerCase().trim(); if(seen[key] && dup.indexOf(key)<0) dup.push(key); seen[key]=1; });
+  return dup;
+}
+function findBanned(title, desc, kws){
+  var hay=(title+' '+desc+' '+kws.join(' ')).toLowerCase(), found=[];
+  BANNED_WORDS.forEach(function(w){ if(hay.indexOf(w)>=0) found.push(w); });
+  return found;
+}
+function qcStatus(f){
+  var issues=[];
+  if(!f.title.trim()) issues.push('টাইটেল খালি');
+  else if(f.title.length>MAX_TITLE) issues.push('টাইটেল ২০০ অক্ষরের বেশি');
+  if(f.keywords.length<1) issues.push('কীওয়ার্ড নেই');
+  else if(f.keywords.length<10) issues.push('কীওয়ার্ড মাত্র '+bn(f.keywords.length)+'টি (কমপক্ষে ১০টি ভালো)');
+  if(f.keywords.length>MAX_KEYWORDS) issues.push('কীওয়ার্ড ২০০-র বেশি');
+  if(findDuplicates(f.keywords).length) issues.push('ডুপ্লিকেট কীওয়ার্ড আছে');
+  var banned=findBanned(f.title,f.description,f.keywords);
+  if(banned.length) issues.push('ট্রেডমার্ক/নিষিদ্ধ শব্দ: '+banned.join(', '));
+  if(!f.category) issues.push('ক্যাটাগরি বাছা হয়নি');
+  return issues;
+}
+
+/* ---------- আপলোড ---------- */
+function addFiles(fileList){
+  var added=0;
+  Array.prototype.forEach.call(fileList, function(file){
+    if(!/^image\/(jpeg|png)$/.test(file.type) && !/\.(jpe?g|png)$/i.test(file.name)){
+      toast('শুধু JPG/PNG ছবি নেওয়া হয়: '+file.name); return;
+    }
+    var f={ id:++uid, file:file, name:file.name, type:file.type, size:file.size,
+      url:URL.createObjectURL(file), width:0, height:0,
+      title:'', description:'', keywords:[], category:'', styleTags:[] };
+    /* ফাইলের নাম থেকে সাজেশন */
+    f.keywords = filenameKeywords(file.name);
+    var saved = savedMetaByName[file.name];
+    if(saved){ f.title=saved.title||''; f.description=saved.description||''; f.keywords=saved.keywords||f.keywords; f.category=saved.category||''; }
+    var img=new Image();
+    img.onload=function(){ f.width=img.naturalWidth; f.height=img.naturalHeight; updateStats(); var el=$('dim-'+f.id); if(el) el.textContent=f.width+'×'+f.height+' px'; };
+    img.src=f.url;
+    files.push(f); added++;
+  });
+  if(added){ renderList(); updateStats(); toast(bn(added)+'টি ছবি যোগ হয়েছে'); }
+}
+function filenameKeywords(name){
+  var base=String(name).replace(/\.[^.]+$/,'').replace(/[_\-\.]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+  var out=[], seen={};
+  base.split(/\s+/).forEach(function(tok){
+    tok=tok.trim().toLowerCase();
+    if(!tok || tok.length<3 || /^\d+$/.test(tok)) return;
+    if(FILENAME_STOP.indexOf(tok)>=0) return;
+    if(!seen[tok]){ seen[tok]=1; out.push(tok); }
+  });
+  return out.slice(0,20);
+}
+
+/* ---------- রেন্ডার ---------- */
+function categoryOptions(selected){
+  return ADOBE_CATEGORIES.map(function(c){
+    return '<option value="'+esc(c)+'"'+(c===selected?' selected':'')+'>'+(c?esc(c):'— ক্যাটাগরি বাছুন —')+'</option>';
+  }).join('');
+}
+function renderList(){
+  var list=$('fileList');
+  $('emptyState').style.display = files.length ? 'none':'block';
+  $('bulkCard').style.display = files.length ? 'block':'none';
+  list.innerHTML = files.map(function(f){
+    var issues=qcStatus(f);
+    var qc = issues.length===0
+      ? '<span class="qc-badge qc-pass">✓ QC পাস</span>'
+      : '<span class="qc-badge qc-warn">⚠ '+esc(issues[0])+(issues.length>1?' (+'+bn(issues.length-1)+'টি)':'')+'</span>';
+    var dup=findDuplicates(f.keywords);
+    var banned=findBanned(f.title,f.description,f.keywords);
+    return '<div class="card file-card" data-id="'+f.id+'">'
+      + '<img class="file-thumb" src="'+f.url+'" alt="'+esc(f.name)+'">'
+      + '<div class="file-body">'
+      + '<div class="file-name">'+esc(f.name)+' <span class="muted">('+esc(f.type||'')+' · '+(f.size/1024).toFixed(0)+' KB · <span id="dim-'+f.id+'">'+(f.width?f.width+'×'+f.height+' px':'…')+'</span>)</span>'+qc+'</div>'
+      + '<label>টাইটেল (সর্বোচ্চ ২০০ অক্ষর) <span class="counter" id="tc-'+f.id+'">'+bn(f.title.length)+' / ২০০</span></label>'
+      + '<input type="text" data-field="title" data-id="'+f.id+'" value="'+esc(f.title)+'" maxlength="200" placeholder="ছবিটি কী দেখাচ্ছে, এক লাইনে লিখুন…">'
+      + '<label>বর্ণনা</label>'
+      + '<textarea data-field="description" data-id="'+f.id+'" placeholder="ছবির বিস্তারিত বর্ণনা (Adobe CSV-তে যায় না, XMP ও Shutterstock-এ যায়)…">'+esc(f.description)+'</textarea>'
+      + '<label>কীওয়ার্ড <span class="counter" id="kc-'+f.id+'">'+bn(f.keywords.length)+' / ২০০</span>'
+      + (dup.length? ' <span class="dup-warn">⚠ ডুপ্লিকেট: '+esc(dup.join(', '))+'</span>':'')
+      + (banned.length? ' <span class="dup-warn">⚠ ট্রেডমার্ক শব্দ: '+esc(banned.join(', '))+'</span>':'')
+      + '</label>'
+      + '<textarea data-field="keywords" data-id="'+f.id+'" placeholder="কমা দিয়ে কীওয়ার্ড লিখুন — যেমন: sunset, river, bangladesh">'+esc(f.keywords.join(', '))+'</textarea>'
+      + '<div class="kw-input-note">কমা / নতুন লাইন দিয়ে আলাদা করুন। ডুপ্লিকেট নিজে থেকেই ধরা পড়বে।</div>'
+      + '<label>ক্যাটাগরি (Adobe Stock)</label>'
+      + '<select data-field="category" data-id="'+f.id+'">'+categoryOptions(f.category)+'</select>'
+      + '<div style="margin-top:10px"><b style="font-size:13px">✨ কীওয়ার্ড সাজেশন — ক্যাটাগরি:</b><br>'
+      + CATEGORIES.map(function(c){ return '<span class="chip" data-suggest="cat" data-id="'+f.id+'" data-cat="'+esc(c.en)+'">'+esc(c.bn)+'</span>'; }).join('')
+      + '<br><b style="font-size:13px">স্টাইল:</b><br>'
+      + STYLES.map(function(s){ return '<span class="chip" data-suggest="style" data-id="'+f.id+'" data-kw="'+esc(s.kw.join('|'))+'">'+esc(s.bn)+'</span>'; }).join('')
+      + '<br><button type="button" class="btn ghost" data-act="suggest-file" data-id="'+f.id+'" style="margin-top:8px;padding:7px 14px;font-size:13px">✨ ফাইলের নাম থেকে সাজেশন যোগ করুন</button> '
+      + '<button type="button" class="btn ghost" data-act="gemini-file" data-id="'+f.id+'" style="margin-top:8px;padding:7px 14px;font-size:13px">🤖 Gemini দিয়ে তৈরি করুন</button>'
+      + '</div>'
+      + '<div class="btnrow">'
+      + '<button type="button" class="btn ghost" data-act="copy" data-id="'+f.id+'" style="padding:7px 14px;font-size:13px">📋 কপি</button>'
+      + '<button type="button" class="btn ghost" data-act="xmp" data-id="'+f.id+'" style="padding:7px 14px;font-size:13px">⬇ XMP সাইডকার</button>'
+      + '<button type="button" class="btn" data-act="embed" data-id="'+f.id+'" style="padding:7px 14px;font-size:13px">⬇ IPTC/XMP সহ ছবি ডাউনলোড</button>'
+      + '<button type="button" class="btn red" data-act="remove" data-id="'+f.id+'" style="padding:7px 14px;font-size:13px">🗑 মুছুন</button>'
+      + '</div>'
+      + '<div class="muted" data-status="'+f.id+'"></div>'
+      + '</div></div>';
+  }).join('');
+  updateStats();
+}
+function updateStats(){
+  $('statFiles').textContent=bn(files.length);
+  var pass=files.filter(function(f){ return qcStatus(f).length===0; }).length;
+  $('statQcPass').textContent=bn(pass);
+  var kw=files.reduce(function(a,f){ return a+f.keywords.length; },0);
+  $('statKeywords').textContent=bn(kw);
+  var ready=files.filter(function(f){ return f.title.trim() && f.keywords.length>0; }).length;
+  $('statReady').textContent=bn(ready);
+}
+function findFile(id){ for(var i=0;i<files.length;i++) if(files[i].id===+id) return files[i]; return null; }
+function setStatus(id,msg){ var el=document.querySelector('[data-status="'+id+'"]'); if(el) el.textContent=msg; }
+
+/* ---------- ইনপুট হ্যান্ডলিং (event delegation) ---------- */
+document.addEventListener('input', function(e){
+  var t=e.target, field=t.getAttribute && t.getAttribute('data-field');
+  if(!field) return;
+  var f=findFile(t.getAttribute('data-id')); if(!f) return;
+  if(field==='title'){ f.title=t.value; var c=$('tc-'+f.id); if(c){ c.textContent=bn(t.value.length)+' / ২০০'; c.className='counter '+(t.value.length>=MAX_TITLE?'over':'ok'); } }
+  if(field==='description'){ f.description=t.value; }
+  if(field==='keywords'){ f.keywords=parseKeywords(t.value); var k=$('kc-'+f.id); if(k){ k.textContent=bn(f.keywords.length)+' / ২০০'; k.className='counter '+(f.keywords.length>MAX_KEYWORDS?'over':'ok'); } }
+  updateStats();
+});
+document.addEventListener('change', function(e){
+  var t=e.target, field=t.getAttribute && t.getAttribute('data-field');
+  if(field==='category'){ var f=findFile(t.getAttribute('data-id')); if(f){ f.category=t.value; updateStats(); } }
+});
+document.addEventListener('click', function(e){
+  var chip=e.target.closest ? e.target.closest('[data-suggest]') : null;
+  if(chip){
+    var f=findFile(chip.getAttribute('data-id')); if(!f) return;
+    var add=[];
+    if(chip.getAttribute('data-suggest')==='cat'){
+      var cat=chip.getAttribute('data-cat');
+      CATEGORIES.forEach(function(c){ if(c.en===cat) add=c.kw.slice(); });
+      if(!f.category) f.category=cat;
+    } else {
+      add=chip.getAttribute('data-kw').split('|');
+    }
+    addKeywords(f, add);
+    chip.classList.add('on');
+    renderList();
+    return;
+  }
+  var btn=e.target.closest ? e.target.closest('[data-act]') : null;
+  if(!btn) return;
+  var f=findFile(btn.getAttribute('data-id')); if(!f) return;
+  var act=btn.getAttribute('data-act');
+  if(act==='suggest-file'){ addKeywords(f, filenameKeywords(f.name)); renderList(); setStatus(f.id,'ফাইলের নাম থেকে সাজেশন যোগ করা হয়েছে।'); }
+  if(act==='gemini-file'){ geminiForFile(f, btn); }
+  if(act==='copy'){ copyFileMeta(f); }
+  if(act==='xmp'){ downloadBlob(new Blob([buildXmp(f)],{type:'application/rdf+xml'}), f.name.replace(/\.[^.]+$/,'')+'.xmp'); setStatus(f.id,'XMP সাইডকার ডাউনলোড হয়েছে।'); }
+  if(act==='embed'){ embedAndDownload(f, btn); }
+  if(act==='remove'){ URL.revokeObjectURL(f.url); files=files.filter(function(x){ return x.id!==f.id; }); renderList(); }
+});
+function addKeywords(f, kws){
+  var seen={}; f.keywords.forEach(function(k){ seen[k.toLowerCase()]=1; });
+  kws.forEach(function(k){ k=String(k).trim().toLowerCase(); if(k && !seen[k] && f.keywords.length<MAX_KEYWORDS){ seen[k]=1; f.keywords.push(k); } });
+}
+
+/* ---------- Gemini BYOK (বিদ্যমান saved-key ফ্লো) ---------- */
+function geminiTextOnce(model, key, prompt){
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent?key='+encodeURIComponent(key), {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ contents:[{ parts:[{ text:prompt }] }], generationConfig:{ temperature:0.7, maxOutputTokens:2048 } })
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ var m='Gemini ('+r.status+')'; try{ var j=JSON.parse(t); if(j.error&&j.error.message) m+=': '+j.error.message; }catch(e){} throw new Error(m); });
+    return r.json();
+  }).then(function(j){
+    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    var txt=''; parts.forEach(function(p){ if(p.text) txt+=p.text; });
+    if(!txt.trim()) throw new Error('Gemini খালি উত্তর দিয়েছে।');
+    return txt;
+  });
+}
+function geminiPromptFor(f){
+  return 'You are a professional microstock contributor writing Adobe Stock metadata. '
+    + 'Image filename: "'+f.name+'"'+(f.category?'. Category: '+f.category:'')+'. '
+    + 'Write metadata in ENGLISH only. Reply with ONLY a JSON object, no other text: '
+    + '{"title":"...","description":"...","keywords":["..."]}. '
+    + 'Rules: title max 200 characters, descriptive, no brand/trademark words, no camera brand names. '
+    + 'description 1-2 sentences. keywords: 25-40 single or two-word English keywords, most relevant first, '
+    + 'no duplicates, no trademark/brand names, no words like "photo", "image", "stock".';
+}
+function parseGeminiJson(txt){
+  var m=txt.match(/\{[\s\S]*\}/);
+  if(!m) throw new Error('Gemini-র উত্তরে JSON পাওয়া যায়নি।');
+  var j=JSON.parse(m[0]);
+  return { title:String(j.title||'').slice(0,MAX_TITLE), description:String(j.description||''),
+    keywords:Array.isArray(j.keywords)?j.keywords.map(function(k){ return String(k).trim().toLowerCase(); }).filter(Boolean):[] };
+}
+function geminiForFile(f, btn){
+  var key=getGeminiKey();
+  if(!key){ setStatus(f.id,'Gemini key পাওয়া যায়নি — মূল পাতার AI API Settings-এ key যোগ করুন, অথবা KothaShilpi / AI Video Maker-এ সংরক্ষিত key ব্যবহার হবে।'); refreshGeminiNote(); return; }
+  if(btn) btn.disabled=true;
+  setStatus(f.id,'Gemini লিখছে… (১ অনুরোধ)');
+  var models=['gemini-2.5-flash','gemini-2.0-flash'];
+  function tryNext(){
+    if(!models.length){ setStatus(f.id,'Gemini দিয়ে তৈরি হয়নি — key / নেট যাচাই করে আবার চেষ্টা করুন।'); if(btn) btn.disabled=false; return; }
+    geminiTextOnce(models.shift(), key, geminiPromptFor(f)).then(function(txt){
+      var meta=parseGeminiJson(txt);
+      f.title=meta.title; f.description=meta.description;
+      f.keywords=[]; addKeywords(f, meta.keywords);
+      renderList(); setStatus(f.id,'Gemini দিয়ে টাইটেল ও '+bn(f.keywords.length)+'টি কীওয়ার্ড তৈরি হয়েছে — দেখে ঠিক করে নিন।');
+    }).catch(function(err){ tryNext(); });
+  }
+  tryNext();
+}
+function refreshGeminiNote(){
+  var el=$('geminiNote'), key=getGeminiKey();
+  if(key){
+    el.innerHTML='<span style="color:#4ade80">✓ Gemini key পাওয়া গেছে (এই ব্রাউজারে সংরক্ষিত — AI Video Maker / KothaShilpi-র মতো একই key)। 🤖 বোতামে ক্লিক করলে Gemini টাইটেল/বর্ণনা/কীওয়ার্ড লিখে দেবে। key কোথাও সংরক্ষণ করা হয় না, শুধু Google-এর API-তে পাঠানো হয়।</span>';
+  } else {
+    el.innerHTML='Gemini key পাওয়া যায়নি। 🤖 Gemini ব্যবহার করতে <a href="../index.html">মূল পাতার AI API Settings</a>-এ গিয়ে Gemini key যোগ করুন — অথবা KothaShilpi / AI Video Maker-এ key সংরক্ষণ করলেও এই পাতায় কাজ করবে। key ছাড়া উপরের বাংলা/ইংরেজি কীওয়ার্ড লাইব্রেরি ও ফাইলের নামের সাজেশন ব্যবহার করুন।';
+  }
+}
+
+/* ---------- CSV এক্সপোর্ট ---------- */
+function adobeCsvRows(){
+  return [['Filename','Title','Keywords','Category']].concat(files.map(function(f){
+    return [f.name, f.title, f.keywords.join(', '), f.category||''];
+  }));
+}
+function shutterCsvRows(){
+  return [['Filename','Description','Keywords','Categories']].concat(files.map(function(f){
+    return [f.name, f.description||f.title, f.keywords.join(', '), f.category||''];
+  }));
+}
+function freepikCsvRows(){
+  return [['Filename','Title','Description','Keywords']].concat(files.map(function(f){
+    return [f.name, f.title, f.description||'', f.keywords.join(', ')];
+  }));
+}
+function masterCsvRows(){
+  return [['Filename','Title','Description','Keywords','Category','Keyword Count','QC Status','Adobe CSV Ready','Shutterstock CSV Ready']].concat(files.map(function(f){
+    var issues=qcStatus(f);
+    return [f.name, f.title, f.description||'', f.keywords.join(', '), f.category||'', f.keywords.length,
+      issues.length?('Needs attention: '+issues.join('; ')):'OK',
+      (f.title && f.keywords.length>0 && f.category)?'Yes':'No',
+      (f.description && f.keywords.length>0)?'Yes':'No'];
+  }));
+}
+function rowsToCsv(rows){
+  return '\uFEFF' + rows.map(function(r){ return r.map(csvEscape).join(','); }).join('\r\n');
+}
+function exportCsv(rows, filename){
+  if(!files.length){ toast('আগে ছবি আপলোড করুন।'); return; }
+  downloadBlob(new Blob([rowsToCsv(rows)],{type:'text/csv;charset=utf-8'}), filename);
+  toast(filename+' ডাউনলোড হয়েছে — '+bn(files.length)+'টি ফাইল।');
+}
+
+/* ---------- কপি ---------- */
+function fileMetaText(f){
+  return 'Filename: '+f.name+'\nTitle: '+f.title+'\nDescription: '+f.description+'\nKeywords ('+f.keywords.length+'): '+f.keywords.join(', ')+'\nCategory: '+(f.category||'-');
+}
+function copyText(txt, doneMsg){
+  function done(){ toast(doneMsg||'কপি হয়েছে।'); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt); done(); });
+  } else { fallbackCopy(txt); done(); }
+}
+function fallbackCopy(txt){
+  var ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  ta.remove();
+}
+function copyFileMeta(f){ copyText(fileMetaText(f), '“'+f.name+'”-এর মেটাডেটা কপি হয়েছে।'); }
+
+/* ---------- XMP প্যাকেট ---------- */
+function xmlEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function buildXmp(f){
+  var kwItems=f.keywords.map(function(k){ return '        <rdf:li>'+xmlEsc(k)+'</rdf:li>'; }).join('\n');
+  return '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>\n'
+  + '<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Munajat Motion Video Studio — Stock Metadata Studio">\n'
+  + ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n'
+  + '  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/">\n'
+  + '   <dc:format>image/'+(f.type==='image/png'?'png':'jpeg')+'</dc:format>\n'
+  + '   <dc:title><rdf:Alt><rdf:li xml:lang="x-default">'+xmlEsc(f.title)+'</rdf:li></rdf:Alt></dc:title>\n'
+  + '   <dc:description><rdf:Alt><rdf:li xml:lang="x-default">'+xmlEsc(f.description||f.title)+'</rdf:li></rdf:Alt></dc:description>\n'
+  + '   <dc:subject><rdf:Bag>\n'+kwItems+'\n   </rdf:Bag></dc:subject>\n'
+  + '   <photoshop:Headline>'+xmlEsc(f.title)+'</photoshop:Headline>\n'
+  + '   <xmp:CreatorTool>Munajat Motion Video Studio — Stock Metadata Studio</xmp:CreatorTool>\n'
+  + '  </rdf:Description>\n'
+  + ' </rdf:RDF>\n'
+  + '</x:xmpmeta>\n<?xpacket end="w"?>';
+}
+
+/* ---------- IPTC / XMP ইন-ফাইল এমবেড (আসল বাইনারি লেখা) ---------- */
+function utf8Bytes(s){ return new TextEncoder().encode(String(s==null?'':s)); }
+function u16be(n){ return [ (n>>8)&255, n&255 ]; }
+function u32be(n){ return [ (n>>>24)&255, (n>>>16)&255, (n>>>8)&255, n&255 ]; }
+function concatBytes(){
+  var total=0, parts=[];
+  for(var i=0;i<arguments.length;i++){ var a=arguments[i]; parts.push(a); total+=a.length; }
+  var out=new Uint8Array(total), off=0;
+  parts.forEach(function(a){ out.set(a,off); off+=a.length; });
+  return out;
+}
+/* IPTC ডেটাসেট: 0x1C, রেকর্ড 2, ডেটাসেট নম্বর, 2-বাইট দৈর্ঘ্য, ডেটা */
+function iptcDataset(num, dataBytes){
+  return concatBytes(new Uint8Array([0x1C,2,num]), new Uint8Array(u16be(dataBytes.length)), dataBytes);
+}
+function buildIptcBlock(f){
+  var parts=[ iptcDataset(0, new Uint8Array([0,2])) ]; /* RecordVersion = 2 */
+  if(f.title) parts.push(iptcDataset(5, utf8Bytes(f.title)));            /* ObjectName */
+  if(f.description) parts.push(iptcDataset(120, utf8Bytes(f.description))); /* Caption */
+  f.keywords.forEach(function(k){ parts.push(iptcDataset(25, utf8Bytes(k))); }); /* Keywords */
+  return concatBytes.apply(null, parts);
+}
+/* Photoshop IRB: "8BIM" + 0x0404 (IPTC) + খালি নাম + 4-বাইট সাইজ + ডেটা (even প্যাড) */
+function buildApp13Segment(f){
+  var iptc=buildIptcBlock(f);
+  var pad = iptc.length%2 ? new Uint8Array([0]) : new Uint8Array(0);
+  var irb=concatBytes(
+    new TextEncoder().encode('8BIM'),
+    new Uint8Array(u16be(0x0404)),
+    new Uint8Array([0,0]), /* Pascal নাম: দৈর্ঘ্য 0 + even-প্যাড */
+    new Uint8Array(u32be(iptc.length)),
+    iptc, pad
+  );
+  var header=new TextEncoder().encode('Photoshop 3.0\0');
+  var payload=concatBytes(header, irb);
+  var seg=concatBytes(new Uint8Array([0xFF,0xED]), new Uint8Array(u16be(payload.length+2)), payload);
+  return seg;
+}
+/* XMP APP1: "http://ns.adobe.com/xap/1.0/\0" + XMP প্যাকেট */
+function buildApp1XmpSegment(f){
+  var payload=concatBytes(new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0'), utf8Bytes(buildXmp(f)));
+  return concatBytes(new Uint8Array([0xFF,0xE1]), new Uint8Array(u16be(payload.length+2)), payload);
+}
+function isJpeg(bytes){ return bytes.length>2 && bytes[0]===0xFF && bytes[1]===0xD8; }
+function isPng(bytes){ return bytes.length>8 && bytes[0]===0x89 && bytes[1]===0x50 && bytes[2]===0x4E && bytes[3]===0x47; }
+function embedJpeg(bytes, f){
+  /* পুরনো APP13 (IPTC) ও XMP APP1 সরিয়ে নতুনগুলো APP0-র পরে বসানো হয় */
+  var out=[ bytes.slice(0,2) ]; /* SOI */
+  var i=2, inserted=false;
+  function insertNew(){
+    if(inserted) return; inserted=true;
+    out.push(buildApp13Segment(f));
+    out.push(buildApp1XmpSegment(f));
+  }
+  while(i+4<=bytes.length){
+    if(bytes[i]!==0xFF){ break; }
+    var marker=bytes[i+1];
+    if(marker===0xDA){ /* SOS — স্ক্যান ডেটা শুরু; এখানেই থামুন */
+      insertNew();
+      out.push(bytes.slice(i));
+      return concatBytes.apply(null,out);
+    }
+    if(marker===0xD8 || marker===0x01 || (marker>=0xD0 && marker<=0xD9)){ i+=2; continue; }
+    var len=(bytes[i+2]<<8)|bytes[i+3];
+    var segEnd=i+2+len;
+    var isApp13 = marker===0xED;
+    var isXmpApp1 = marker===0xE1 && bytes.length>=i+4+29 &&
+      String.fromCharCode.apply(null, bytes.slice(i+4, i+4+29))==='http://ns.adobe.com/xap/1.0/\0';
+    if(!isApp13 && !isXmpApp1){
+      out.push(bytes.slice(i, segEnd));
+      if(marker===0xE0) insertNew(); /* APP0-র পরেই নতুন সেগমেন্ট */
+    }
+    i=segEnd;
+  }
+  insertNew();
+  out.push(bytes.slice(i));
+  return concatBytes.apply(null,out);
+}
+/* PNG CRC32 */
+var CRC_TABLE=(function(){
+  var t=[], c;
+  for(var n=0;n<256;n++){ c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; }
+  return t;
+})();
+function crc32(buf){
+  var c=0xFFFFFFFF;
+  for(var i=0;i<buf.length;i++) c=CRC_TABLE[(c^buf[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function embedPng(bytes, f){
+  /* iTXt চাংক (keyword "XML:com.adobe.xmp") IEND-র আগে বসানো হয়; পুরনো XMP iTXt থাকলে সরানো হয় */
+  var chunks=[], i=8;
+  while(i+12<=bytes.length){
+    var len=(bytes[i]<<24)|(bytes[i+1]<<16)|(bytes[i+2]<<8)|bytes[i+3];
+    var type=String.fromCharCode(bytes[i+4],bytes[i+5],bytes[i+6],bytes[i+7]);
+    var isOldXmp=false;
+    if(type==='iTXt'){
+      var kwEnd=i+8;
+      while(kwEnd<i+8+len && bytes[kwEnd]!==0) kwEnd++;
+      var kw=String.fromCharCode.apply(null, bytes.slice(i+8,kwEnd));
+      if(kw==='XML:com.adobe.xmp') isOldXmp=true;
+    }
+    if(!isOldXmp) chunks.push({type:type, data:bytes.slice(i+8, i+8+len)});
+    i=i+12+len;
+    if(type==='IEND') break;
+  }
+  var xmpText=utf8Bytes(buildXmp(f));
+  var keyword=new TextEncoder().encode('XML:com.adobe.xmp');
+  var itxtData=concatBytes(keyword, new Uint8Array([0, 0,0, 0,0]), xmpText);
+  chunks.splice(chunks.length-1, 0, {type:'iTXt', data:itxtData});
+  var parts=[bytes.slice(0,8)];
+  chunks.forEach(function(ch){
+    var typeBytes=new TextEncoder().encode(ch.type);
+    var crcInput=concatBytes(typeBytes, ch.data);
+    parts.push(new Uint8Array(u32be(ch.data.length)), typeBytes, ch.data, new Uint8Array(u32be(crc32(crcInput))));
+  });
+  return concatBytes.apply(null, parts);
+}
+function verifyEmbedded(bytes){
+  var s='';
+  try{ s=String.fromCharCode.apply(null, bytes.slice(0, Math.min(bytes.length, 200000))); }catch(e){ return {iptc:false, xmp:false}; }
+  return { iptc: s.indexOf('Photoshop 3.0')>=0, xmp: s.indexOf('XML:com.adobe.xmp')>=0 || s.indexOf('ns.adobe.com/xap/1.0')>=0 };
+}
+function embedAndDownload(f, btn){
+  if(!f.title.trim() && f.keywords.length===0){ setStatus(f.id,'আগে অন্তত টাইটেল বা কীওয়ার্ড দিন — না হলে এমবেড করার কিছু নেই।'); return; }
+  if(btn) btn.disabled=true;
+  setStatus(f.id,'ফাইলে IPTC/XMP লেখা হচ্ছে…');
+  f.file.arrayBuffer().then(function(ab){
+    var bytes=new Uint8Array(ab), out, kind='';
+    if(isJpeg(bytes)){ out=embedJpeg(bytes,f); kind='JPEG — IPTC + XMP'; }
+    else if(isPng(bytes)){ out=embedPng(bytes,f); kind='PNG — XMP'; }
+    else throw new Error('শুধু JPG/PNG সমর্থিত।');
+    var check=verifyEmbedded(out);
+    var ext=f.name.replace(/^.*(\.[^.]+)$/,'$1');
+    var base=f.name.replace(/\.[^.]+$/,'');
+    var mime=f.type||(isJpeg(bytes)?'image/jpeg':'image/png');
+    downloadBlob(new Blob([out],{type:mime}), base+'_metadata'+ext);
+    setStatus(f.id,'✓ ডাউনলোড হয়েছে ('+kind+') — যাচাই: IPTC '+(check.iptc?'পাওয়া গেছে':'—')+', XMP '+(check.xmp?'পাওয়া গেছে':'—')+'।');
+    if(btn) btn.disabled=false;
+  }).catch(function(err){
+    setStatus(f.id,'এমবেড করা যায়নি: '+err.message+' — XMP সাইডকার ডাউনলোড ব্যবহার করুন।');
+    if(btn) btn.disabled=false;
+  });
+}
+
+/* ---------- প্রজেক্ট (localStorage) ---------- */
+function loadProjectList(){
+  try{ return JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]')||[]; }catch(e){ return []; }
+}
+function refreshProjectSelect(){
+  var sel=$('projectSelect'), cur=sel.value;
+  sel.innerHTML='<option value="">— সংরক্ষিত প্রজেক্ট —</option>'+loadProjectList().map(function(p){
+    return '<option value="'+esc(p.name)+'">'+esc(p.name)+' ('+bn(p.items.length)+'টি ফাইল · '+esc(p.savedAt||'')+')</option>';
+  }).join('');
+  if(cur) sel.value=cur;
+}
+function saveProject(){
+  var name=$('projectName').value.trim();
+  if(!name){ $('projectStatus').textContent='আগে প্রজেক্টের নাম লিখুন।'; return; }
+  if(!files.length){ $('projectStatus').textContent='সংরক্ষণ করার মতো কোনো ফাইল নেই — আগে ছবি আপলোড করুন।'; return; }
+  var list=loadProjectList().filter(function(p){ return p.name!==name; });
+  list.push({ name:name, savedAt:new Date().toLocaleDateString('bn-BD'),
+    items:files.map(function(f){ return { filename:f.name, title:f.title, description:f.description, keywords:f.keywords, category:f.category }; }) });
+  try{
+    localStorage.setItem(PROJECTS_KEY, JSON.stringify(list));
+    $('projectStatus').textContent='✓ “'+name+'” সংরক্ষিত হয়েছে ('+bn(files.length)+'টি ফাইলের মেটাডেটা)।';
+    refreshProjectSelect();
+  }catch(e){ $('projectStatus').textContent='সংরক্ষণ হয়নি: '+e.message; }
+}
+function loadProject(){
+  var name=$('projectSelect').value;
+  if(!name){ $('projectStatus').textContent='আগে তালিকা থেকে প্রজেক্ট বাছুন।'; return; }
+  var p=null;
+  loadProjectList().forEach(function(x){ if(x.name===name) p=x; });
+  if(!p){ $('projectStatus').textContent='প্রজেক্ট পাওয়া যায়নি।'; return; }
+  savedMetaByName={};
+  p.items.forEach(function(it){ savedMetaByName[it.filename]={ title:it.title, description:it.description, keywords:it.keywords, category:it.category }; });
+  /* ইতিমধ্যে আপলোড করা ফাইলে প্রয়োগ */
+  var matched=0;
+  files.forEach(function(f){ var s=savedMetaByName[f.name]; if(s){ f.title=s.title||''; f.description=s.description||''; f.keywords=s.keywords||[]; f.category=s.category||''; matched++; } });
+  renderList();
+  $('projectStatus').textContent='✓ “'+name+'” লোড হয়েছে। '+bn(matched)+'টি আপলোড করা ফাইলে মেটাডেটা বসেছে; বাকিগুলো আপলোড করলে নাম মিলে গেলে নিজে থেকে বসবে।';
+}
+function deleteProject(){
+  var name=$('projectSelect').value;
+  if(!name){ $('projectStatus').textContent='আগে তালিকা থেকে প্রজেক্ট বাছুন।'; return; }
+  if(!confirm('“'+name+'” প্রজেক্টটি মুছে ফেলবেন?')) return;
+  var list=loadProjectList().filter(function(p){ return p.name!==name; });
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(list));
+  $('projectStatus').textContent='“'+name+'” মুছে ফেলা হয়েছে।';
+  refreshProjectSelect();
+}
+
+/* ---------- নমুনা ছবি (canvas দিয়ে তৈরি — কোনো বাইরের ফাইল নয়) ---------- */
+function makeDemoImage(){
+  var c=document.createElement('canvas'); c.width=640; c.height=400;
+  var g=c.getContext('2d');
+  var grad=g.createLinearGradient(0,0,0,400); grad.addColorStop(0,'#f59e0b'); grad.addColorStop(0.6,'#ea580c'); grad.addColorStop(1,'#7c2d12');
+  g.fillStyle=grad; g.fillRect(0,0,640,400);
+  g.fillStyle='#fde68a'; g.beginPath(); g.arc(500,90,55,0,Math.PI*2); g.fill();
+  g.fillStyle='#451a03'; g.font='bold 44px sans-serif'; g.fillText('সূর্যাস্ত', 40, 220);
+  g.font='28px sans-serif'; g.fillText('Sunset over the river', 40, 265);
+  g.fillStyle='#1e293b'; g.fillRect(0,330,640,70);
+  return new Promise(function(res){ c.toBlob(function(b){ res(new File([b],'sunset-river-bangladesh.jpg',{type:'image/jpeg'})); }, 'image/jpeg', 0.92); });
+}
+
+/* ---------- ইভেন্ট বাইন্ডিং ---------- */
+var dz=$('dropzone'), fi=$('fileInput');
+dz.addEventListener('click', function(){ fi.click(); });
+dz.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fi.click(); } });
+$('btnBrowse').addEventListener('click', function(){ fi.click(); });
+fi.addEventListener('change', function(){ addFiles(fi.files); fi.value=''; });
+['dragenter','dragover'].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add('drag'); }); });
+['dragleave','drop'].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.remove('drag'); }); });
+dz.addEventListener('drop', function(e){ if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+$('btnAddDemo').addEventListener('click', function(){
+  makeDemoImage().then(function(file){ addFiles([file]); toast('নমুনা ছবি যোগ হয়েছে — টাইটেল/কীওয়ার্ড লিখে CSV ও এমবেড পরীক্ষা করুন।'); });
+});
+$('bulkCategory').innerHTML=categoryOptions('');
+$('btnApplyCategoryAll').addEventListener('click', function(){
+  var cat=$('bulkCategory').value; if(!cat){ toast('আগে ক্যাটাগরি বাছুন।'); return; }
+  files.forEach(function(f){ f.category=cat; }); renderList(); toast('সব ফাইলে “'+cat+'” ক্যাটাগরি বসানো হয়েছে।');
+});
+$('btnSuggestAll').addEventListener('click', function(){
+  files.forEach(function(f){ addKeywords(f, filenameKeywords(f.name)); });
+  renderList(); toast('সব ফাইলে ফাইলের নাম থেকে কীওয়ার্ড সাজেশন যোগ হয়েছে।');
+});
+$('btnGeminiAll').addEventListener('click', function(){
+  var key=getGeminiKey();
+  if(!key){ toast('Gemini key পাওয়া যায়নি — AI API Settings-এ key যোগ করুন।'); refreshGeminiNote(); return; }
+  var queue=files.slice(), btn=this;
+  btn.disabled=true; toast('Gemini সব ফাইলের মেটাডেটা লিখছে… ('+bn(queue.length)+'টি, একে একে)');
+  function next(){
+    var f=queue.shift();
+    if(!f){ btn.disabled=false; renderList(); toast('Gemini দিয়ে সব ফাইলের মেটাডেটা তৈরি হয়েছে — দেখে ঠিক করে নিন।'); return; }
+    geminiTextOnce('gemini-2.5-flash', key, geminiPromptFor(f)).then(function(txt){
+      var meta=parseGeminiJson(txt);
+      f.title=meta.title; f.description=meta.description; f.keywords=[]; addKeywords(f, meta.keywords);
+      renderList(); setTimeout(next, 300);
+    }).catch(function(){ geminiTextOnce('gemini-2.0-flash', key, geminiPromptFor(f)).then(function(txt){
+      var meta=parseGeminiJson(txt);
+      f.title=meta.title; f.description=meta.description; f.keywords=[]; addKeywords(f, meta.keywords);
+      renderList(); setTimeout(next, 300);
+    }).catch(function(err){ setStatus(f.id,'Gemini ব্যর্থ: '+err.message); setTimeout(next, 300); }); });
+  }
+  next();
+});
+$('btnCsvAdobe').addEventListener('click', function(){ exportCsv(adobeCsvRows(), 'adobe-stock-metadata.csv'); });
+$('btnCsvShutter').addEventListener('click', function(){ exportCsv(shutterCsvRows(), 'shutterstock-metadata.csv'); });
+$('btnCsvFreepik').addEventListener('click', function(){ exportCsv(freepikCsvRows(), 'freepik-metadata.csv'); });
+$('btnCsvMaster').addEventListener('click', function(){ exportCsv(masterCsvRows(), 'stock-metadata-master.csv'); });
+$('btnCopyAll').addEventListener('click', function(){
+  if(!files.length){ toast('আগে ছবি আপলোড করুন।'); return; }
+  copyText(files.map(fileMetaText).join('\n\n---\n\n'), 'সব ফাইলের ('+bn(files.length)+'টি) মেটাডেটা কপি হয়েছে।');
+});
+$('btnDownloadAllXmp').addEventListener('click', function(){
+  if(!files.length){ toast('আগে ছবি আপলোড করুন।'); return; }
+  files.forEach(function(f, i){
+    setTimeout(function(){ downloadBlob(new Blob([buildXmp(f)],{type:'application/rdf+xml'}), f.name.replace(/\.[^.]+$/,'')+'.xmp'); }, i*400);
+  });
+  toast(bn(files.length)+'টি XMP সাইডকার একে একে ডাউনলোড হচ্ছে।');
+});
+$('btnClearAll').addEventListener('click', function(){
+  if(!files.length) return;
+  if(!confirm(bn(files.length)+'টি ফাইল মুছে ফেলবেন? (মেটাডেটা সংরক্ষণ করা না থাকলে হারিয়ে যাবে)')) return;
+  files.forEach(function(f){ URL.revokeObjectURL(f.url); });
+  files=[]; renderList();
+});
+$('btnSaveProject').addEventListener('click', saveProject);
+$('btnLoadProject').addEventListener('click', loadProject);
+$('btnDeleteProject').addEventListener('click', deleteProject);
+
+/* ---------- সাইডবার (kothashilpi পাতার মতো) ---------- */
+function toggleNavGroup(id){
+  var g=document.getElementById(id);
+  if(!g) return;
+  var collapsed=g.classList.toggle('collapsed');
+  var head=g.querySelector('.nav-group-head');
+  if(head) head.setAttribute('aria-expanded',collapsed?'false':'true');
+}
+window.toggleNavGroup=toggleNavGroup;
+var refreshBtn=$('refreshBtn');
+if(refreshBtn){ refreshBtn.addEventListener('click',function(e){ e.preventDefault(); window.location.reload(); }); }
+function setSidebarState(collapsed){
+  if(collapsed){ document.body.classList.add('sidebar-collapsed'); try{localStorage.setItem('munajat_sidebar_collapsed','true');}catch(e){} }
+  else{ document.body.classList.remove('sidebar-collapsed'); try{localStorage.setItem('munajat_sidebar_collapsed','false');}catch(e){} }
+}
+var btnCollapse=$('btnCollapseSidebar');
+if(btnCollapse){ btnCollapse.addEventListener('click',function(e){ e.preventDefault(); setSidebarState(true); }); }
+var btnExpand=$('btnExpandSidebar');
+if(btnExpand){ btnExpand.addEventListener('click',function(e){ e.preventDefault(); setSidebarState(false); }); }
+try{ if(localStorage.getItem('munajat_sidebar_collapsed')==='true'){ document.body.classList.add('sidebar-collapsed'); } }catch(e){}
+
+/* ---------- শুরু ---------- */
+refreshGeminiNote();
+refreshProjectSelect();
+updateStats();
+/* টেস্টের জন্য অভ্যন্তরীণ ফাংশন প্রকাশ করা (UI-তে কিছু দেখায় না) */
+window.SMS = { addFiles:addFiles, files:function(){ return files; }, embedJpeg:embedJpeg, embedPng:embedPng,
+  verifyEmbedded:verifyEmbedded, buildXmp:buildXmp, adobeCsvRows:adobeCsvRows, masterCsvRows:masterCsvRows,
+  getGeminiKey:getGeminiKey, parseKeywords:parseKeywords, qcStatus:qcStatus, renderList:renderList };
+})();
+</script>
+</body>
+</html>

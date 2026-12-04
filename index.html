@@ -1888,15 +1888,15 @@
           <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></button>
         </div>
       </div>
-      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
+      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের তৈরি টুল ── -->
       <div class="nav-group collapsed" id="navGroupAdobeStock">
         <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
         <div class="nav-sub">
           <button type="button" id="tabBtnMetadata" class="tabbtn" onclick="showTab('metadata');document.querySelectorAll('.sidebar-nav .tabbtn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');"><span>📊</span><span>Stock Metadata Center</span></button>
-          <a href="https://stockmetadata.com/studio" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🌐</span><span>Stock Metadata Studio</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
-          <div class="nav-ext-desc">Adobe Stock-এর বিক্রি ও ডাউনলোড বিশ্লেষণ, কীওয়ার্ড তৈরি আর ফাইলে IPTC/XMP মেটাডেটা বসানোর ফ্রি টুল।<span class="nav-ext-tag">বাইরের টুল</span></div>
-          <a href="https://nextools.mobarokhsn.com/microstock-studio/adobe-stock-tracker" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🔍</span><span>Adobe Stock Tracker</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
-          <div class="nav-ext-desc">কোনো কন্ট্রিবিউটরের পোর্টফোলিও ও ডাউনলোড সংখ্যা দেখে বেস্টসেলার খুঁজে বের করার ফ্রি টুল — নিজের ফ্রি Apify key লাগে।<span class="nav-ext-tag">বাইরের টুল</span></div>
+          <a href="stock-metadata-studio/stock-metadata-studio.html" class="tabbtn" style="text-decoration:none"><span>🌐</span> <span>Stock Metadata Studio</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+          <div class="nav-ext-desc">ছবিতে টাইটেল, কীওয়ার্ড আর IPTC/XMP মেটাডেটা বসান — নিজের টুল, ব্রাউজারেই চলে।</div>
+          <a href="adobe-stock-tracker/adobe-stock-tracker.html" class="tabbtn" style="text-decoration:none"><span>🔍</span> <span>Adobe Stock Tracker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+          <div class="nav-ext-desc">পোর্টফোলিওর ডাউনলোড ও আয় নিজে লিখে হিসাব রাখুন — বেস্টসেলার, মাসের হিসাব, চার্ট।</div>
         </div>
       </div>
       <button type="button" id="tabBtnPromptify" class="tabbtn" onclick="showTab('promptify')"><span>🪄</span> <span>Promptify Pro</span></button>

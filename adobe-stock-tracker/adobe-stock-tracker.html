@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adobe Stock Tracker — Munajat Motion Video Studio</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 'Hind Siliguri', system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="url"], input[type="date"], input[type="number"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .btn {
+    background: linear-gradient(135deg,#7c3aed,#0d9488); color: #fff; border: none; border-radius: 8px;
+    padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.danger { background: #b91c1c; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
+  .stat { background: rgba(17,26,46,.85); border: 1px solid #1e293b; border-radius: 14px; padding: 14px; }
+  .stat .num { font-size: 24px; font-weight: 800; color: #f8fafc; line-height: 1.2; }
+  .stat .lbl { font-size: 13px; color: #94a3b8; }
+  .stat .sub2 { font-size: 12px; color: #64748b; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid #1e293b; vertical-align: top; }
+  th { color: #94a3b8; font-size: 12px; text-transform: none; }
+  td.num, th.num { text-align: right; }
+  .tag { display: inline-block; background: rgba(124,58,237,.2); border: 1px solid rgba(168,85,247,.4); color: #ddd6fe; border-radius: 99px; padding: 0 8px; font-size: 11.5px; margin: 1px 2px 1px 0; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+  .pill.gold { background: #78350f; color: #fde68a; }
+  .pill.silver { background: #334155; color: #e2e8f0; }
+  .pill.bronze { background: #7c2d12; color: #fed7aa; }
+  .icon-btn { background: #1e293b; color: #f87171; border: 1px solid #334155; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+  .icon-btn.blue { color: #38bdf8; }
+  .chart-wrap { position: relative; }
+  canvas.chart { width: 100%; height: 240px; display: block; }
+  .seg { display: inline-flex; gap: 4px; background: #0f172a; border: 1px solid #334155; border-radius: 99px; padding: 3px; }
+  .seg button { background: transparent; border: none; color: #94a3b8; font-weight: 700; font-size: 12.5px; padding: 5px 12px; border-radius: 99px; cursor: pointer; font-family: inherit; }
+  .seg button.on { background: linear-gradient(135deg,#7c3aed,#0d9488); color: #fff; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: #94a3b8; margin-top: 6px; }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  code { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
+  .empty { color: #94a3b8; font-size: 13px; padding: 10px 0; }
+  .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #1e293b; }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-no { width: 26px; height: 26px; border-radius: 50%; background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .rank-no.top1 { background: #78350f; color: #fde68a; }
+  .rank-no.top2 { background: #334155; color: #f1f5f9; }
+  .rank-no.top3 { background: #7c2d12; color: #fed7aa; }
+  .rank-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-val { text-align: right; font-weight: 700; white-space: nowrap; }
+  .rank-val small { display: block; font-weight: 400; color: #94a3b8; font-size: 11.5px; }
+
+.mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mm-bg-anim i{position:absolute;display:block;pointer-events:none}
+.mm-blob{border-radius:50%;filter:blur(70px);opacity:.5}
+.mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%);animation:mm-drift1 78s ease-in-out infinite alternate}
+.mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%);animation:mm-drift2 96s ease-in-out infinite alternate}
+.mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%);animation:mm-drift3 110s ease-in-out infinite alternate}
+@keyframes mm-drift1{to{transform:translate(90px,60px) scale(1.12)}}
+@keyframes mm-drift2{to{transform:translate(-70px,80px) scale(1.08)}}
+@keyframes mm-drift3{to{transform:translate(60px,-70px) scale(1.15)}}
+.mm-stars{inset:0;background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 130px 90px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 220px 150px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 300px 60px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1px 1px at 90px 200px,rgba(255,255,255,.55) 50%,transparent 51%);background-size:340px 260px;opacity:.5;animation:mm-twinkle 4.2s ease-in-out infinite alternate,mm-star-drift 180s linear infinite}
+.mm-stars-2{background-size:520px 380px;opacity:.38;animation-duration:6.5s,220s}
+.mm-stars-3{background-size:680px 520px;opacity:.28;animation-duration:8.5s,240s}
+@keyframes mm-twinkle{from{opacity:.22}to{opacity:.55}}
+@keyframes mm-star-drift{to{background-position:340px 260px}}
+.wrap{position:relative;z-index:1}
+.topbar{position:sticky;top:0;z-index:200;background:rgba(11,17,32,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #1e293b;padding:10px 4px}
+h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{position:relative;border-radius:24px !important;background:rgba(17,26,46,.85) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.card::before{content:'';position:absolute;top:0;left:28px;right:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(20,184,166,.75),transparent);pointer-events:none}
+.stat{position:relative;border-radius:18px;background:rgba(17,26,46,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media (prefers-reduced-motion:reduce){.mm-bg-anim i{animation:none !important}}
+
+/* ── Shared Studio sidebar shell (main Studio page index.html-এর মতো) ── */
+:root{
+  --bg:#0f172a; --card-bg:#1e293b; --card-border:#334155; --input-bg:#0f172a; --input-border:#475569;
+  --text:#e2e8f0; --text-muted:#94a3b8; --accent:#2563eb; --accent-cyan:#38bdf8;
+  --sidebar-bg:rgba(14,18,36,0.88); --sidebar-border:rgba(255,255,255,0.08);
+  --star-c:rgba(255,255,255,0.85); --star-c-dim:rgba(255,255,255,0.55);
+}
+body{background:radial-gradient(circle at 50% 25%,#130e26 0%,#080612 100%);min-height:100vh}
+.app-layout{display:flex;min-height:100vh;position:relative;z-index:1;background:transparent}
+.app-sidebar{width:260px;min-width:260px;max-width:260px;background:var(--sidebar-bg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-right:1px solid var(--sidebar-border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px;box-sizing:border-box;z-index:100;overflow-y:auto;transition:all 0.2s ease}
+.sidebar-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--card-border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.sidebar-brand h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-0.3px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.version-pill{font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;padding:2px 7px;border-radius:99px}
+.sidebar-status-box{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--input-bg);border:1px solid var(--card-border);padding:6px 10px;border-radius:8px}
+.badge{display:inline-block;background:#16a34a;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.off{background:#475569}
+.sidebar-refresh-btn{background:transparent;color:var(--accent-cyan);font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-toggle-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#38bdf8;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center}
+.sidebar-toggle-btn:hover{background:rgba(56,189,248,0.2);border-color:#38bdf8;transform:scale(1.05)}
+.sidebar-nav{display:flex;flex-direction:column;gap:5px;flex:1;margin:4px 0 0;padding:0}
+.sidebar-nav .tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text-muted);border:1px solid transparent;font-size:14px;font-weight:600;transition:all 0.15s ease;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-nav .tabbtn:hover{background:rgba(124,58,237,0.16);color:#f1f5f9;border-color:rgba(168,85,247,0.35);box-shadow:0 0 18px rgba(124,58,237,0.25);transform:translateX(3px)}
+.sidebar-nav .tabbtn.active{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#ffffff;box-shadow:0 0 25px rgba(124,58,237,0.5),0 4px 15px rgba(20,184,166,0.35);border:1px solid rgba(255,255,255,0.2);transform:translateX(4px)}
+.sidebar-nav .nav-group{display:flex;flex-direction:column;gap:5px}
+.sidebar-nav .nav-sub{display:flex;flex-direction:column;gap:5px;margin-left:12px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.35)}
+.sidebar-nav .nav-group.collapsed .nav-sub{display:none}
+.sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub{display:flex}
+.sidebar-nav .nav-group-head .nav-caret{margin-left:auto;transition:transform 0.2s ease;font-size:11px;opacity:0.8}
+.sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret{transform:rotate(-90deg)}
+.sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head{background:rgba(124,58,237,0.18);color:#f1f5f9;border-color:rgba(168,85,247,0.35)}
+.sidebar-nav .nav-group.nav-searching .nav-sub{display:flex}
+.sidebar-nav .nav-ext-desc{font-size:11.5px;line-height:1.5;color:var(--text-muted);padding:0 4px 2px 2px}
+.sidebar-nav .nav-ext-tag{display:inline-block;font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.35);border-radius:99px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.sidebar-nav .nav-ext-mark{margin-left:auto;font-size:12px;opacity:0.8}
+.sidebar-footer{padding-top:12px;margin-top:auto;border-top:1px solid var(--card-border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px}
+.sidebar-hw-pill{display:flex;align-items:center;gap:6px;color:#38bdf8;font-weight:700}
+.app-main-content{flex:1;min-width:0;padding:16px 20px 40px;box-sizing:border-box;overflow-x:hidden}
+.floating-sidebar-btn{position:fixed;top:18px;left:18px;z-index:9999;background:linear-gradient(135deg,#7c3aed,#0d9488);border:1px solid rgba(255,255,255,0.25);color:#ffffff;border-radius:10px;width:42px;height:42px;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.5);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);display:none;align-items:center;justify-content:center}
+.floating-sidebar-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,0.7)}
+body.sidebar-collapsed .app-sidebar{display:none !important}
+body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
+body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+@media (max-width:960px){
+  .app-layout{flex-direction:column}
+  .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
+  .sidebar-nav{flex-direction:row !important;flex-wrap:wrap !important}
+  .sidebar-nav .tabbtn{width:auto !important}
+}
+</style>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i><i class="mm-stars mm-stars-1"></i><i class="mm-stars mm-stars-2"></i><i class="mm-stars mm-stars-3"></i></div>
+<!-- Floating Button to Restore Sidebar when collapsed -->
+<button type="button" id="btnExpandSidebar" class="floating-sidebar-btn" title="Show Sidebar / সাইডবার দেখান">☰</button>
+<div class="app-layout">
+  <!-- ── Left Studio Sidebar Navigation (main Studio page-এর মতো) ── -->
+  <aside id="appSidebar" class="app-sidebar">
+    <div class="sidebar-header">
+      <a href="../index.html" class="sidebar-brand">
+        <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:44px;height:44px;border-radius:12px">
+        <div>
+          <h2>Munajat Motion Video Studio</h2>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.0.0</span>
+          </div>
+        </div>
+      </a>
+      <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="modeBadge" class="badge off">Browser mode</span>
+          <a href="#" id="refreshBtn" class="sidebar-refresh-btn">⟳ Refresh</a>
+        </div>
+        <button type="button" id="btnCollapseSidebar" class="sidebar-toggle-btn" title="Hide Sidebar (Expand to Full Screen) / সাইডবার লুকান">◀</button>
+      </div>
+    </div>
+
+    <!-- Sidebar Menu Options -->
+    <nav class="sidebar-nav">
+      <!-- ── মোশন স্টুডিও গ্রুপ ── -->
+      <div class="nav-group collapsed" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="false" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></a>
+          <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Motion Creator</span></a>
+          <a href="../index.html" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></a>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ: আমাদের নিজের ট্র্যাকার + মেটাডেটা স্টুডিও ── -->
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
+          <a href="../stock-metadata-studio/stock-metadata-studio.html" class="tabbtn" style="text-decoration:none"><span>🌐</span><span>Stock Metadata Studio</span></a>
+          <div class="nav-ext-desc">ফাইলে IPTC/XMP মেটাডেটা বসানো ও কীওয়ার্ড তৈরির স্টুডিও।</div>
+          <a href="adobe-stock-tracker.html" class="tabbtn active" style="text-decoration:none"><span>🔍</span><span>Adobe Stock Tracker</span></a>
+          <div class="nav-ext-desc">নিজের পোর্টফোলিওর ডাউনলোড ও আয় নিজে ট্র্যাক করুন — কোনো key লাগে না, সব তথ্য এই ব্রাউজারেই থাকে।</div>
+        </div>
+      </div>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🎞</span> <span>Video Editor</span></a>
+      <a href="../ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/scheduler.html" class="tabbtn" style="text-decoration:none"><span>📅</span> <span>Scheduler</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/drive-setup.html" class="tabbtn" style="text-decoration:none"><span>📁</span> <span>Drive সেটআপ</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../kothashilpi/kothashilpi.html" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Bangla TTS</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🔑</span> <span>AI API Settings</span></a>
+      <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>⚙</span> <span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-hw-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
+        <span>Cloud Web Edition (0% GPU)</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Free Web & Mobile Motion Suite</div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content Area ── -->
+  <main id="appMain" class="app-main-content">
+<div class="wrap">
+  <div class="topbar">
+    <span class="muted">Web v2.0 · ব্রাউজারেই চলে — কোনো সার্ভার লাগে না · তথ্য শুধু এই ব্রাউজারে থাকে</span>
+  </div>
+
+  <h1>🔍 Adobe Stock Tracker</h1>
+  <p class="sub">নিজের Adobe Stock পোর্টফোলিওর ডাউনলোড ও আয় ট্র্যাক করুন — হাতে লিখে বা CSV দিয়ে। কোনো key, অ্যাকাউন্ট সংযোগ বা স্ক্র্যাপিং লাগে না।</p>
+
+  <div class="note">
+    <b>সৎ সীমা (Honest limits):</b> এই ট্র্যাকার Adobe থেকে কিছু আনে না — Adobe-র কোনো অফিশিয়াল ফ্রি API নেই, আর তাদের পাতা ব্রাউজার থেকে আনা যায় না (CORS বাধা দেয়)।
+    এখানে যা দেখবেন তা-ই শুধু যা <b>আপনি নিজে লিখেছেন</b> বা CSV দিয়ে এনেছেন। Adobe Contributor পোর্টাল থেকে মাসের শেষে ডাউনলোড/আয়ের সংখ্যা দেখে এখানে বসান — সেটাই আসল উপায়।
+  </div>
+
+  <!-- ── Summary ── -->
+  <div class="stat-grid" style="margin-top:14px">
+    <div class="stat"><div class="num" id="statFiles">০</div><div class="lbl">মোট ফাইল</div><div class="sub2" id="statFilesSub">পোর্টফোলিওতে</div></div>
+    <div class="stat"><div class="num" id="statDownloads">০</div><div class="lbl">মোট ডাউনলোড</div><div class="sub2" id="statDownloadsSub">সব ফাইল মিলিয়ে</div></div>
+    <div class="stat"><div class="num" id="statEarnings">$০.০০</div><div class="lbl">মোট আয় (USD)</div><div class="sub2" id="statEarningsSub">সব ফাইল মিলিয়ে</div></div>
+    <div class="stat"><div class="num" id="statAvg">$০.০০</div><div class="lbl">গড় আয় / ডাউনলোড</div><div class="sub2">মোট আয় ÷ মোট ডাউনলোড</div></div>
+    <div class="stat"><div class="num" id="statMonthDl">০</div><div class="lbl">এই মাসের ডাউনলোড</div><div class="sub2" id="statMonthDlSub">—</div></div>
+    <div class="stat"><div class="num" id="statMonthEarn">$০.০০</div><div class="lbl">এই মাসের আয় (USD)</div><div class="sub2" id="statMonthEarnSub">—</div></div>
+  </div>
+
+  <!-- ── Charts ── -->
+  <div class="card">
+    <h2>📊 সময়ের সঙ্গে ডাউনলোড ও আয়</h2>
+    <div class="btnrow" style="margin-top:0">
+      <span class="seg" id="chartMetricSeg">
+        <button type="button" data-metric="downloads" class="on">ডাউনলোড</button>
+        <button type="button" data-metric="earnings">আয় ($)</button>
+      </span>
+      <span class="seg" id="chartRangeSeg">
+        <button type="button" data-range="6" class="on">শেষ ৬ মাস</button>
+        <button type="button" data-range="12">শেষ ১২ মাস</button>
+        <button type="button" data-range="0">সব মাস</button>
+      </span>
+    </div>
+    <div class="chart-wrap" style="margin-top:12px">
+      <canvas id="chartLine" class="chart" height="240" aria-label="মাসভিত্তিক লাইন চার্ট"></canvas>
+    </div>
+    <div class="legend"><span><span class="dot" style="background:#a78bfa"></span>মাসের মান</span><span><span class="dot" style="background:#14b8a6"></span>ক্রমযোজিত (cumulative)</span></div>
+    <h2 style="margin-top:18px">📅 মাসভিত্তিক বার চার্ট</h2>
+    <div class="chart-wrap">
+      <canvas id="chartBars" class="chart" height="240" aria-label="মাসভিত্তিক বার চার্ট"></canvas>
+    </div>
+    <div class="muted" id="chartEmpty">এখনো কোনো ডাউনলোড/আয়ের রেকর্ড নেই — নিচে "ডাউনলোড ও আয় লিখুন" থেকে যোগ করলে চার্ট দেখা যাবে।</div>
+  </div>
+
+  <!-- ── Add file ── -->
+  <div class="card">
+    <h2>➕ ফাইল যোগ করুন</h2>
+    <div class="row">
+      <div>
+        <label for="fTitle">ফাইলের শিরোনাম *</label>
+        <input type="text" id="fTitle" placeholder="যেমন: ঢাকার রিকশা — টাইমল্যাপস">
+      </div>
+      <div>
+        <label for="fUrl">Adobe Stock URL (ঐচ্ছিক)</label>
+        <input type="url" id="fUrl" placeholder="https://stock.adobe.com/…">
+      </div>
+    </div>
+    <div class="row3">
+      <div>
+        <label for="fDate">যোগ করার তারিখ</label>
+        <input type="date" id="fDate">
+      </div>
+      <div>
+        <label for="fCategory">ক্যাটাগরি</label>
+        <select id="fCategory">
+          <option value="">— বাছুন —</option>
+          <option>ভিডিও</option>
+          <option>ছবি</option>
+          <option>ইলাস্ট্রেশন</option>
+          <option>ভেক্টর</option>
+          <option>অডিও</option>
+          <option>টেমপ্লেট</option>
+          <option>অন্যান্য</option>
+        </select>
+      </div>
+      <div>
+        <label for="fTags">ট্যাগ (কমা দিয়ে আলাদা করুন)</label>
+        <input type="text" id="fTags" placeholder="ঢাকা, রিকশা, শহর">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnAddFile">➕ ফাইল যোগ করুন</button>
+    </div>
+    <div class="status" id="addFileStatus"></div>
+  </div>
+
+  <!-- ── Log downloads/earnings ── -->
+  <div class="card">
+    <h2>✏️ ডাউনলোড ও আয় লিখুন</h2>
+    <div class="row">
+      <div>
+        <label for="logFile">ফাইল *</label>
+        <select id="logFile"></select>
+      </div>
+      <div>
+        <label for="logDate">তারিখ *</label>
+        <input type="date" id="logDate">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="logDownloads">ডাউনলোড সংখ্যা *</label>
+        <input type="number" id="logDownloads" min="0" step="1" placeholder="যেমন: 3">
+      </div>
+      <div>
+        <label for="logEarnings">আয় (USD) *</label>
+        <input type="number" id="logEarnings" min="0" step="0.01" placeholder="যেমন: 0.99">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn green" id="btnAddLog">💾 রেকর্ড যোগ করুন</button>
+    </div>
+    <div class="status" id="logStatus"></div>
+    <div class="muted">একই ফাইল + একই তারিখে আবার লিখলে আগের রেকর্ডের সঙ্গে যোগ হয়ে যাবে (ডাবল গোনা হবে না)।</div>
+  </div>
+
+  <!-- ── Bestsellers ── -->
+  <div class="card">
+    <h2>🏆 বেস্টসেলার</h2>
+    <div class="btnrow" style="margin-top:0">
+      <span class="seg" id="rankSeg">
+        <button type="button" data-rank="downloads" class="on">ডাউনলোড অনুযায়ী</button>
+        <button type="button" data-rank="earnings">আয় অনুযায়ী</button>
+      </span>
+    </div>
+    <div id="bestsellerList" style="margin-top:8px"></div>
+  </div>
+
+  <!-- ── Per-file stats ── -->
+  <div class="card">
+    <h2>📁 প্রতিটি ফাইলের হিসাব</h2>
+    <div class="row">
+      <div>
+        <label for="fileSearch">খুঁজুন (শিরোনাম / ট্যাগ / ক্যাটাগরি)</label>
+        <input type="text" id="fileSearch" placeholder="যেমন: রিকশা">
+      </div>
+      <div>
+        <label for="fileSort">সাজান</label>
+        <select id="fileSort">
+          <option value="downloads">ডাউনলোড (বেশি → কম)</option>
+          <option value="earnings">আয় (বেশি → কম)</option>
+          <option value="recent">সবশেষ যোগ করা</option>
+          <option value="title">শিরোনাম (A → Z)</option>
+        </select>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table id="fileTable">
+        <thead>
+          <tr><th>ফাইল</th><th>ক্যাটাগরি / ট্যাগ</th><th class="num">ডাউনলোড</th><th class="num">আয় ($)</th><th class="num">গড় / ডাউনলোড</th><th>সবশেষ রেকর্ড</th><th></th></tr>
+        </thead>
+        <tbody id="fileTableBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="fileTableEmpty">এখনো কোনো ফাইল যোগ করা হয়নি — উপরে "ফাইল যোগ করুন" থেকে শুরু করুন।</div>
+  </div>
+
+  <!-- ── Monthly breakdown ── -->
+  <div class="card">
+    <h2>🗓️ মাসভিত্তিক হিসাব</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>মাস</th><th class="num">ডাউনলোড</th><th class="num">আয় ($)</th><th class="num">গড় / ডাউনলোড</th><th class="num">ক্রমযোজিত আয় ($)</th></tr>
+        </thead>
+        <tbody id="monthTableBody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="monthTableEmpty">এখনো কোনো রেকর্ড নেই।</div>
+  </div>
+
+  <!-- ── CSV import ── -->
+  <div class="card">
+    <h2>📥 CSV দিয়ে ডাউনলোড/আয় আনুন</h2>
+    <div class="note">
+      <b>CSV ফরম্যাট (প্রথম লাইন হেডার):</b><br>
+      <code>file_title,date,downloads,earnings_usd</code><br>
+      <b>উদাহরণ:</b><br>
+      <code>ঢাকার রিকশা — টাইমল্যাপস,2026-11-15,3,0.99</code><br>
+      <code>ঢাকার রিকশা — টাইমল্যাপস,2026-11-20,1,0.33</code><br>
+      • <code>file_title</code> — ফাইলের শিরোনাম (উপরে যোগ করা ফাইলের সঙ্গে হুবহু মিলতে হবে; না মিললে নিচের চেকবক্স চালু থাকলে নতুন ফাইল হিসেবে যোগ হবে)।<br>
+      • <code>date</code> — <code>YYYY-MM-DD</code> (যেমন 2026-11-15)।<br>
+      • <code>downloads</code> — পূর্ণ সংখ্যা (০ বা বেশি)।<br>
+      • <code>earnings_usd</code> — ডলারে আয় (যেমন 0.99)।<br>
+      • Adobe Contributor পোর্টাল থেকে "Earnings / Download history" CSV ডাউনলোড করে তার কলামগুলো এই ফরম্যাটে সাজিয়ে এখানে বসান।
+    </div>
+    <label for="csvText">CSV পেস্ট করুন</label>
+    <textarea id="csvText" placeholder="file_title,date,downloads,earnings_usd&#10;ঢাকার রিকশা — টাইমল্যাপস,2026-11-15,3,0.99"></textarea>
+    <div class="btnrow">
+      <button type="button" class="btn" id="btnImportCsv">📥 CSV আমদানি করুন</button>
+      <button type="button" class="btn ghost" id="btnLoadCsvFile">📂 CSV ফাইল থেকে পড়ুন</button>
+      <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:10px;cursor:pointer">
+      <input type="checkbox" id="csvAutoCreate" checked style="width:auto"> অজানা শিরোনাম পেলে নতুন ফাইল হিসেবে যোগ করুন
+    </label>
+    <div class="status" id="csvStatus"></div>
+    <div id="csvResult" class="muted" style="white-space:pre-wrap"></div>
+  </div>
+
+  <!-- ── Export / Import / Fetch ── -->
+  <div class="card">
+    <h2>💾 ব্যাকআপ, এক্সপোর্ট ও পোর্টফোলিও আনার চেষ্টা</h2>
+    <div class="btnrow" style="margin-top:0">
+      <button type="button" class="btn" id="btnExportJson">⬇ JSON এক্সপোর্ট (সম্পূর্ণ ব্যাকআপ)</button>
+      <button type="button" class="btn ghost" id="btnExportCsv">⬇ CSV এক্সপোর্ট (ডাউনলোডের রেকর্ড)</button>
+      <button type="button" class="btn ghost" id="btnImportJson">📂 JSON ইমপোর্ট (ব্যাকআপ ফেরান)</button>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+    </div>
+    <div class="status" id="backupStatus"></div>
+    <div class="muted">JSON ইমপোর্ট করলে বর্তমান সব তথ্য <b>বদলে যাবে</b> — আগে JSON এক্সপোর্ট করে ব্যাকআপ রাখুন। CSV এক্সপোর্টে শুধু ডাউনলোড/আয়ের রেকর্ড থাকে (ফাইলের তালিকা নয়)।</div>
+
+    <h2 style="margin-top:20px">🌐 Adobe-র পাবলিক পোর্টফোলিও পাতা আনার চেষ্টা</h2>
+    <div class="note warn">
+      <b>এটা প্রায় নিশ্চিতভাবে কাজ করবে না — এটাই স্বাভাবিক।</b> Adobe তাদের পাতায় CORS বাধা দেয়, তাই কোনো ওয়েবসাইট (এই ট্র্যাকারসহ) ব্রাউজার থেকে সরাসরি Adobe-র পাতা পড়তে পারে না।
+      এই বোতামটি শুধু দেখায় যে বাধাটা আসলেই আছে — আর ম্যানুয়াল/CSV পথই আসল উপায়। কোনো Apify key বা অন্য সার্ভিস লাগে না, আর লাগবেও না।
+    </div>
+    <div class="row">
+      <div>
+        <label for="fetchUrl">পোর্টফোলিও / ফাইলের পাবলিক URL</label>
+        <input type="url" id="fetchUrl" placeholder="https://stock.adobe.com/contributor/…">
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="btnFetchPortfolio">🌐 পোর্টফোলিও পাতা আনার চেষ্টা করুন</button>
+    </div>
+    <div class="status" id="fetchStatus"></div>
+  </div>
+
+  <!-- ── Danger zone ── -->
+  <div class="card">
+    <h2>⚠️ সব তথ্য মুছুন</h2>
+    <div class="muted">এই ব্রাউজারে সংরক্ষিত সব ফাইল ও ডাউনলোডের রেকর্ড মুছে যাবে। আগে JSON এক্সপোর্ট করে ব্যাকআপ রাখুন।</div>
+    <div class="btnrow">
+      <button type="button" class="btn danger" id="btnClearAll">🗑 সব তথ্য মুছুন</button>
+    </div>
+    <div class="status" id="clearStatus"></div>
+  </div>
+
+  <div class="note">
+    <b>মনে রাখবেন:</b> এখানকার সব সংখ্যা আপনার নিজের লেখা — Adobe থেকে আনা নয়। Adobe Contributor পোর্টালে (contributor.stock.adobe.com) গিয়ে আসল ডাউনলোড ও আয় মিলিয়ে নিন।
+    তথ্য শুধু এই ব্রাউজারের localStorage-এ থাকে; অন্য ডিভাইসে দেখতে JSON এক্সপোর্ট করে সেখানে ইমপোর্ট করুন।
+  </div>
+</div>
+</main>
+</div><!-- /app-layout -->
+
+<script>
+/* ── Shared Studio sidebar (main Studio page-এর মতো) ── */
+(function(){
+  'use strict';
+  function toggleNavGroup(id){
+    var g=document.getElementById(id);
+    if(!g) return;
+    var collapsed=g.classList.toggle('collapsed');
+    var head=g.querySelector('.nav-group-head');
+    if(head) head.setAttribute('aria-expanded',collapsed?'false':'true');
+  }
+  window.toggleNavGroup=toggleNavGroup;
+  var refreshBtn=document.getElementById('refreshBtn');
+  if(refreshBtn){ refreshBtn.addEventListener('click',function(e){ e.preventDefault(); window.location.reload(); }); }
+  function setSidebarState(collapsed){
+    if(collapsed){ document.body.classList.add('sidebar-collapsed'); try{localStorage.setItem('munajat_sidebar_collapsed','true');}catch(e){} }
+    else{ document.body.classList.remove('sidebar-collapsed'); try{localStorage.setItem('munajat_sidebar_collapsed','false');}catch(e){} }
+  }
+  var btnCollapse=document.getElementById('btnCollapseSidebar');
+  if(btnCollapse){ btnCollapse.addEventListener('click',function(e){ e.preventDefault(); setSidebarState(true); }); }
+  var btnExpand=document.getElementById('btnExpandSidebar');
+  if(btnExpand){ btnExpand.addEventListener('click',function(e){ e.preventDefault(); setSidebarState(false); }); }
+  try{ if(localStorage.getItem('munajat_sidebar_collapsed')==='true'){ document.body.classList.add('sidebar-collapsed'); } }catch(e){}
+})();
+</script>
+
+<script>
+/* ── Adobe Stock Tracker — সব তথ্য localStorage-এ, কোনো সার্ভার/কী লাগে না ── */
+(function () {
+  'use strict';
+
+  var LS_KEY = 'munajat_adobe_stock_tracker_v1';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid() { return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function money(n) { return '$' + (Math.round((+n || 0) * 100) / 100).toFixed(2); }
+  function num(n) { return (+n || 0).toLocaleString('en-US'); }
+  function monthKey(dateStr) { return (dateStr || '').slice(0, 7); } /* YYYY-MM */
+  var BN_MONTHS = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  function monthLabel(key) {
+    var p = key.split('-');
+    if (p.length !== 2) return key;
+    var m = parseInt(p[1], 10);
+    return (BN_MONTHS[m - 1] || p[1]) + ' ' + p[0];
+  }
+
+  /* ── Data ── */
+  function emptyData() { return { version: 1, files: [], entries: [] }; }
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return emptyData();
+      var d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) return emptyData();
+      return d;
+    } catch (e) { return emptyData(); }
+  }
+  function save(data) {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  var data = load();
+
+  /* ── Aggregations ── */
+  function fileStats(fileId) {
+    var dl = 0, earn = 0, last = '';
+    data.entries.forEach(function (e) {
+      if (e.fileId !== fileId) return;
+      dl += +e.downloads || 0;
+      earn += +e.earnings || 0;
+      if (!last || e.date > last) last = e.date;
+    });
+    return { downloads: dl, earnings: Math.round(earn * 100) / 100, last: last };
+  }
+  function totals() {
+    var dl = 0, earn = 0;
+    data.entries.forEach(function (e) { dl += +e.downloads || 0; earn += +e.earnings || 0; });
+    var mk = monthKey(todayStr());
+    var mdl = 0, mearn = 0;
+    data.entries.forEach(function (e) {
+      if (monthKey(e.date) === mk) { mdl += +e.downloads || 0; mearn += +e.earnings || 0; }
+    });
+    return { files: data.files.length, downloads: dl, earnings: Math.round(earn * 100) / 100,
+             avg: dl ? earn / dl : 0, monthDownloads: mdl, monthEarnings: Math.round(mearn * 100) / 100, monthKey: mk };
+  }
+  function monthlySeries() {
+    var map = {};
+    data.entries.forEach(function (e) {
+      var k = monthKey(e.date);
+      if (!k) return;
+      if (!map[k]) map[k] = { downloads: 0, earnings: 0 };
+      map[k].downloads += +e.downloads || 0;
+      map[k].earnings += +e.earnings || 0;
+    });
+    var keys = Object.keys(map).sort();
+    var cum = 0;
+    return keys.map(function (k) {
+      cum += map[k].earnings;
+      return { key: k, downloads: map[k].downloads, earnings: Math.round(map[k].earnings * 100) / 100,
+               cumEarnings: Math.round(cum * 100) / 100 };
+    });
+  }
+
+  /* ── Status helpers ── */
+  function setStatus(el, msg, cls) {
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  /* ── Rendering ── */
+  function renderStats() {
+    var t = totals();
+    $('statFiles').textContent = num(t.files);
+    $('statDownloads').textContent = num(t.downloads);
+    $('statEarnings').textContent = money(t.earnings);
+    $('statAvg').textContent = money(t.avg);
+    $('statMonthDl').textContent = num(t.monthDownloads);
+    $('statMonthDlSub').textContent = monthLabel(t.monthKey);
+    $('statMonthEarn').textContent = money(t.monthEarnings);
+    $('statMonthEarnSub').textContent = monthLabel(t.monthKey);
+    var withDl = data.files.filter(function (f) { return fileStats(f.id).downloads > 0; }).length;
+    $('statFilesSub').textContent = withDl + 'টি ফাইলে ডাউনলোড আছে';
+    $('statDownloadsSub').textContent = data.entries.length + 'টি রেকর্ড';
+    $('statEarningsSub').textContent = t.downloads ? ('গড় ' + money(t.avg) + ' / ডাউনলোড') : 'এখনো আয় নেই';
+  }
+
+  function renderFileSelect() {
+    var sel = $('logFile');
+    var cur = sel.value;
+    sel.innerHTML = '';
+    if (!data.files.length) {
+      var o = document.createElement('option');
+      o.value = ''; o.textContent = 'আগে একটি ফাইল যোগ করুন';
+      sel.appendChild(o);
+    }
+    data.files.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f.id; o.textContent = f.title;
+      sel.appendChild(o);
+    });
+    if (cur) sel.value = cur;
+  }
+
+  function renderBestsellers() {
+    var by = document.querySelector('#rankSeg button.on');
+    var key = by ? by.getAttribute('data-rank') : 'downloads';
+    var box = $('bestsellerList');
+    var rows = data.files.map(function (f) {
+      var s = fileStats(f.id);
+      return { file: f, downloads: s.downloads, earnings: s.earnings };
+    }).filter(function (r) { return r.downloads > 0 || r.earnings > 0; })
+      .sort(function (a, b) { return key === 'earnings' ? b.earnings - a.earnings : b.downloads - a.downloads; })
+      .slice(0, 10);
+    if (!rows.length) {
+      box.innerHTML = '<div class="empty">এখনো কোনো বেস্টসেলার নেই — ডাউনলোড/আয় লিখলে এখানে সেরা ফাইলগুলো দেখা যাবে।</div>';
+      return;
+    }
+    box.innerHTML = '';
+    rows.forEach(function (r, i) {
+      var div = document.createElement('div');
+      div.className = 'rank-row';
+      var noCls = i === 0 ? ' top1' : (i === 1 ? ' top2' : (i === 2 ? ' top3' : ''));
+      div.innerHTML = '<div class="rank-no' + noCls + '">' + (i + 1) + '</div>' +
+        '<div class="rank-title"></div>' +
+        '<div class="rank-val">' + (key === 'earnings' ? money(r.earnings) : num(r.downloads) + ' ডাউনলোড') +
+        '<small>' + (key === 'earnings' ? num(r.downloads) + ' ডাউনলোড' : money(r.earnings)) + '</small></div>';
+      div.querySelector('.rank-title').textContent = r.file.title;
+      box.appendChild(div);
+    });
+  }
+
+  function renderFileTable() {
+    var q = ($('fileSearch').value || '').trim().toLowerCase();
+    var sort = $('fileSort').value;
+    var rows = data.files.map(function (f) {
+      var s = fileStats(f.id);
+      return { file: f, downloads: s.downloads, earnings: s.earnings, last: s.last };
+    });
+    if (q) {
+      rows = rows.filter(function (r) {
+        var hay = (r.file.title + ' ' + (r.file.category || '') + ' ' + (r.file.tags || []).join(' ')).toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+    }
+    rows.sort(function (a, b) {
+      if (sort === 'earnings') return b.earnings - a.earnings;
+      if (sort === 'recent') return (b.file.dateAdded || '') < (a.file.dateAdded || '') ? -1 : 1;
+      if (sort === 'title') return a.file.title.localeCompare(b.file.title, 'bn');
+      return b.downloads - a.downloads;
+    });
+    var tb = $('fileTableBody');
+    tb.innerHTML = '';
+    $('fileTableEmpty').style.display = rows.length ? 'none' : '';
+    $('fileTable').style.display = rows.length ? '' : 'none';
+    rows.forEach(function (r) {
+      var f = r.file;
+      var tr = document.createElement('tr');
+      var titleCell = '<b></b>' + (f.url ? ' <a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="Adobe Stock-এ খুলুন">↗</a>' : '') +
+        '<br><span class="muted">' + esc(f.dateAdded || '') + '</span>';
+      var tagHtml = (f.tags || []).map(function (t) { return '<span class="tag"></span>'; }).join('');
+      tr.innerHTML = '<td>' + titleCell + '</td>' +
+        '<td>' + esc(f.category || '—') + '<br>' + tagHtml + '</td>' +
+        '<td class="num">' + num(r.downloads) + '</td>' +
+        '<td class="num">' + money(r.earnings) + '</td>' +
+        '<td class="num">' + (r.downloads ? money(r.earnings / r.downloads) : '—') + '</td>' +
+        '<td>' + (r.last ? esc(r.last) : '<span class="muted">—</span>') + '</td>' +
+        '<td><button type="button" class="icon-btn" data-del="' + f.id + '">মুছুন</button></td>';
+      tr.querySelector('b').textContent = f.title;
+      var tagSpans = tr.querySelectorAll('.tag');
+      (f.tags || []).forEach(function (t, i) { if (tagSpans[i]) tagSpans[i].textContent = t; });
+      tb.appendChild(tr);
+    });
+    tb.querySelectorAll('[data-del]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-del');
+        var f = null;
+        data.files.forEach(function (x) { if (x.id === id) f = x; });
+        if (!f) return;
+        if (!confirm('"' + f.title + '" ফাইলটি মুছবেন? এর সব ডাউনলোড/আয়ের রেকর্ডও মুছে যাবে।')) return;
+        data.files = data.files.filter(function (x) { return x.id !== id; });
+        data.entries = data.entries.filter(function (e) { return e.fileId !== id; });
+        save(data);
+        renderAll();
+      });
+    });
+  }
+
+  function renderMonthTable() {
+    var series = monthlySeries();
+    var tb = $('monthTableBody');
+    tb.innerHTML = '';
+    $('monthTableEmpty').style.display = series.length ? 'none' : '';
+    series.slice().reverse().forEach(function (m) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>' + esc(monthLabel(m.key)) + '</td>' +
+        '<td class="num">' + num(m.downloads) + '</td>' +
+        '<td class="num">' + money(m.earnings) + '</td>' +
+        '<td class="num">' + (m.downloads ? money(m.earnings / m.downloads) : '—') + '</td>' +
+        '<td class="num">' + money(m.cumEarnings) + '</td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ── Charts (dependency-free canvas) ── */
+  var chartMetric = 'downloads';
+  var chartRange = 6;
+  function drawChart(canvas, points, opts) {
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = canvas.clientWidth || 600;
+    var h = 240;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var padL = 52, padR = 14, padT = 14, padB = 28;
+    var iw = w - padL - padR, ih = h - padT - padB;
+    var max = 0;
+    points.forEach(function (p) { max = Math.max(max, p.v, p.v2 || 0); });
+    if (max <= 0) max = 1;
+    max = max * 1.15;
+    ctx.font = '11px Hind Siliguri, system-ui, sans-serif';
+    ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+    ctx.fillStyle = '#94a3b8';
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= 4; g++) {
+      var y = padT + ih - (ih * g / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      var val = max * g / 4;
+      ctx.textAlign = 'right';
+      ctx.fillText(opts.formatAxis ? opts.formatAxis(val) : String(Math.round(val)), padL - 6, y + 4);
+    }
+    if (!points.length) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748b';
+      ctx.fillText('কোনো তথ্য নেই', padL + iw / 2, padT + ih / 2);
+      return;
+    }
+    var step = points.length > 1 ? iw / (points.length - 1) : iw;
+    function xAt(i) { return padL + (points.length > 1 ? step * i : iw / 2); }
+    function yAt(v) { return padT + ih - (ih * v / max); }
+    if (opts.bars) {
+      var bw = Math.min(42, iw / points.length * 0.6);
+      points.forEach(function (p, i) {
+        var x = xAt(i) - bw / 2;
+        var y = yAt(p.v);
+        var grad = ctx.createLinearGradient(0, y, 0, padT + ih);
+        grad.addColorStop(0, '#a78bfa');
+        grad.addColorStop(1, '#14b8a6');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, bw, padT + ih - y);
+      });
+    } else {
+      /* cumulative line (teal) */
+      ctx.beginPath();
+      points.forEach(function (p, i) {
+        var x = xAt(i), y = yAt(p.v2 || 0);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#14b8a6';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      /* monthly line (violet) */
+      ctx.beginPath();
+      points.forEach(function (p, i) {
+        var x = xAt(i), y = yAt(p.v);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      points.forEach(function (p, i) {
+        ctx.beginPath();
+        ctx.arc(xAt(i), yAt(p.v), 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#a78bfa';
+        ctx.fill();
+      });
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8';
+    points.forEach(function (p, i) {
+      if (points.length > 12 && i % 2 === 1) return;
+      ctx.fillText(p.label, xAt(i), h - 8);
+    });
+  }
+
+  function renderCharts() {
+    var series = monthlySeries();
+    var has = series.length > 0;
+    $('chartEmpty').style.display = has ? 'none' : '';
+    var sliced = series;
+    if (chartRange > 0) sliced = series.slice(-chartRange);
+    var fmt = chartMetric === 'earnings' ? function (v) { return '$' + Math.round(v); } : function (v) { return String(Math.round(v)); };
+    var linePoints = sliced.map(function (m) {
+      return { label: m.key.slice(5), v: chartMetric === 'earnings' ? m.earnings : m.downloads,
+               v2: chartMetric === 'earnings' ? m.cumEarnings : null };
+    });
+    /* cumulative for downloads: recompute running total over the sliced window */
+    if (chartMetric === 'downloads') {
+      var run = 0;
+      linePoints.forEach(function (p, i) { run += sliced[i].downloads; p.v2 = run; });
+    }
+    drawChart($('chartLine'), linePoints, { formatAxis: fmt });
+    var barPoints = sliced.map(function (m) {
+      return { label: m.key.slice(5), v: chartMetric === 'earnings' ? m.earnings : m.downloads };
+    });
+    drawChart($('chartBars'), barPoints, { bars: true, formatAxis: fmt });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderFileSelect();
+    renderBestsellers();
+    renderFileTable();
+    renderMonthTable();
+    renderCharts();
+  }
+
+  /* ── Add file ── */
+  $('btnAddFile').addEventListener('click', function () {
+    var title = $('fTitle').value.trim();
+    var url = $('fUrl').value.trim();
+    var date = $('fDate').value || todayStr();
+    var cat = $('fCategory').value;
+    var tags = $('fTags').value.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    if (!title) { setStatus($('addFileStatus'), 'ফাইলের শিরোনাম দিন।', 'err'); return; }
+    if (url && !/^https?:\/\//i.test(url)) { setStatus($('addFileStatus'), 'URL https:// দিয়ে শুরু হতে হবে।', 'err'); return; }
+    var dup = data.files.some(function (f) { return f.title.toLowerCase() === title.toLowerCase(); });
+    if (dup) { setStatus($('addFileStatus'), 'এই শিরোনামের ফাইল আগেই আছে — শিরোনাম বদলে আবার চেষ্টা করুন।', 'err'); return; }
+    data.files.push({ id: uid(), title: title, url: url, dateAdded: date, category: cat, tags: tags });
+    save(data);
+    $('fTitle').value = ''; $('fUrl').value = ''; $('fTags').value = ''; $('fCategory').value = '';
+    setStatus($('addFileStatus'), 'ফাইল যোগ হয়েছে: ' + title, 'ok');
+    renderAll();
+  });
+
+  /* ── Log downloads/earnings ── */
+  $('btnAddLog').addEventListener('click', function () {
+    var fileId = $('logFile').value;
+    var date = $('logDate').value;
+    var dl = parseInt($('logDownloads').value, 10);
+    var earn = parseFloat($('logEarnings').value);
+    if (!fileId) { setStatus($('logStatus'), 'আগে একটি ফাইল যোগ করুন।', 'err'); return; }
+    if (!date) { setStatus($('logStatus'), 'তারিখ দিন।', 'err'); return; }
+    if (isNaN(dl) || dl < 0) { setStatus($('logStatus'), 'ডাউনলোড সংখ্যা ০ বা বেশি পূর্ণ সংখ্যা হতে হবে।', 'err'); return; }
+    if (isNaN(earn) || earn < 0) { setStatus($('logStatus'), 'আয় ০ বা বেশি সংখ্যা হতে হবে।', 'err'); return; }
+    earn = Math.round(earn * 100) / 100;
+    var existing = null;
+    data.entries.forEach(function (e) { if (e.fileId === fileId && e.date === date) existing = e; });
+    if (existing) {
+      existing.downloads = (+existing.downloads || 0) + dl;
+      existing.earnings = Math.round(((+existing.earnings || 0) + earn) * 100) / 100;
+      setStatus($('logStatus'), 'একই তারিখের আগের রেকর্ডের সঙ্গে যোগ করা হয়েছে।', 'ok');
+    } else {
+      data.entries.push({ id: uid(), fileId: fileId, date: date, downloads: dl, earnings: earn });
+      setStatus($('logStatus'), 'রেকর্ড যোগ হয়েছে: ' + dl + ' ডাউনলোড, ' + money(earn) + ' (' + date + ')।', 'ok');
+    }
+    save(data);
+    $('logDownloads').value = ''; $('logEarnings').value = '';
+    renderAll();
+  });
+
+  /* ── Search / sort / chart toggles ── */
+  $('fileSearch').addEventListener('input', renderFileTable);
+  $('fileSort').addEventListener('change', renderFileTable);
+  document.querySelectorAll('#rankSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#rankSeg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      renderBestsellers();
+    });
+  });
+  document.querySelectorAll('#chartMetricSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#chartMetricSeg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      chartMetric = b.getAttribute('data-metric');
+      renderCharts();
+    });
+  });
+  document.querySelectorAll('#chartRangeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#chartRangeSeg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      chartRange = parseInt(b.getAttribute('data-range'), 10);
+      renderCharts();
+    });
+  });
+  window.addEventListener('resize', function () { renderCharts(); });
+
+  /* ── CSV parsing ── */
+  function parseCsvLine(line) {
+    var out = [], cur = '', inQ = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (inQ) {
+        if (c === '"') {
+          if (line[i + 1] === '"') { cur += '"'; i++; } else { inQ = false; }
+        } else { cur += c; }
+      } else if (c === '"') { inQ = true; }
+      else if (c === ',') { out.push(cur); cur = ''; }
+      else { cur += c; }
+    }
+    out.push(cur);
+    return out.map(function (s) { return s.trim(); });
+  }
+  function csvEscape(v) {
+    var s = String(v == null ? '' : v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function importCsvText(text) {
+    var lines = text.split(/\r\n|\r|\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) { setStatus($('csvStatus'), 'CSV খালি — আগে CSV পেস্ট করুন।', 'err'); return; }
+    var header = parseCsvLine(lines[0]).map(function (h) { return h.toLowerCase().replace(/^\uFEFF/, ''); });
+    var iTitle = header.indexOf('file_title');
+    var iDate = header.indexOf('date');
+    var iDl = header.indexOf('downloads');
+    var iEarn = header.indexOf('earnings_usd');
+    if (iTitle < 0 || iDate < 0 || iDl < 0 || iEarn < 0) {
+      setStatus($('csvStatus'), 'হেডার মেলেনি — প্রথম লাইনে ঠিক এভাবে লিখুন: file_title,date,downloads,earnings_usd', 'err');
+      return;
+    }
+    var autoCreate = $('csvAutoCreate').checked;
+    var added = 0, merged = 0, created = 0, skipped = 0;
+    var problems = [];
+    for (var r = 1; r < lines.length; r++) {
+      var cols = parseCsvLine(lines[r]);
+      var title = cols[iTitle] || '';
+      var date = cols[iDate] || '';
+      var dl = parseInt(cols[iDl], 10);
+      var earn = parseFloat(cols[iEarn]);
+      if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(dl) || dl < 0 || isNaN(earn) || earn < 0) {
+        skipped++;
+        problems.push('লাইন ' + (r + 1) + ': ভুল ফরম্যাট (শিরোনাম/তারিখ/সংখ্যা যাচাই করুন)');
+        continue;
+      }
+      var file = null;
+      data.files.forEach(function (f) { if (f.title.toLowerCase() === title.toLowerCase()) file = f; });
+      if (!file) {
+        if (!autoCreate) {
+          skipped++;
+          problems.push('লাইন ' + (r + 1) + ': "' + title + '" ফাইলটি নেই (অটো-তৈরি বন্ধ আছে)');
+          continue;
+        }
+        file = { id: uid(), title: title, url: '', dateAdded: date, category: '', tags: [] };
+        data.files.push(file);
+        created++;
+      }
+      earn = Math.round(earn * 100) / 100;
+      var existing = null;
+      data.entries.forEach(function (e) { if (e.fileId === file.id && e.date === date) existing = e; });
+      if (existing) {
+        existing.downloads = (+existing.downloads || 0) + dl;
+        existing.earnings = Math.round(((+existing.earnings || 0) + earn) * 100) / 100;
+        merged++;
+      } else {
+        data.entries.push({ id: uid(), fileId: file.id, date: date, downloads: dl, earnings: earn });
+        added++;
+      }
+    }
+    save(data);
+    renderAll();
+    var msg = added + 'টি নতুন রেকর্ড, ' + merged + 'টি আগের রেকর্ডের সঙ্গে যোগ, ' + created + 'টি নতুন ফাইল তৈরি, ' + skipped + 'টি লাইন বাদ।';
+    setStatus($('csvStatus'), msg, skipped ? 'busy' : 'ok');
+    $('csvResult').textContent = problems.length ? problems.slice(0, 10).join('\n') + (problems.length > 10 ? '\n…আরও ' + (problems.length - 10) + 'টি সমস্যা' : '') : '';
+  }
+
+  $('btnImportCsv').addEventListener('click', function () { importCsvText($('csvText').value); });
+  $('btnLoadCsvFile').addEventListener('click', function () { $('csvFileInput').click(); });
+  $('csvFileInput').addEventListener('change', function () {
+    var f = $('csvFileInput').files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { $('csvText').value = String(rd.result || ''); importCsvText($('csvText').value); };
+    rd.onerror = function () { setStatus($('csvStatus'), 'ফাইল পড়া যায়নি।', 'err'); };
+    rd.readAsText(f);
+    $('csvFileInput').value = '';
+  });
+
+  /* ── Export / Import JSON ── */
+  function downloadBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $('btnExportJson').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, 'adobe-stock-tracker-backup-' + todayStr() + '.json');
+    setStatus($('backupStatus'), 'JSON ব্যাকআপ ডাউনলোড হচ্ছে — ' + data.files.length + 'টি ফাইল, ' + data.entries.length + 'টি রেকর্ড।', 'ok');
+  });
+  $('btnExportCsv').addEventListener('click', function () {
+    var lines = ['file_title,date,downloads,earnings_usd'];
+    data.entries.slice().sort(function (a, b) { return (a.date < b.date ? -1 : 1); }).forEach(function (e) {
+      var f = null;
+      data.files.forEach(function (x) { if (x.id === e.fileId) f = x; });
+      lines.push([csvEscape(f ? f.title : '(মোছা ফাইল)'), e.date, e.downloads, (+e.earnings || 0).toFixed(2)].join(','));
+    });
+    var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    downloadBlob(blob, 'adobe-stock-tracker-records-' + todayStr() + '.csv');
+    setStatus($('backupStatus'), 'CSV এক্সপোর্ট ডাউনলোড হচ্ছে — ' + data.entries.length + 'টি রেকর্ড।', 'ok');
+  });
+  $('btnImportJson').addEventListener('click', function () { $('jsonFileInput').click(); });
+  $('jsonFileInput').addEventListener('change', function () {
+    var f = $('jsonFileInput').files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var d = JSON.parse(String(rd.result || ''));
+        if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) throw new Error('bad');
+        if (!confirm('বর্তমান সব তথ্য বদলে ' + d.files.length + 'টি ফাইল ও ' + d.entries.length + 'টি রেকর্ডের ব্যাকআপ ফেরানো হবে। চালিয়ে যাবেন?')) return;
+        data = d;
+        save(data);
+        renderAll();
+        setStatus($('backupStatus'), 'ব্যাকআপ ফেরানো হয়েছে: ' + d.files.length + 'টি ফাইল, ' + d.entries.length + 'টি রেকর্ড।', 'ok');
+      } catch (e) {
+        setStatus($('backupStatus'), 'এই JSON ফাইলটি এই ট্র্যাকারের ব্যাকআপ নয় — ফাইলটি যাচাই করুন।', 'err');
+      }
+    };
+    rd.onerror = function () { setStatus($('backupStatus'), 'ফাইল পড়া যায়নি।', 'err'); };
+    rd.readAsText(f);
+    $('jsonFileInput').value = '';
+  });
+
+  /* ── Fetch portfolio page (CORS expected to block) ── */
+  $('btnFetchPortfolio').addEventListener('click', function () {
+    var url = $('fetchUrl').value.trim();
+    if (!url || !/^https?:\/\//i.test(url)) {
+      setStatus($('fetchStatus'), 'একটি সঠিক URL দিন (https:// দিয়ে শুরু)।', 'err');
+      return;
+    }
+    setStatus($('fetchStatus'), 'Adobe-র পাতা আনার চেষ্টা চলছে…', 'busy');
+    fetch(url, { mode: 'cors', credentials: 'omit' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function (text) {
+        setStatus($('fetchStatus'), 'পাতাটি আনা গেছে (' + text.length + ' অক্ষর), কিন্তু Adobe-র পাতা থেকে ডাউনলোডের সংখ্যা নির্ভরযোগ্যভাবে পড়া যায় না — এখানে কিছু যোগ করা হয়নি। ম্যানুয়াল/CSV পথই ব্যবহার করুন।', 'busy');
+      })
+      .catch(function (err) {
+        setStatus($('fetchStatus'), 'আনা যায়নি — Adobe CORS বাধা দেয়, তাই ব্রাউজার থেকে তাদের পাতা পড়া যায় না (' + (err && err.message ? err.message : 'CORS / নেটওয়ার্ক বাধা') + ')। এটাই স্বাভাবিক — ম্যানুয়াল বা CSV দিয়ে ট্র্যাক করুন, কোনো সংখ্যা অনুমান করে বসানো হয়নি।', 'err');
+      });
+  });
+
+  /* ── Clear all ── */
+  $('btnClearAll').addEventListener('click', function () {
+    if (!confirm('সব ফাইল ও রেকর্ড মুছে যাবে। আগে JSON ব্যাকআপ নিয়েছেন তো?')) return;
+    data = emptyData();
+    save(data);
+    renderAll();
+    setStatus($('clearStatus'), 'সব তথ্য মোছা হয়েছে।', 'ok');
+  });
+
+  /* ── Init ── */
+  $('fDate').value = todayStr();
+  $('logDate').value = todayStr();
+  renderAll();
+})();
+</script>
+</body>
+</html>
