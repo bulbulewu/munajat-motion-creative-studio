@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
   * { box-sizing: border-box; }
   body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
   a { color: #38bdf8; }
@@ -50,9 +51,35 @@
   input[type="range"] { width: 100%; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   @media (max-width: 700px) { .row2 { grid-template-columns: 1fr; } }
+body{font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;}
+.mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.mm-bg-anim i{position:absolute;display:block;pointer-events:none}
+.mm-blob{border-radius:50%;filter:blur(70px);opacity:.5}
+.mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%);animation:mm-drift1 78s ease-in-out infinite alternate}
+.mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%);animation:mm-drift2 96s ease-in-out infinite alternate}
+.mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%);animation:mm-drift3 110s ease-in-out infinite alternate}
+@keyframes mm-drift1{to{transform:translate(90px,60px) scale(1.12)}}
+@keyframes mm-drift2{to{transform:translate(-70px,80px) scale(1.08)}}
+@keyframes mm-drift3{to{transform:translate(60px,-70px) scale(1.15)}}
+.mm-stars{inset:0;background-image:radial-gradient(1px 1px at 20px 30px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 130px 90px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 220px 150px,rgba(255,255,255,.85) 50%,transparent 51%),radial-gradient(1px 1px at 300px 60px,rgba(255,255,255,.55) 50%,transparent 51%),radial-gradient(1px 1px at 90px 200px,rgba(255,255,255,.55) 50%,transparent 51%);background-size:340px 260px;opacity:.5;animation:mm-twinkle 4.2s ease-in-out infinite alternate,mm-star-drift 180s linear infinite}
+.mm-stars-2{background-size:520px 380px;opacity:.38;animation-duration:6.5s,220s}
+.mm-stars-3{background-size:680px 520px;opacity:.28;animation-duration:8.5s,240s}
+@keyframes mm-twinkle{from{opacity:.22}to{opacity:.55}}
+@keyframes mm-star-drift{to{background-position:340px 260px}}
+.wrap{position:relative;z-index:1}
+.topbar{position:sticky;top:0;z-index:200;background:rgba(11,17,32,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #1e293b;padding:10px 4px}
+h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{position:relative;border-radius:24px !important;background:rgba(17,26,46,.85) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.card::before{content:'';position:absolute;top:0;left:28px;right:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(20,184,166,.75),transparent);pointer-events:none}
+.btn{background:linear-gradient(135deg,#7c3aed,#0d9488)}
+.mm-rv{opacity:0;transform:translateY(18px) scale(.98);transition:opacity .6s ease,transform .6s cubic-bezier(.22,.61,.36,1)}
+.mm-rv-in{opacity:1;transform:translateY(0) scale(1)}
+.mm-rv-done{transition:none;transform:none}
+@media (prefers-reduced-motion:reduce){.mm-bg-anim i{animation:none !important}.mm-rv,.mm-rv-in{opacity:1 !important;transform:none !important;transition:none !important}}
 </style>
 </head>
 <body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i><i class="mm-stars mm-stars-1"></i><i class="mm-stars mm-stars-2"></i><i class="mm-stars mm-stars-3"></i></div>
 <div class="wrap">
   <div class="topbar">
     <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
@@ -360,6 +387,37 @@
   $('promptSpeed').addEventListener('input', function () {
     $('promptSpeedVal').textContent = $('promptSpeed').value;
   });
+})();
+</script>
+<script>
+(function initMmReveal(){
+  try{
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var els = document.querySelectorAll('.wrap > .card, .wrap > section');
+    if(!els.length) return;
+    if(reduceMotion || !('IntersectionObserver' in window)){
+      els.forEach(function(el){ el.classList.add('mm-rv-in'); });
+      return;
+    }
+    els.forEach(function(el){ el.classList.add('mm-rv'); });
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          en.target.classList.add('mm-rv-in');
+          io.unobserve(en.target);
+          setTimeout(function(){ en.target.classList.add('mm-rv-done'); }, 750);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function(el){ io.observe(el); });
+    document.addEventListener('focusin', function(ev){
+      var card = ev.target && ev.target.closest ? ev.target.closest('.mm-rv') : null;
+      if(card){
+        card.classList.add('mm-rv-in');
+        setTimeout(function(){ card.classList.add('mm-rv-done'); }, 100);
+      }
+    });
+  }catch(e){}
 })();
 </script>
 </body>

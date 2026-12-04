@@ -25,6 +25,14 @@
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --accent-cyan: #38bdf8;
+    /* Munajat brand identity — violet → teal (own colours, never the reference site's gold) */
+    --acc-1: #7c3aed;
+    --acc-2: #14b8a6;
+    --acc-grad: linear-gradient(135deg, #7c3aed, #0d9488);
+    --sidebar-bg: rgba(14, 18, 36, 0.88);
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --star-c: rgba(255, 255, 255, 0.85);
+    --star-c-dim: rgba(255, 255, 255, 0.55);
   }
   body.theme-oled {
     --bg: #000000;
@@ -80,14 +88,14 @@
   }
 
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
+  body{margin:0;font-family:'Hind Siliguri',system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);transition:background .2s,color .2s}
   header{padding:18px 20px 8px}
-  header h1{margin:0;font-size:26px;background:linear-gradient(90deg,#a78bfa,var(--accent-cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .wrap{width:95%;max-width:1360px;margin:0 auto;padding:0 16px 40px}
-  @media(min-width:1920px){.wrap{max-width:1520px}}
+  header h1{margin:0;font-size:26px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .wrap{width:95%;max-width:1200px;margin:0 auto;padding:0 16px 40px}
+  @media(min-width:1920px){.wrap{max-width:1200px}}
   @media(max-width:768px){.wrap{width:98%;padding:0 8px 30px}}
   
-  .card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;padding:16px;margin:14px 0}
+  .card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:24px;padding:16px;margin:14px 0}
   label{font-weight:600;font-size:13px;display:block;margin-bottom:6px}
   textarea{width:100%;min-height:170px;background:var(--input-bg);color:var(--text);border:1px solid var(--input-border);border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
   
@@ -103,7 +111,7 @@
   button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600}
   .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .sec{background:#334155;color:#fff}
-  .full{background:var(--accent);color:#fff;width:100%}
+  .full{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;width:100%}
   .green{background:#16a34a;color:#fff}
   .red{background:#dc2626;color:#fff}
   #dl{background:#16a34a;color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:10px;font-weight:700}
@@ -1323,7 +1331,7 @@
     font-size: 17px;
     font-weight: 800;
     letter-spacing: -0.3px;
-    background: linear-gradient(90deg, #a78bfa, var(--accent-cyan));
+    background: linear-gradient(90deg, #a78bfa, #14b8a6);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -1331,7 +1339,7 @@
   .version-pill {
     font-size: 11px;
     font-weight: 700;
-    background: #0284c7;
+    background: linear-gradient(135deg, #7c3aed, #0d9488);
     color: #fff;
     padding: 2px 7px;
     border-radius: 99px;
@@ -1483,10 +1491,10 @@
     background: transparent !important;
   }
   .app-sidebar {
-    background: rgba(13, 17, 32, 0.94) !important;
+    background: var(--sidebar-bg) !important;
     backdrop-filter: blur(16px) !important;
     -webkit-backdrop-filter: blur(16px) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
   }
   .card {
     background: rgba(17, 24, 39, 0.88) !important;
@@ -1519,10 +1527,10 @@
   }
   
   .app-sidebar {
-    background: rgba(14, 18, 36, 0.88) !important;
+    background: var(--sidebar-bg) !important;
     backdrop-filter: blur(24px) !important;
     -webkit-backdrop-filter: blur(24px) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-right: 1px solid var(--sidebar-border) !important;
     box-shadow: 4px 0 30px rgba(0, 0, 0, 0.35);
   }
 
@@ -1530,24 +1538,36 @@
   .app-main-content {
     flex: 1;
     min-width: 0;
-    padding: 24px 36px 60px !important;
+    padding: 32px 36px 64px !important;
     box-sizing: border-box;
     overflow-x: hidden;
   }
 
   /* FluxMove Floating Glass Cards with Neon Subtle Edge */
   .card {
-    max-width: 1440px !important;
-    margin: 0 auto 24px auto !important;
+    max-width: 1200px !important;
+    margin: 0 auto 32px auto !important;
     background: rgba(18, 18, 38, 0.68) !important;
     backdrop-filter: blur(24px) !important;
     -webkit-backdrop-filter: blur(24px) !important;
     border: 1px solid rgba(255, 255, 255, 0.09) !important;
-    border-radius: 20px !important;
+    border-radius: 24px !important;
     padding: 24px 28px !important;
     transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.42), 0 0 1px rgba(255, 255, 255, 0.1) !important;
     position: relative;
+  }
+
+  /* Violet → teal gradient hairline along the top edge of every card */
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 28px;
+    right: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.75), rgba(20, 184, 166, 0.75), transparent);
+    pointer-events: none;
   }
 
   .card:hover {
@@ -1560,9 +1580,9 @@
     background: rgba(13, 17, 34, 0.92) !important;
     backdrop-filter: blur(24px) !important;
     -webkit-backdrop-filter: blur(24px) !important;
-    border-radius: 20px !important;
-    margin: 0 auto 24px auto !important;
-    max-width: 1520px !important;
+    border-radius: 24px !important;
+    margin: 0 auto 32px auto !important;
+    max-width: 1200px !important;
   }
 
   /* Interactive Hover Physics for every block and input */
@@ -1584,11 +1604,11 @@
     box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25), 0 0 24px rgba(168, 85, 247, 0.25) !important;
   }
 
-  /* FluxMove Active Tab Style with Gradient Glow */
+  /* FluxMove Active Tab Style with Gradient Glow — Munajat violet → teal */
   .sidebar-nav .tabbtn.active {
-    background: linear-gradient(135deg, #7c3aed, #a855f7, #ec4899) !important;
+    background: linear-gradient(135deg, #7c3aed, #0d9488) !important;
     color: #ffffff !important;
-    box-shadow: 0 0 25px rgba(124, 58, 237, 0.55), 0 4px 15px rgba(236, 72, 153, 0.35) !important;
+    box-shadow: 0 0 25px rgba(124, 58, 237, 0.5), 0 4px 15px rgba(20, 184, 166, 0.35) !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
     transform: translateX(4px);
   }
@@ -1642,6 +1662,32 @@
     color: #0f172a !important;
   }
 
+  /* ── Sidebar follows the theme (light-theme bug fix: the sidebar used to
+     stay dark glass under Slate Light because its background was hardcoded) ── */
+  body.theme-oled .app-sidebar {
+    background: rgba(0, 0, 0, 0.9) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  body.theme-cyberpunk .app-sidebar {
+    background: rgba(22, 8, 47, 0.88) !important;
+    border-right: 1px solid rgba(217, 70, 239, 0.25) !important;
+  }
+  body.theme-emerald .app-sidebar {
+    background: rgba(4, 46, 34, 0.85) !important;
+    border-right: 1px solid rgba(52, 211, 153, 0.25) !important;
+  }
+  body.theme-slate .app-sidebar {
+    background: rgba(255, 255, 255, 0.86) !important;
+    border-right: 1px solid rgba(15, 23, 42, 0.1) !important;
+    box-shadow: 4px 0 30px rgba(15, 23, 42, 0.12);
+  }
+  body.theme-slate .sidebar-nav .tabbtn:hover:not(.active) {
+    color: var(--text) !important;
+  }
+  body.theme-slate .sidebar-nav .tabbtn {
+    color: var(--text-muted);
+  }
+
 
   /* ── Sidebar Hide / Fullscreen Mode (v6.2.24) ── */
   .sidebar-toggle-btn {
@@ -1667,7 +1713,7 @@
     top: 18px;
     left: 18px;
     z-index: 9999;
-    background: linear-gradient(135deg, #7c3aed, #ec4899);
+    background: linear-gradient(135deg, #7c3aed, #0d9488);
     border: 1px solid rgba(255, 255, 255, 0.25);
     color: #ffffff;
     border-radius: 10px;
@@ -1703,10 +1749,72 @@
 
   /* ── Fix 2 UI polish (v1.0.0): readable base size, card/button contrast ── */
   body { font-size: 14px; line-height: 1.55; }
-  .card { border-radius: 14px; }
+  .card { border-radius: 24px; }
   .sidebar-brand h2 { font-size: 17px; line-height: 1.25; }
   .sidebar-nav .tabbtn { font-size: 14px; }
   button, .action-btn-sm { letter-spacing: .01em; }
+
+  /* ══════════════════════════════════════════════════════════════════
+     MUNAJAT REDESIGN v3.1 — look-only (no behaviour changed)
+     Violet → teal brand identity · animated background · sticky top bar
+     cardless settings rows · scroll reveal · theme follows everywhere
+     ══════════════════════════════════════════════════════════════════ */
+
+  /* ── Animated background: twinkling stars + drifting violet/teal glows ──
+     CSS-only, fixed behind everything (z-index 0), never intercepts clicks. */
+  .mm-bg-anim { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .mm-bg-anim i { position: absolute; display: block; pointer-events: none; }
+  .mm-blob { border-radius: 50%; filter: blur(70px); opacity: .5; }
+  .mm-blob-1 { width: 520px; height: 520px; left: -120px; top: -140px; background: radial-gradient(circle, rgba(124, 58, 237, .55), transparent 65%); animation: mm-drift1 78s ease-in-out infinite alternate; }
+  .mm-blob-2 { width: 460px; height: 460px; right: -100px; top: 22%; background: radial-gradient(circle, rgba(20, 184, 166, .45), transparent 65%); animation: mm-drift2 96s ease-in-out infinite alternate; }
+  .mm-blob-3 { width: 420px; height: 420px; left: 38%; bottom: -160px; background: radial-gradient(circle, rgba(139, 92, 246, .4), transparent 65%); animation: mm-drift3 110s ease-in-out infinite alternate; }
+  @keyframes mm-drift1 { to { transform: translate(90px, 60px) scale(1.12); } }
+  @keyframes mm-drift2 { to { transform: translate(-70px, 80px) scale(1.08); } }
+  @keyframes mm-drift3 { to { transform: translate(60px, -70px) scale(1.15); } }
+  .mm-stars { inset: 0; background-image:
+    radial-gradient(1px 1px at 20px 30px, var(--star-c) 50%, transparent 51%),
+    radial-gradient(1px 1px at 130px 90px, var(--star-c-dim) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 220px 150px, var(--star-c) 50%, transparent 51%),
+    radial-gradient(1px 1px at 300px 60px, var(--star-c-dim) 50%, transparent 51%),
+    radial-gradient(1px 1px at 90px 200px, var(--star-c-dim) 50%, transparent 51%);
+    background-size: 340px 260px; opacity: .5;
+    animation: mm-twinkle 4.2s ease-in-out infinite alternate, mm-star-drift 180s linear infinite; }
+  .mm-stars-2 { background-size: 520px 380px; opacity: .38; animation-duration: 6.5s, 220s; }
+  .mm-stars-3 { background-size: 680px 520px; opacity: .28; animation-duration: 8.5s, 240s; }
+  @keyframes mm-twinkle { from { opacity: .22; } to { opacity: .55; } }
+  @keyframes mm-star-drift { to { background-position: 340px 260px; } }
+  body.theme-slate .mm-stars { --star-c: rgba(124, 58, 237, .6); --star-c-dim: rgba(124, 58, 237, .35); }
+  body.theme-slate .mm-blob { opacity: .35; }
+
+  /* ── Sticky top bar (project name · live menu search · version) ── */
+  .mm-topbar { position: sticky; top: 0; z-index: 200; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 10px 4px; margin-bottom: 8px; background: var(--card-bg); background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--card-border); }
+  .mm-topbar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mm-topbar-brand strong { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; background: linear-gradient(90deg, #a78bfa, #14b8a6); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mm-topbar-search { display: flex; align-items: center; gap: 8px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 99px; padding: 6px 14px; min-width: 220px; flex: 0 1 340px; }
+  .mm-topbar-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font-size: 13.5px; font-family: inherit; padding: 0; }
+  .mm-topbar-search input::placeholder { color: var(--text-muted); }
+
+  /* ── Theme picker as cardless rows (white title, grey body, hairline only) ── */
+  #themeSelectorGroup { display: flex; flex-direction: column; gap: 0; }
+  .theme-choice-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 6px; background: transparent; border: 0; border-bottom: 1px solid var(--card-border); border-radius: 0; font-weight: 600; font-size: 14px; color: var(--text); cursor: pointer; }
+  .theme-choice-btn:last-child { border-bottom: 0; }
+  .theme-choice-btn::before { content: ''; width: 22px; height: 22px; border-radius: 50%; flex: none; border: 2px solid rgba(128, 128, 128, 0.4); }
+  .theme-choice-btn[data-theme="midnight"]::before { background: #0f172a; }
+  .theme-choice-btn[data-theme="oled"]::before { background: #000000; }
+  .theme-choice-btn[data-theme="cyberpunk"]::before { background: #16082f; }
+  .theme-choice-btn[data-theme="emerald"]::before { background: #064e3b; }
+  .theme-choice-btn[data-theme="slate"]::before { background: #f8fafc; }
+  .theme-choice-btn.active { background: linear-gradient(90deg, rgba(124, 58, 237, 0.14), rgba(20, 184, 166, 0.1)); box-shadow: inset 3px 0 0 #7c3aed; }
+  .theme-choice-btn.active::after { content: '✓ চালু আছে'; margin-left: auto; font-size: 12px; font-weight: 700; color: #10b981; white-space: nowrap; }
+
+  /* ── Scroll reveal (JS adds .mm-rv; observer reveals on entry) ── */
+  .mm-rv { opacity: 0; transform: translateY(18px) scale(0.98); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .mm-rv-in { opacity: 1; transform: translateY(0) scale(1); }
+  .mm-rv-done { transition: none; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .mm-bg-anim i { animation: none !important; }
+    .mm-rv, .mm-rv-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  }
 </style>
   <link rel="stylesheet" href="motion_creator_2.css">
   <script src="motion_creator_2.js"></script>
@@ -1719,6 +1827,8 @@
   <script src="motion_creator_2_gaps6.js"></script>
 </head>
 <body>
+<!-- Munajat redesign v3.1: animated background layer (CSS-only stars + violet/teal glows, behind everything, never intercepts clicks) -->
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i><i class="mm-stars mm-stars-1"></i><i class="mm-stars mm-stars-2"></i><i class="mm-stars mm-stars-3"></i></div>
 <!-- Web-version scope notice (public link edition, v2.0): KothaShilpi, AI Video Maker and Scheduler now run in the browser too. Desktop-only: NVENC video render, 4K upscaler. -->
 <div id="webScopeNotice" style="position:relative;z-index:9999;background:#0c4a6e;color:#e0f2fe;font:13px/1.6 system-ui,sans-serif;padding:8px 14px;text-align:center;border-bottom:1px solid #075985">🌐 <b>ওয়েব ভার্সন v2.0 (ব্রাউজার-অনলি):</b> এখানে Motion Creator, Promptify Pro, কথাশিল্পী ভয়েস, AI Video Maker ও Scheduler চলবে। NVENC ভিডিও রেন্ডার ও 4K আপস্কেলারের জন্য Windows ডেস্কটপ অ্যাপ লাগবে। <span style="opacity:.85">Web version v2.0 (browser-only): Motion Creator, Promptify Pro, KothaShilpi voice, AI Video Maker &amp; Scheduler work here. NVENC render and 4K upscaler need the Windows desktop app.</span> <button type="button" onclick="document.getElementById('webScopeNotice').remove()" style="margin-left:8px;background:transparent;border:1px solid #7dd3fc;color:#e0f2fe;border-radius:6px;padding:1px 8px;cursor:pointer">✕</button></div>
 <!-- Floating Button to Restore Sidebar when collapsed (v6.2.24) -->
@@ -1733,7 +1843,7 @@
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:#059669;color:#fff">Web Online · v1.0.0</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.0.0</span>
           </div>
         </div>
       </div>
@@ -1748,9 +1858,9 @@
 
     <!-- Sidebar Menu Options (Attached Image 1) -->
     <nav class="sidebar-nav tabs">
-      <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(147, 51, 234, 0.28), rgba(59, 130, 246, 0.28));border:1px solid #a855f7"><span>⚡</span> <span>Master Prompt Hub</span></button>
+      <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></button>
       <button type="button" id="tabBtnTool" class="tabbtn active" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
-      <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(234, 179, 8, 0.22), rgba(249, 115, 22, 0.22));border:1px solid #eab308;color:#fef08a"><span>✨</span> <span>Motion Creator 2</span></button>
+      <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></button>
       <button type="button" id="tabBtnPromptify" class="tabbtn" onclick="showTab('promptify')"><span>🪄</span> <span>Promptify Pro</span></button>
       <button type="button" id="tabBtnEditor" class="tabbtn" onclick="showTab('editor')"><span>🎞</span> <span>Video Editor</span></button>
       <a href="ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
@@ -1775,6 +1885,15 @@
 
   <!-- ── Main Content Area ── -->
   <main id="appMain" class="app-main-content">
+    <!-- Munajat redesign v3.1: sticky top bar (project name · live menu search · version) -->
+    <div class="mm-topbar">
+      <div class="mm-topbar-brand">
+        <img src="assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:26px;height:26px;border-radius:7px">
+        <strong>Munajat Motion Video Studio</strong>
+        <span class="version-pill">v1.0.0</span>
+      </div>
+      <div class="mm-topbar-search"><span aria-hidden="true">🔎</span><input type="search" id="mmMenuSearch" placeholder="মেনু খুঁজুন… / Search menu…" aria-label="মেনু খুঁজুন"></div>
+    </div>
     <!-- ══════════════════════════════════════════════════════════════════
        ⚡ MASTER PROMPT HUB (AUTOMATED AI WORKFLOW & 1-CLICK SYNC - v6.2.30)
        ══════════════════════════════════════════════════════════════════ -->
@@ -3134,10 +3253,10 @@
     </div>
 
     <!-- Multiple Themes Switcher -->
-    <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;margin-bottom:14px">
+    <div style="background:transparent;border:0;border-bottom:1px solid var(--card-border);border-radius:0;padding:20px 4px;margin-bottom:0">
       <h3 style="margin:0 0 8px;color:var(--text)">🎨 Studio Theme / থিম নির্বাচন</h3>
       <p class="hint" style="margin:0 0 12px;font-size:13px">Choose your preferred appearance for the entire studio UI (saved automatically):</p>
-      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--input-bg);border:1px solid var(--input-border);border-radius:8px;padding:10px 14px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;border-bottom:1px solid var(--card-border);border-radius:0;padding:12px 4px;margin-bottom:12px">
         <div style="display:flex;align-items:center;gap:10px">
           <span style="font-size:18px">✨</span>
           <div>
@@ -3150,22 +3269,22 @@
           <span id="toggleCosmicBgLabel">Enabled</span>
         </label>
       </div>
-      <div id="themeSelectorGroup" style="display:flex;flex-wrap:wrap;gap:10px">
-        <button type="button" class="theme-choice-btn active" data-theme="midnight" style="background:#0f172a;border:2px solid #2563eb;color:#38bdf8;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🌙 Midnight Dark (Default)</button>
-        <button type="button" class="theme-choice-btn" data-theme="oled" style="background:#000000;border:1px solid #3f3f46;color:#f4f4f5;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🖤 Pure OLED Black</button>
-        <button type="button" class="theme-choice-btn" data-theme="cyberpunk" style="background:#16082f;border:1px solid #6b21a8;color:#f472b6;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🌌 Cyberpunk Neon</button>
-        <button type="button" class="theme-choice-btn" data-theme="emerald" style="background:#064e3b;border:1px solid #059669;color:#34d399;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">🌲 Emerald Forest</button>
-        <button type="button" class="theme-choice-btn" data-theme="slate" style="background:#f8fafc;border:1px solid #cbd5e1;color:#0f172a;padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer">☀️ Slate Light</button>
+      <div id="themeSelectorGroup">
+        <button type="button" class="theme-choice-btn active" data-theme="midnight">🌙 Midnight Dark (Default)</button>
+        <button type="button" class="theme-choice-btn" data-theme="oled">🖤 Pure OLED Black</button>
+        <button type="button" class="theme-choice-btn" data-theme="cyberpunk">🌌 Cyberpunk Neon</button>
+        <button type="button" class="theme-choice-btn" data-theme="emerald">🌲 Emerald Forest</button>
+        <button type="button" class="theme-choice-btn" data-theme="slate">☀️ Slate Light</button>
       </div>
     </div>
 
     <!-- ── Font Size / লেখার আকার (বড় লেখা) ── -->
-    <div style="background:var(--card-header);border:1px solid var(--card-border);border-radius:12px;padding:16px;margin-bottom:14px">
+    <div style="background:transparent;border:0;border-bottom:1px solid var(--card-border);border-radius:0;padding:20px 4px;margin-bottom:0">
       <h3 style="margin:0 0 8px;color:var(--text)">🔠 লেখার আকার / Font Size</h3>
       <p class="hint" style="margin:0 0 12px;font-size:13px">ছোট লেখা পড়তে কষ্ট হলে আকার বাড়ান — পুরো অ্যাপের লেখা (মেনু, প্যানেল, বাটন, ইনপুট) সাথে সাথে বড়/ছোট হবে। পছন্দটি সেভ থাকে, রিলোডের পরও একই থাকবে।</p>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <button type="button" id="fontSizeMinusBtn" class="action-btn-sm" style="padding:6px 12px;font-size:14px;font-weight:800" title="লেখা ছোট করুন">A−</button>
-        <input type="range" id="appFontSizeSlider" min="12" max="20" step="1" value="14" style="flex:1;min-width:160px;accent-color:#2563eb;cursor:pointer" aria-label="লেখার আকার">
+        <input type="range" id="appFontSizeSlider" min="12" max="20" step="1" value="14" style="flex:1;min-width:160px;accent-color:#7c3aed;cursor:pointer" aria-label="লেখার আকার">
         <button type="button" id="fontSizePlusBtn" class="action-btn-sm" style="padding:6px 12px;font-size:14px;font-weight:800" title="লেখা বড় করুন">A+</button>
         <span id="appFontSizeValue" style="font-size:13px;font-weight:700;color:#38bdf8;min-width:44px;text-align:center">14px</span>
         <button type="button" id="bigTextToggleBtn" class="action-btn-sm action-btn-primary" style="padding:7px 16px;font-weight:700" title="এক ক্লিকে বড় লেখা চালু/বন্ধ করুন">🔠 বড় লেখা</button>
@@ -11605,27 +11724,26 @@ function displayStockExportCard(job) {
   }
 }
 
-/* ── Multiple Theme Switcher ── */
-function setTheme(theme) {
-  document.body.className = theme === 'midnight' ? '' : `theme-${theme}`;
+/* ── Multiple Theme Switcher ──
+   Redesign v3.1: preserves every body class (sidebar-collapsed etc.) instead
+   of wiping className, and shows the green "✓ সেভ হয়েছে" toast on a
+   user-initiated change (initial load stays silent). */
+function setTheme(theme, opts) {
+  var silent = !!(opts && opts.silent);
+  document.body.classList.remove('theme-oled', 'theme-cyberpunk', 'theme-emerald', 'theme-slate');
+  if (theme !== 'midnight') document.body.classList.add('theme-' + theme);
   try { localStorage.setItem('munajat_theme', theme); } catch(e){}
   document.querySelectorAll('.theme-choice-btn').forEach(btn => {
-    const t = btn.getAttribute('data-theme');
-    if (t === theme) {
-      btn.style.border = '2px solid var(--accent, #2563eb)';
-      btn.classList.add('active');
-    } else {
-      btn.style.border = '1px solid var(--card-border, #334155)';
-      btn.classList.remove('active');
-    }
+    btn.classList.toggle('active', btn.getAttribute('data-theme') === theme);
   });
+  if (!silent && typeof showToast === 'function') showToast('✓ সেভ হয়েছে', 'থিম বদলে গেছে');
 }
 document.querySelectorAll('.theme-choice-btn').forEach(btn => {
   btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme')));
 });
 try {
   const savedTheme = localStorage.getItem('munajat_theme') || 'midnight';
-  setTheme(savedTheme);
+  setTheme(savedTheme, { silent: true });
 } catch(e){}
 /* ── Font Size / লেখার আকার ──
    Why this actually resizes the app: almost every size here is a fixed px
@@ -11675,6 +11793,58 @@ function initAppFontSize() {
   });
 }
 initAppFontSize();
+
+/* ── Munajat redesign v3.1: scroll reveal (look-only) ──
+   Sections fade + slide up as they ACTUALLY enter the viewport:
+   IntersectionObserver threshold 0.1, rootMargin "0px 0px -6% 0px".
+   The hidden starting state is added by JS only, so with JS off (or if
+   this block throws) nothing is ever hidden. Keyboard focus reveals its
+   card instantly; reduced-motion and no-IO browsers reveal everything. */
+(function initMmReveal(){
+  try{
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var els = document.querySelectorAll('.app-main-content .card, .wrap > .card, .wrap > section');
+    if(!els.length) return;
+    if(reduceMotion || !('IntersectionObserver' in window)){
+      els.forEach(function(el){ el.classList.add('mm-rv-in'); });
+      return;
+    }
+    els.forEach(function(el){ el.classList.add('mm-rv'); });
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          en.target.classList.add('mm-rv-in');
+          io.unobserve(en.target);
+          setTimeout(function(){ en.target.classList.add('mm-rv-done'); }, 750);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
+    els.forEach(function(el){ io.observe(el); });
+    document.addEventListener('focusin', function(ev){
+      var card = ev.target && ev.target.closest ? ev.target.closest('.mm-rv') : null;
+      if(card){
+        card.classList.add('mm-rv-in');
+        setTimeout(function(){ card.classList.add('mm-rv-done'); }, 100);
+      }
+    });
+  }catch(e){ /* reveal is cosmetic; it must never break the app */ }
+})();
+
+/* ── Munajat redesign v3.1: live menu search in the sticky top bar ──
+   Filters the sidebar menu by label text only; empty query restores all. */
+(function initMmMenuSearch(){
+  try{
+    var input = document.getElementById('mmMenuSearch');
+    if(!input) return;
+    input.addEventListener('input', function(){
+      var q = (input.value || '').trim().toLowerCase();
+      document.querySelectorAll('.sidebar-nav .tabbtn').forEach(function(btn){
+        var txt = (btn.textContent || '').toLowerCase();
+        btn.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+  }catch(e){ /* search is additive; it must never break the nav */ }
+})();
 
 
 /* ── Bilingual Readme Language Switcher ── */
