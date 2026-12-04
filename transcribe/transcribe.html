@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ট্রান্সক্রাইব — অফলাইন Whisper ট্রান্সক্রিপশন — Munajat Motion Video Studio</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .topbar a { text-decoration: none; font-weight: 700; }
+  h1 { font-size: 22px; margin: 4px 0 2px; color: #f8fafc; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { background: #111a2e; border: 1px solid #1e293b; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"] { width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit; }
+  .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #b91c1c; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .status { margin-top: 12px; font-size: 13px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row2 { grid-template-columns: 1fr; } }
+  .dropzone { border: 2px dashed #334155; border-radius: 12px; padding: 26px 16px; text-align: center; cursor: pointer; background: #0f172a; }
+  .dropzone:hover, .dropzone.drag { border-color: #38bdf8; background: #0c1a2e; }
+  .dropzone .big { font-size: 28px; }
+  .progress-wrap { margin-top: 14px; display: none; }
+  .progress-track { background: #0f172a; border: 1px solid #334155; border-radius: 99px; height: 14px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: #0284c7; transition: width .2s; }
+  .progress-text { font-size: 12.5px; color: #94a3b8; margin-top: 6px; }
+  audio { width: 100%; margin-top: 10px; }
+  .word { display: inline-block; background: #0f172a; border: 1px solid #1e293b; border-radius: 6px; padding: 3px 7px; margin: 2px; font-size: 14px; cursor: pointer; }
+  .word:hover { border-color: #38bdf8; }
+  .word .ts { color: #64748b; font-size: 11px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+  .word.filler { background: #451a03; border-color: #92400e; }
+  .word.removed { opacity: .45; text-decoration: line-through; }
+  .word .del { color: #f87171; font-weight: 700; margin-left: 6px; cursor: pointer; }
+  .word .del:hover { color: #ef4444; }
+  .word input { width: 90px; background: #1e293b; color: #f1f5f9; border: 1px solid #38bdf8; border-radius: 4px; padding: 2px 4px; font-size: 14px; }
+  .line-sep { display: block; height: 10px; }
+  .sil-item { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; margin-top: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sil-item b { color: #f8fafc; }
+  .pill { display: inline-block; background: #1e293b; border: 1px solid #334155; border-radius: 99px; padding: 2px 10px; font-size: 12.5px; margin: 2px 4px 2px 0; }
+  .pill.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .pill.ok { background: #052e16; border-color: #166534; color: #bbf7d0; }
+  #transcriptBox { min-height: 80px; }
+  #transcriptPlain { width: 100%; min-height: 90px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
+    <span class="muted">Web · v2.0 · সম্পূর্ণ অফলাইন (মডেল ডাউনলোডের পর)</span>
+  </div>
+  <h1>🎧 ট্রান্সক্রাইব — অফলাইন Whisper ট্রান্সক্রিপশন</h1>
+  <p class="sub">অডিও বা ভিডিও ফাইল দিন — ব্রাউজারেই Whisper মডেল চালিয়ে লেখায় রূপান্তর করুন। কোনো সার্ভারে আপলোড হয় না, কোনো API key লাগে না।</p>
+
+  <div class="note">
+    <b>সৎ কথা:</b> প্রথমবার মডেলটি (~৪০ MB) ইন্টারনেট থেকে ডাউনলোড হবে — তারপর থেকে সম্পূর্ণ অফলাইনে, আপনার ডিভাইসেই চলবে।
+    অডিও কখনো ব্রাউজারের বাইরে যায় না। Whisper-এর বাংলা নির্ভুলতা <b>আনুমানিক</b> — ভুল হতেই পারে, তাই ট্রান্সক্রিপ্টটি
+    <b>সম্পাদনাযোগ্য</b> রাখা হয়েছে: ভুল শব্দে ক্লিক করে ঠিক করুন, বাড়তি শব্দ মুছে দিন — সেটাই এই পাতার মূল কাজ।
+  </div>
+
+  <div class="card">
+    <h2>১. ফাইল বাছুন</h2>
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="অডিও বা ভিডিও ফাইল বাছুন">
+      <div class="big">📂</div>
+      <div><b>অডিও / ভিডিও ফাইল এখানে ছাড়ুন</b> — অথবা ক্লিক করে বাছুন</div>
+      <div class="muted">MP3, WAV, M4A, MP4, WebM — যেকোনো অডিও/ভিডিও ফরম্যাট (ব্রাউজার যেটা চালাতে পারে)</div>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*,video/*" hidden>
+    <div class="muted" id="fileInfo" style="margin-top:8px">এখনো কোনো ফাইল বাছা হয়নি।</div>
+    <audio id="audioPlayer" controls hidden></audio>
+
+    <div class="row2">
+      <div>
+        <label for="langSelect">ভাষা / Language</label>
+        <select id="langSelect">
+          <option value="auto" selected>স্বয়ংক্রিয় (Auto-detect)</option>
+          <option value="bn">বাংলা (Bangla)</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div>
+        <label for="silenceThreshold">নীরবতা ধরার সীমা (RMS)</label>
+        <select id="silenceThreshold">
+          <option value="0.005">খুব সংবেদনশীল (0.005)</option>
+          <option value="0.01" selected>সাধারণ (0.01)</option>
+          <option value="0.02">কম সংবেদনশীল (0.02)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn green" id="btnTranscribe" disabled>▶ ট্রান্সক্রাইব করুন (Transcribe)</button>
+      <button class="btn ghost" id="btnClear">↺ নতুন ফাইল</button>
+    </div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="progress-text" id="progressText"></div>
+    </div>
+    <div class="status" id="status">প্রস্তুত — ফাইল বাছুন, তারপর ট্রান্সক্রাইব চাপুন।</div>
+  </div>
+
+  <div class="card" id="resultCard" hidden>
+    <h2>২. ট্রান্সক্রিপ্ট (সম্পাদনাযোগ্য)</h2>
+    <p class="muted" style="margin:0 0 8px">শব্দে ক্লিক করলে লেখা বদলানো যাবে; শব্দের পাশের <b>✕</b> চাপলে শব্দটি বাদ যাবে (এক্সপোর্টে আসবে না)। শব্দে ক্লিক করলে অডিও সেই সময়ে চলে যাবে।</p>
+    <div>
+      <span class="pill ok" id="pillDuration">দৈর্ঘ্য: —</span>
+      <span class="pill" id="pillWords">শব্দ: —</span>
+      <span class="pill warn" id="pillFillers">ফিলার শব্দ: —</span>
+      <span class="pill" id="pillSilences">নীরবতা: —</span>
+    </div>
+    <div id="transcriptBox" style="margin-top:10px"></div>
+    <label for="transcriptPlain">পুরো লেখা (একসাথে সম্পাদনা করতে চাইলে এখানে বদলান — উপরের শব্দ-তালিকা বদলাবে না)</label>
+    <textarea id="transcriptPlain" placeholder="ট্রান্সক্রিপ্ট এখানে দেখাবে…"></textarea>
+    <div class="btnrow">
+      <button class="btn" id="btnExportTxt">⬇ .txt ডাউনলোড</button>
+      <button class="btn" id="btnExportSrt">⬇ .srt ডাউনলোড</button>
+      <button class="btn" id="btnExportVtt">⬇ .vtt ডাউনলোড</button>
+      <button class="btn ghost" id="btnExportSilence">⬇ নীরবতার তালিকা (.txt)</button>
+    </div>
+  </div>
+
+  <div class="card" id="silenceCard" hidden>
+    <h2>৩. নীরবতা ও ফিলার শব্দ</h2>
+    <p class="muted" style="margin:0">০.৫ সেকেন্ডের বেশি নীরবতা নিচে তালিকাভুক্ত। ফিলার শব্দ (um, uh, আহ্, উম্, মানে) কমলা রঙে চিহ্নিত।</p>
+    <div id="silenceList"></div>
+  </div>
+
+  <div class="note warn">
+    <b>সীমা (Honest limits):</b> Whisper tiny ছোট মডেল — লম্বা বা শোরগোলের অডিওতে, আর বাংলায়, ভুল বেশি হতে পারে।
+    প্রথমবার মডেল ডাউনলোডে ইন্টারনেট লাগবে (~৪০ MB); ইন্টারনেট না থাকলে বা মডেল ডাউনলোড ব্যর্থ হলে পরিষ্কার ত্রুটি দেখাবে।
+    খুব লম্বা ফাইল (৩০ মিনিটের বেশি) ধীর হতে পারে — ছোট অংশে ভাগ করে ট্রান্সক্রাইব করাই ভালো।
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- constants ---------- */
+  var TRANSFORMERS_CDN = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.4/dist/transformers.min.js';
+  var MODEL_ID = 'Xenova/whisper-tiny';
+  var FILLERS = ['um', 'uh', 'umm', 'uhh', 'আহ্', 'আহ', 'উম্', 'উম', 'মানে', 'হুম', 'হুম্', 'এ্যাঁ'];
+  var SILENCE_MIN_SEC = 0.5;
+  var WINDOW_SEC = 0.1;
+
+  function $(id) { return document.getElementById(id); }
+  var statusEl = $('status'), progressWrap = $('progressWrap'), progressBar = $('progressBar'), progressText = $('progressText');
+  var fileInput = $('fileInput'), dropzone = $('dropzone'), fileInfo = $('fileInfo'), audioPlayer = $('audioPlayer');
+  var btnTranscribe = $('btnTranscribe'), btnClear = $('btnClear');
+  var resultCard = $('resultCard'), transcriptBox = $('transcriptBox'), transcriptPlain = $('transcriptPlain');
+  var silenceCard = $('silenceCard'), silenceList = $('silenceList');
+  var pillDuration = $('pillDuration'), pillWords = $('pillWords'), pillFillers = $('pillFillers'), pillSilences = $('pillSilences');
+
+  var selectedFile = null;
+  var audioBuffer = null;      /* decoded AudioBuffer (original sample rate) */
+  var audio16k = null;         /* Float32Array @ 16 kHz for Whisper */
+  var words = [];              /* {text, start, end, removed} */
+  var silences = [];           /* {start, end} */
+  var worker = null;
+  var workerReady = false;
+  var busy = false;
+
+  function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = 'status' + (cls ? ' ' + cls : ''); }
+  function showProgress(pct, text) {
+    progressWrap.style.display = 'block';
+    progressBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    progressText.textContent = text || '';
+  }
+  function hideProgress() { progressWrap.style.display = 'none'; progressBar.style.width = '0%'; progressText.textContent = ''; }
+
+  function fmtTime(sec) {
+    sec = Math.max(0, sec || 0);
+    var m = Math.floor(sec / 60), s = sec - m * 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s.toFixed(2);
+  }
+  function fmtSrtTime(sec) {
+    sec = Math.max(0, sec || 0);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60), ms = Math.round((sec - Math.floor(sec)) * 1000);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    function p3(n) { return (n < 10 ? '00' : n < 100 ? '0' : '') + n; }
+    return p(h) + ':' + p(m) + ':' + p(s) + ',' + p3(ms);
+  }
+  function fmtVttTime(sec) {
+    return fmtSrtTime(sec).replace(',', '.');
+  }
+  function fmtClock(sec) {
+    var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function supported() {
+    if (typeof Worker === 'undefined') {
+      setStatus('এই ব্রাউজারে Web Worker চলে না — Chrome, Edge বা Firefox ব্যবহার করুন।', 'err');
+      return false;
+    }
+    if (typeof WebAssembly === 'undefined') {
+      setStatus('এই ব্রাউজারে WebAssembly চলে না — Whisper মডেল চালাতে WebAssembly লাগবে। Chrome, Edge বা Firefox ব্যবহার করুন।', 'err');
+      return false;
+    }
+    if (!window.AudioContext && !window.webkitAudioContext) {
+      setStatus('এই ব্রাউজারে অডিও ডিকোড করা যায় না — Chrome, Edge বা Firefox ব্যবহার করুন।', 'err');
+      return false;
+    }
+    return true;
+  }
+
+  /* ---------- file picking ---------- */
+  function setFile(file) {
+    if (!file) return;
+    selectedFile = file;
+    var url = URL.createObjectURL(file);
+    audioPlayer.src = url;
+    audioPlayer.hidden = false;
+    var mb = (file.size / 1048576).toFixed(1);
+    fileInfo.textContent = 'ফাইল: ' + file.name + ' • ' + mb + ' MB • ' + (file.type || 'অজানা ধরন');
+    btnTranscribe.disabled = false;
+    resultCard.hidden = true;
+    silenceCard.hidden = true;
+    words = []; silences = []; audioBuffer = null; audio16k = null;
+    setStatus('ফাইল প্রস্তুত — ট্রান্সক্রাইব চাপুন।', 'ok');
+  }
+  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+  fileInput.addEventListener('change', function () { if (fileInput.files && fileInput.files[0]) setFile(fileInput.files[0]); });
+  ['dragover', 'dragenter'].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove('drag'); });
+  });
+  dropzone.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+
+  btnClear.addEventListener('click', function () {
+    selectedFile = null; words = []; silences = []; audioBuffer = null; audio16k = null;
+    fileInput.value = '';
+    audioPlayer.removeAttribute('src'); audioPlayer.load(); audioPlayer.hidden = true;
+    fileInfo.textContent = 'এখনো কোনো ফাইল বাছা হয়নি।';
+    btnTranscribe.disabled = true;
+    resultCard.hidden = true; silenceCard.hidden = true;
+    transcriptBox.innerHTML = ''; transcriptPlain.value = ''; silenceList.innerHTML = '';
+    hideProgress();
+    setStatus('প্রস্তুত — ফাইল বাছুন, তারপর ট্রান্সক্রাইব চাপুন।');
+  });
+
+  /* ---------- audio decode + resample to 16 kHz ---------- */
+  function decodeAndResample(arrayBuffer) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AC();
+    return ctx.decodeAudioData(arrayBuffer).then(function (buf) {
+      audioBuffer = buf;
+      if (buf.sampleRate === 16000) {
+        audio16k = buf.getChannelData(0).slice();
+        return buf;
+      }
+      var offline = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000);
+      var src = offline.createBufferSource();
+      src.buffer = buf;
+      src.connect(offline.destination);
+      src.start(0);
+      return offline.startRendering().then(function (rendered) {
+        audio16k = rendered.getChannelData(0).slice();
+        return buf;
+      });
+    }).finally(function () { try { ctx.close(); } catch (e) {} });
+  }
+
+  /* ---------- silence detection (RMS per 0.1 s window) ---------- */
+  function detectSilences() {
+    silences = [];
+    if (!audioBuffer) return;
+    var data = audioBuffer.getChannelData(0);
+    var sr = audioBuffer.sampleRate;
+    var win = Math.max(1, Math.round(WINDOW_SEC * sr));
+    var threshold = parseFloat($('silenceThreshold').value) || 0.01;
+    var start = -1;
+    for (var i = 0; i < data.length; i += win) {
+      var end = Math.min(data.length, i + win);
+      var sum = 0;
+      for (var j = i; j < end; j++) { var v = data[j]; sum += v * v; }
+      var rms = Math.sqrt(sum / (end - i));
+      var t = i / sr;
+      if (rms < threshold) {
+        if (start < 0) start = t;
+      } else if (start >= 0) {
+        if (t - start >= SILENCE_MIN_SEC) silences.push({ start: start, end: t });
+        start = -1;
+      }
+    }
+    if (start >= 0) {
+      var dur = audioBuffer.duration;
+      if (dur - start >= SILENCE_MIN_SEC) silences.push({ start: start, end: dur });
+    }
+  }
+
+  /* ---------- worker (classic worker, CDN via importScripts) ---------- */
+  function workerSource() {
+    return [
+      "importScripts('" + TRANSFORMERS_CDN + "');",
+      "let transcriber = null;",
+      "self.onmessage = async function (e) {",
+      "  const msg = e.data || {};",
+      "  try {",
+      "    if (msg.type === 'load') {",
+      "      const { pipeline, env } = self.transformers;",
+      "      env.allowLocalModels = false;",
+      "      transcriber = await pipeline('automatic-speech-recognition', '" + MODEL_ID + "', {",
+      "        progress_callback: function (p) { self.postMessage({ type: 'progress', data: p }); }",
+      "      });",
+      "      self.postMessage({ type: 'loaded' });",
+      "      return;",
+      "    }",
+      "    if (msg.type === 'transcribe') {",
+      "      if (!transcriber) throw new Error('মডেল এখনো লোড হয়নি।');",
+      "      const out = await transcriber(msg.audio, {",
+      "        language: msg.language || undefined,",
+      "        return_timestamps: 'word',",
+      "        chunk_length_s: 30,",
+      "        stride_length_s: 5",
+      "      });",
+      "      self.postMessage({ type: 'done', data: out });",
+      "      return;",
+      "    }",
+      "  } catch (err) {",
+      "    self.postMessage({ type: 'error', message: (err && err.message) ? err.message : String(err) });",
+      "  }",
+      "};"
+    ].join('\n');
+  }
+
+  function ensureWorker() {
+    return new Promise(function (resolve, reject) {
+      if (worker && workerReady) { resolve(); return; }
+      if (worker) { try { worker.terminate(); } catch (e) {} worker = null; workerReady = false; }
+      var blob;
+      try {
+        blob = new Blob([workerSource()], { type: 'text/javascript' });
+        worker = new Worker(URL.createObjectURL(blob));
+      } catch (err) {
+        reject(new Error('Web Worker তৈরি করা যায়নি: ' + (err.message || err)));
+        return;
+      }
+      var loadTimer = setTimeout(function () {
+        reject(new Error('মডেল ডাউনলোডে খুব বেশি সময় লাগছে — ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন। (প্রথমবার ~৪০ MB ডাউনলোড হয়)'));
+      }, 10 * 60 * 1000);
+      worker.onmessage = function (e) {
+        var m = e.data || {};
+        if (m.type === 'progress') {
+          var p = m.data || {};
+          if (p.status === 'progress' && p.total) {
+            var pct = Math.round((p.loaded / p.total) * 100);
+            showProgress(pct, 'মডেল ডাউনলোড হচ্ছে: ' + (p.file || '') + ' — ' + pct + '% (' + Math.round(p.loaded / 1048576) + ' / ' + Math.round(p.total / 1048576) + ' MB)');
+          } else if (p.status === 'downloading' || p.status === 'loading') {
+            showProgress(5, 'মডেল লোড হচ্ছে: ' + (p.file || p.status || ''));
+          } else if (p.status === 'done') {
+            showProgress(100, 'মডেল প্রস্তুত।');
+          }
+        } else if (m.type === 'loaded') {
+          clearTimeout(loadTimer);
+          workerReady = true;
+          resolve();
+        } else if (m.type === 'done') {
+          onTranscribeDone(m.data);
+        } else if (m.type === 'error') {
+          clearTimeout(loadTimer);
+          onWorkerError(m.message);
+        }
+      };
+      worker.onerror = function (ev) {
+        clearTimeout(loadTimer);
+        var msg = 'Worker-এ ত্রুটি — লাইব্রেরি লোড হয়নি। ইন্টারনেট সংযোগ আছে কিনা দেখুন, অথবা পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন।';
+        if (ev && ev.message) msg += ' (' + ev.message + ')';
+        reject(new Error(msg));
+      };
+      worker.postMessage({ type: 'load' });
+    });
+  }
+
+  /* ---------- transcribe flow ---------- */
+  btnTranscribe.addEventListener('click', function () {
+    if (busy || !selectedFile) return;
+    if (!supported()) return;
+    busy = true;
+    btnTranscribe.disabled = true;
+    resultCard.hidden = true; silenceCard.hidden = true;
+    setStatus('ফাইল পড়া হচ্ছে…', 'busy');
+    showProgress(2, 'ফাইল পড়া হচ্ছে…');
+    selectedFile.arrayBuffer().then(function (ab) {
+      setStatus('অডিও ডিকোড করা হচ্ছে…', 'busy');
+      showProgress(4, 'অডিও ডিকোড করা হচ্ছে…');
+      return decodeAndResample(ab);
+    }).then(function () {
+      detectSilences();
+      setStatus('Whisper মডেল লোড হচ্ছে… (প্রথমবার ~৪০ MB ডাউনলোড হবে)', 'busy');
+      return ensureWorker();
+    }).then(function () {
+      setStatus('ট্রান্সক্রাইব করা হচ্ছে… (ডিভাইসেই চলছে, কিছু সময় লাগতে পারে)', 'busy');
+      showProgress(100, 'ট্রান্সক্রাইব করা হচ্ছে… অডিওর দৈর্ঘ্য অনুযায়ী সময় লাগবে।');
+      var lang = $('langSelect').value;
+      worker.postMessage({
+        type: 'transcribe',
+        audio: audio16k,
+        language: lang === 'auto' ? undefined : lang
+      });
+    }).catch(function (err) {
+      busy = false;
+      btnTranscribe.disabled = false;
+      hideProgress();
+      var msg = (err && err.message) ? err.message : String(err);
+      setStatus('❌ ট্রান্সক্রাইব করা যায়নি: ' + msg + ' — ইন্টারনেট থাকলে মডেল ডাউনলোড হবে; না থাকলে এই পাতা কাজ করবে না।', 'err');
+    });
+  });
+
+  function onTranscribeDone(out) {
+    busy = false;
+    btnTranscribe.disabled = false;
+    hideProgress();
+    words = [];
+    var chunks = (out && out.chunks) || [];
+    chunks.forEach(function (c) {
+      var ts = c.timestamp || [0, 0];
+      words.push({ text: String(c.text || '').trim(), start: ts[0] || 0, end: ts[1] || 0, removed: false });
+    });
+    if (!words.length && out && out.text) {
+      words.push({ text: String(out.text).trim(), start: 0, end: audioBuffer ? audioBuffer.duration : 0, removed: false });
+    }
+    if (!words.length) {
+      setStatus('কোনো কথা শনাক্ত হয়নি — ফাইলটিতে কি কথা আছে? নীরব অংশ বেশি হলে এমন হতে পারে।', 'err');
+      renderSilences();
+      return;
+    }
+    renderWords();
+    renderSilences();
+    resultCard.hidden = false;
+    silenceCard.hidden = false;
+    var dur = audioBuffer ? audioBuffer.duration : 0;
+    pillDuration.textContent = 'দৈর্ঘ্য: ' + fmtClock(dur);
+    setStatus('✅ ট্রান্সক্রাইব সম্পন্ন! ভুল শব্দে ক্লিক করে ঠিক করুন, তারপর নিচ থেকে ডাউনলোড করুন।', 'ok');
+  }
+
+  function onWorkerError(message) {
+    busy = false;
+    btnTranscribe.disabled = false;
+    hideProgress();
+    setStatus('❌ ত্রুটি: ' + message + ' — মডেল ডাউনলোড হয়নি বা ব্রাউজার চালাতে পারেনি। ইন্টারনেট দেখে রিফ্রেশ করে আবার চেষ্টা করুন।', 'err');
+  }
+
+  /* ---------- render ---------- */
+  function isFiller(text) {
+    var t = text.replace(/[।,.!?…"'’“”()\-]/g, '').trim().toLowerCase();
+    return FILLERS.indexOf(t) >= 0;
+  }
+  function activeWords() { return words.filter(function (w) { return !w.removed; }); }
+
+  function renderWords() {
+    transcriptBox.innerHTML = '';
+    var fillerCount = 0, lastEnd = 0;
+    words.forEach(function (w, idx) {
+      if (w.start - lastEnd > 2) {
+        var sep = document.createElement('span');
+        sep.className = 'line-sep';
+        transcriptBox.appendChild(sep);
+      }
+      lastEnd = Math.max(lastEnd, w.end);
+      var chip = document.createElement('span');
+      chip.className = 'word' + (isFiller(w.text) ? ' filler' : '') + (w.removed ? ' removed' : '');
+      if (isFiller(w.text) && !w.removed) fillerCount++;
+      var txt = document.createElement('span');
+      txt.className = 'wtext';
+      txt.textContent = w.text;
+      txt.title = 'ক্লিক: লেখা বদলান • ক্লিক: অডিওতে যান';
+      txt.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        editWord(chip, w);
+      });
+      var ts = document.createElement('span');
+      ts.className = 'ts';
+      ts.textContent = fmtTime(w.start);
+      var del = document.createElement('span');
+      del.className = 'del';
+      del.textContent = w.removed ? '↩' : '✕';
+      del.title = w.removed ? 'ফিরিয়ে আনুন' : 'বাদ দিন';
+      del.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        w.removed = !w.removed;
+        renderWords();
+      });
+      chip.appendChild(txt);
+      chip.appendChild(ts);
+      chip.appendChild(del);
+      chip.addEventListener('click', function () {
+        if (audioPlayer.src) { audioPlayer.currentTime = w.start; audioPlayer.play().catch(function () {}); }
+      });
+      transcriptBox.appendChild(chip);
+    });
+    pillWords.textContent = 'শব্দ: ' + activeWords().length + ' / ' + words.length;
+    pillFillers.textContent = 'ফিলার শব্দ: ' + fillerCount;
+    transcriptPlain.value = activeWords().map(function (w) { return w.text; }).join(' ');
+  }
+
+  function editWord(chip, w) {
+    var txt = chip.querySelector('.wtext');
+    if (!txt || chip.querySelector('input')) return;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.value = w.text;
+    input.setAttribute('aria-label', 'শব্দ সম্পাদনা');
+    txt.replaceWith(input);
+    input.focus();
+    input.select();
+    var done = false;
+    function finish(save) {
+      if (done) return;
+      done = true;
+      if (save) {
+        var v = input.value.trim();
+        if (v) w.text = v;
+      }
+      renderWords();
+    }
+    input.addEventListener('blur', function () { finish(true); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape') { finish(false); }
+      e.stopPropagation();
+    });
+    input.addEventListener('click', function (e) { e.stopPropagation(); });
+  }
+
+  function renderSilences() {
+    silenceList.innerHTML = '';
+    pillSilences.textContent = 'নীরবতা: ' + silences.length + 'টি';
+    if (!silences.length) {
+      silenceList.innerHTML = '<div class="muted" style="margin-top:8px">০.৫ সেকেন্ডের বেশি কোনো নীরবতা পাওয়া যায়নি।</div>';
+      return;
+    }
+    silences.forEach(function (s, i) {
+      var div = document.createElement('div');
+      div.className = 'sil-item';
+      var b = document.createElement('b');
+      b.textContent = 'নীরবতা ' + (i + 1) + ': ';
+      var span = document.createElement('span');
+      span.textContent = fmtTime(s.start) + ' → ' + fmtTime(s.end) + ' (' + (s.end - s.start).toFixed(1) + ' সেকেন্ড)';
+      var btn = document.createElement('button');
+      btn.className = 'btn ghost sm';
+      btn.style.marginLeft = '10px';
+      btn.textContent = '▶ শুনুন';
+      btn.addEventListener('click', function () {
+        if (audioPlayer.src) { audioPlayer.currentTime = Math.max(0, s.start - 0.5); audioPlayer.play().catch(function () {}); }
+      });
+      div.appendChild(b);
+      div.appendChild(span);
+      div.appendChild(btn);
+      silenceList.appendChild(div);
+    });
+  }
+
+  /* ---------- exports ---------- */
+  function downloadText(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  }
+  function baseName() {
+    var n = (selectedFile && selectedFile.name) ? selectedFile.name.replace(/\.[^.]+$/, '') : 'transcript';
+    return n.replace(/[^\w\-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'transcript';
+  }
+  function groupIntoCues(list, maxGap) {
+    var cues = [], cur = null;
+    list.forEach(function (w) {
+      if (!cur || (w.start - cur.end) > maxGap) {
+        cur = { start: w.start, end: w.end, text: w.text };
+        cues.push(cur);
+      } else {
+        cur.end = w.end;
+        cur.text += ' ' + w.text;
+      }
+    });
+    return cues;
+  }
+
+  $('btnExportTxt').addEventListener('click', function () {
+    var text = activeWords().map(function (w) { return w.text; }).join(' ');
+    if (!text) { setStatus('এক্সপোর্ট করার মতো লেখা নেই।', 'err'); return; }
+    downloadText(baseName() + '.txt', text + '\n');
+    setStatus('✅ .txt ডাউনলোড হয়েছে।', 'ok');
+  });
+  $('btnExportSrt').addEventListener('click', function () {
+    var cues = groupIntoCues(activeWords(), 1.5);
+    if (!cues.length) { setStatus('এক্সপোর্ট করার মতো লেখা নেই।', 'err'); return; }
+    var out = cues.map(function (c, i) {
+      return (i + 1) + '\n' + fmtSrtTime(c.start) + ' --> ' + fmtSrtTime(Math.max(c.end, c.start + 0.2)) + '\n' + c.text + '\n';
+    }).join('\n');
+    downloadText(baseName() + '.srt', out);
+    setStatus('✅ .srt ডাউনলোড হয়েছে।', 'ok');
+  });
+  $('btnExportVtt').addEventListener('click', function () {
+    var cues = groupIntoCues(activeWords(), 1.5);
+    if (!cues.length) { setStatus('এক্সপোর্ট করার মতো লেখা নেই।', 'err'); return; }
+    var out = 'WEBVTT\n\n' + cues.map(function (c) {
+      return fmtVttTime(c.start) + ' --> ' + fmtVttTime(Math.max(c.end, c.start + 0.2)) + '\n' + c.text + '\n';
+    }).join('\n');
+    downloadText(baseName() + '.vtt', out, 'text/vtt;charset=utf-8');
+    setStatus('✅ .vtt ডাউনলোড হয়েছে।', 'ok');
+  });
+  $('btnExportSilence').addEventListener('click', function () {
+    if (!silences.length) { setStatus('নীরবতার তালিকা খালি — এক্সপোর্ট করার মতো কিছু নেই।', 'err'); return; }
+    var lines = ['নীরবতার তালিকা — ' + (selectedFile ? selectedFile.name : ''),
+      'মোট: ' + silences.length + 'টি (০.৫ সেকেন্ডের বেশি)', ''];
+    silences.forEach(function (s, i) {
+      lines.push((i + 1) + '. ' + fmtTime(s.start) + ' → ' + fmtTime(s.end) + ' (' + (s.end - s.start).toFixed(1) + ' সেকেন্ড)');
+    });
+    downloadText(baseName() + '-silences.txt', lines.join('\n') + '\n');
+    setStatus('✅ নীরবতার তালিকা ডাউনলোড হয়েছে।', 'ok');
+  });
+
+  /* ---------- capability check on load ---------- */
+  if (!supported()) {
+    btnTranscribe.disabled = true;
+  }
+})();
+</script>
+</body>
+</html>

@@ -87,6 +87,7 @@
           <option value="9:16" selected>9:16 — Reels / Shorts (1080×1920)</option>
           <option value="16:9">16:9 — YouTube (1920×1080)</option>
           <option value="1:1">1:1 — Square (1080×1080)</option>
+          <option value="4:5">4:5 — Portrait feed (1080×1350)</option>
         </select>
       </div>
       <div>
@@ -291,6 +292,11 @@
     <div class="btnrow">
       <button type="button" class="btn" id="btnVoiceAll">🎙️ সব দৃশ্যের ভয়েস বানান (Generate all voices)</button>
     </div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="btnTranslateAll">🌐 সব লাইন অনুবাদ করুন</button>
+    </div>
+    <div class="muted">MyMemory ফ্রি — চাবি লাগে না, দিনে ~৫,০০০ অক্ষর পর্যন্ত (অ্যানোনিমাস)। অনুবাদ যন্ত্রের — ভুল হতে পারে, প্রকাশের আগে দেখে নিন।</div>
+    <div class="muted">ধর্মীয় শব্দগুলো শব্দকোষ অনুযায়ী অনুবাদ হয় — প্রকাশের আগে দেখে নিন।</div>
     <div class="muted">প্রতিটি দৃশ্যেও আলাদাভাবে ভয়েস বানানো / আপলোড করা যায়। KothaShilpi পাতায় সংরক্ষিত ভয়েসও ব্যবহার করা যায়।</div>
     <div class="note warn" style="margin-top:10px">
       <b>⚠ Edge ভয়েস (ফ্রি) নিয়ে সৎ কথা:</b> Edge ভয়েস Microsoft-এর সার্ভার থেকে আসে — ব্রাউজার থেকে
@@ -360,7 +366,11 @@
       <label><input type="radio" name="captionStyle" value="yellow"> বড় হলুদ লেখা (কালো আউটলাইন)</label>
       <label><input type="radio" name="captionStyle" value="blackbar"> কালো বার — সাদা লেখা</label>
     </div>
+    <label style="display:flex; align-items:center; gap:6px; font-weight:600; margin-top:10px; cursor:pointer"><input type="checkbox" id="dualCaptionsChk"> দুই ভাষার ক্যাপশন (Bangla + English) — বাংলার নিচে ছোট ইংরেজি লাইন</label>
+    <div class="muted">চালু থাকলে প্রতিটি দৃশ্যের ইংরেজি লাইন ভিডিওতে বাংলার নিচে দেখাবে। ইংরেজি না থাকলে সেই দৃশ্য বাংলা-শুধু দেখাবে — রেন্ডার থামবে না।</div>
     <div class="muted">শব্দ-দিয়ে-শব্দ হাইলাইটের সময় আনুমানিক (ভয়েসের দৈর্ঘ্য দিয়ে শব্দ ভাগ করা) — Edge/Gemini ভয়েস শব্দের সময় দেয় না, তাই একদম নিখুঁত নয়।</div>
+    <label style="display:flex; align-items:center; gap:6px; font-weight:600; margin:12px 0 4px; cursor:pointer"><input type="checkbox" id="showSafeZones"> 📐 সেফ জোন দেখান (Safe zones)</label>
+    <div class="muted">সেফ জোন শুধু প্রিভিউতে দেখায় — ভিডিওতে ওঠে না। উপরে ১৪% / নিচে ৩৫% / পাশে ৬% — TikTok / Shorts / Reels-এ প্ল্যাটফর্ম বোতামে ঢাকা পড়ে।</div>
     <canvas id="captionPreview" width="480" height="270" style="width:100%; max-width:480px; border-radius:10px; border:1px solid #334155; margin-top:8px"></canvas>
     <div class="btnrow">
       <button type="button" class="btn ghost sm" id="btnCaptionPreview">👁 ক্যাপশন প্রিভিউ দেখুন</button>
@@ -369,6 +379,8 @@
       <button type="button" class="btn ghost sm" id="btnChapters">📑 চ্যাপ্টার ডাউনলোড (.txt — YouTube chapters)</button>
       <button type="button" class="btn ghost sm" id="btnThumbnail">🖼 থাম্বনেইল ডাউনলোড (.jpg)</button>
       <button type="button" class="btn ghost sm" id="btnZipPictures">🗜 সব ছবি ডাউনলোড (.zip)</button>
+      <button type="button" class="btn ghost sm" id="btnDualSrt">📝 দুই ভাষার সাবটাইটেল (.srt)</button>
+      <button type="button" class="btn ghost sm" id="btnDualVtt">📝 দুই ভাষার সাবটাইটেল (.vtt)</button>
     </div>
     <video id="renderPreview" controls hidden></video>
     <div class="btnrow">
@@ -397,7 +409,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   /* ================= state ================= */
-  var ASPECTS = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080] };
+  var ASPECTS = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] };
   var STYLE_SUFFIX = {
     cartoon: ', colorful 2D cartoon style, flat colors, clean outlines, cheerful',
     cinematic: ', cinematic realistic photo, dramatic lighting, shallow depth of field',
@@ -410,7 +422,12 @@
     ['zoom-in', 'Zoom In'], ['zoom-out', 'Zoom Out'], ['pan-left', 'Pan Left'],
     ['pan-right', 'Pan Right'], ['pan-up', 'Pan Up'], ['pan-down', 'Pan Down'],
     ['drift', 'Drift'], ['breathe', 'Breathe / Pulse'], ['tilt-shift', 'Tilt Shift (approx.)'],
-    ['shake', 'Shake'], ['static', 'Static']
+    ['shake', 'Shake'], ['parallax', '2.5D প্যারালাক্স (Parallax depth)'], ['static', 'Static']
+  ];
+  /* #4: per-scene visual style — 'image' (default photo) or 'whiteboard'
+     (stylised draw-on effect, NOT a real hand video). */
+  var VISUAL_STYLES = [
+    ['image', '🖼 ছবি (Image)'], ['whiteboard', '✏️ হোয়াইটবোর্ড (Whiteboard draw-on)']
   ];
   var TRANSITIONS = [
     ['cut', 'Cut'], ['dissolve', 'Dissolve'], ['dip-black', 'Dip to Black'],
@@ -434,10 +451,15 @@
     /* v3.0: Cast-lite (Videosly) — up to 4 named characters. Each scene
        picks one (or Default = the #charDesc description). */
     cast: [
-      { name: '', desc: '' }, { name: '', desc: '' },
-      { name: '', desc: '' }, { name: '', desc: '' }
+      { name: '', desc: '', skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' },
+      { name: '', desc: '', skin: '#e0ac69', clothes: '#3b6ea5', headwear: 'topi', faceless: false, expression: 'smile' },
+      { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' },
+      { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }
     ],
     captionStyle: 'classic',
+    dualCaptions: false,
+    /* #3 SAFE ZONES: whether the preview canvas shows the safe-zone guides. */
+    showSafeZones: false,
     watermark: { img: null, blob: null, name: '', pos: 'top-left' }
   };
   /* v3.0: starter scripts (Videosly-style templates). Original short
@@ -672,19 +694,23 @@
       dialogueVoiceA: $('dialogueVoiceA').value || 'Fenrir',
       dialogueVoiceB: $('dialogueVoiceB').value || 'Aoede',
       captionStyle: state.captionStyle,
+      dualCaptions: !!state.dualCaptions,
+      showSafeZones: !!state.showSafeZones,
       musicLib: $('musicLib').value, musicVol: $('musicVol').value,
       musicDuck: $('musicDuck') ? $('musicDuck').checked : true,
       musicFadeIn: $('musicFadeIn') ? $('musicFadeIn').value : '2',
       musicFadeOut: $('musicFadeOut') ? $('musicFadeOut').value : '3',
       watermarkPos: $('watermarkPos') ? $('watermarkPos').value : 'top-left',
-      cast: state.cast.map(function (c) { return { name: c.name, desc: c.desc }; }),
+      cast: state.cast.map(function (c) { var n = normChar(c); return { name: c.name, desc: c.desc, skin: n.skin, clothes: n.clothes, headwear: n.headwear, faceless: n.faceless, expression: n.expression }; }),
       scriptText: $('scriptText').value,
       scenes: state.scenes.map(function (sc) {
-        return { narration: sc.narration, prompt: sc.prompt, motion: sc.motion,
+        return { narration: sc.narration, narrationEn: sc.narrationEn || '', prompt: sc.prompt, motion: sc.motion,
+                 visual: sc.visual || 'image',
                  transition: sc.transition, audioDuration: sc.audioDuration || 0,
                  audioDataUrl: sc.audioDataUrl || '',
                  faceless: !!sc.faceless, castIdx: sc.castIdx != null ? sc.castIdx : -1,
-                 sfx: sc.sfx || 'none', voiceId: sc.voiceId || '' };
+                 sfx: sc.sfx || 'none', voiceId: sc.voiceId || '',
+                 focusX: clamp01(sc.focusX), focusY: clamp01(sc.focusY) };
       })
     };
   }
@@ -735,6 +761,13 @@
       if (data.dialogueVoiceA) $('dialogueVoiceA').value = data.dialogueVoiceA;
       if (data.dialogueVoiceB) $('dialogueVoiceB').value = data.dialogueVoiceB;
       if (data.captionStyle) setCaptionStyle(data.captionStyle);
+      if (data.dualCaptions != null) { state.dualCaptions = !!data.dualCaptions; var dcChk = $('dualCaptionsChk'); if (dcChk) dcChk.checked = !!data.dualCaptions; }
+      if (data.showSafeZones != null) {
+        state.showSafeZones = !!data.showSafeZones;
+        var szCb = $('showSafeZones');
+        if (szCb) szCb.checked = !!data.showSafeZones;
+        drawCaptionPreview();
+      }
       if (data.musicVol != null) {
         /* Fix v3.0.1: v1 saves carry the old 20% default — the v3.0
            default is 15%, so a v1 save that never changed the volume
@@ -748,17 +781,20 @@
       if (data.musicFadeOut != null && $('musicFadeOut')) $('musicFadeOut').value = data.musicFadeOut;
       if (data.watermarkPos && $('watermarkPos')) $('watermarkPos').value = data.watermarkPos;
       if (Array.isArray(data.cast)) data.cast.forEach(function (c, ci) {
-        if (ci < state.cast.length) { state.cast[ci].name = c.name || ''; state.cast[ci].desc = c.desc || ''; }
+        if (ci < state.cast.length) { var n = normChar(c || {}); state.cast[ci].name = c.name || ''; state.cast[ci].desc = c.desc || ''; state.cast[ci].skin = n.skin; state.cast[ci].clothes = n.clothes; state.cast[ci].headwear = n.headwear; state.cast[ci].faceless = n.faceless; state.cast[ci].expression = n.expression; }
       });
       if (data.scriptText != null) $('scriptText').value = data.scriptText;
       state.scenes = data.scenes.map(function (s) {
         var sc = newScene(s.narration || '');
-        sc.prompt = s.prompt || ''; sc.motion = s.motion || 'zoom-in';
+        sc.prompt = s.prompt || ''; sc.narrationEn = s.narrationEn || ''; sc.motion = s.motion || 'zoom-in';
+        sc.visual = s.visual || 'image';
         sc.transition = s.transition || 'cut';
         sc.faceless = !!s.faceless;
         sc.castIdx = (s.castIdx != null) ? s.castIdx : -1;
         sc.sfx = s.sfx || 'none';
         sc.voiceId = s.voiceId || '';
+        sc.focusX = clamp01(s.focusX);
+        sc.focusY = clamp01(s.focusY);
         if (s.audioDataUrl) {
           try {
             sc.audioBlob = dataUrlToBlob(s.audioDataUrl);
@@ -784,14 +820,21 @@
     return {
       id: ++state.sceneSeq,
       narration: narration || '',
+      narrationEn: '',
       prompt: '',
       motion: 'zoom-in',
+      visual: 'image',
       transition: 'cut',
       /* v3.0: faceless (revered figures), cast member, SFX, per-scene voice. */
       faceless: false,
       castIdx: -1,
       sfx: 'none',
       voiceId: '',
+      /* #3 AUTO-REFRAME: focus point for reframing (0..1, 0.5 = centre).
+         The cover-fit crop window is centred here when the project is
+         rendered at another aspect ratio. */
+      focusX: 0.5,
+      focusY: 0.5,
       imgBlob: null, imgUrl: '', imgStatus: 'none', imgError: '',
       audioBlob: null, audioDuration: 0, audioStatus: 'none', audioError: '',
       /* Round-2: Edge ব্যর্থ হলে ব্রাউজার ভয়েসে শোনার অপশন (speakTextWithFallback
@@ -1045,6 +1088,19 @@
       ta.value = sc.narration; ta.rows = 2;
       ta.addEventListener('input', function () { sc.narration = ta.value; });
       card.appendChild(ta);
+      var labEn = el('label', null, 'ইংরেজি অনুবাদ / English caption (দুই ভাষার ক্যাপশন চালু থাকলে ভিডিওতে দেখাবে)');
+      card.appendChild(labEn);
+      var taEn = el('textarea');
+      taEn.value = sc.narrationEn || ''; taEn.rows = 2;
+      taEn.placeholder = 'English translation — হাতে লিখুন বা 🌐 EN বোতামে অনুবাদ করুন';
+      taEn.addEventListener('input', function () { sc.narrationEn = taEn.value; saveProject(); });
+      card.appendChild(taEn);
+      var enRow = el('div', 'btnrow');
+      var bEn = el('button', 'btn ghost sm', '🌐 EN অনুবাদ করুন');
+      bEn.addEventListener('click', function () { translateSceneEn(i, bEn); });
+      enRow.appendChild(bEn);
+      enRow.appendChild(el('span', 'muted', 'ধর্মীয় শব্দগুলো শব্দকোষ অনুযায়ী অনুবাদ হয় — প্রকাশের আগে দেখে নিন।'));
+      card.appendChild(enRow);
 
       var lab2 = el('label', null, 'ছবির প্রম্পট / Image prompt');
       card.appendChild(lab2);
@@ -1061,6 +1117,17 @@
       ms.value = sc.motion;
       ms.addEventListener('change', function () { sc.motion = ms.value; });
       c1.appendChild(ms);
+      /* #4: per-scene visual style — image (default) or whiteboard draw-on.
+         Placed in c1, directly under the camera-motion select. */
+      c1.appendChild(el('label', null, 'দৃশ্যের ধরন / Visual style'));
+      var vs = document.createElement('select');
+      VISUAL_STYLES.forEach(function (v) { var o = document.createElement('option'); o.value = v[0]; o.textContent = v[1]; vs.appendChild(o); });
+      vs.value = sc.visual || 'image';
+      vs.addEventListener('change', function () { sc.visual = vs.value; saveProject(); });
+      c1.appendChild(vs);
+      var vbNote = el('div', 'muted', 'হোয়াইটবোর্ড = স্টাইলাইজড আঁকার এফেক্ট, আসল হাতের ভিডিও নয়।');
+      vbNote.style.fontSize = '12px';
+      c1.appendChild(vbNote);
       var c2 = el('div');
       c2.appendChild(el('label', null, 'পরের দৃশ্যে যাওয়ার ট্রানজিশন / Transition'));
       var ts = document.createElement('select');
@@ -1135,6 +1202,35 @@
       vRow2.appendChild(v2);
       vRow2.appendChild(el('div'));
       card.appendChild(vRow2);
+      /* #3 AUTO-REFRAME: per-scene focus point (3x3 grid). The button
+         under the subject sets sc.focusX / sc.focusY (0..1); the render
+         engine centres the cover-fit crop window on it, so the same
+         project reframes 16:9 <-> 9:16 <-> 1:1 <-> 4:5 with the subject
+         kept in frame. Centre (•) = the old behaviour. */
+      var focusBox = el('div');
+      focusBox.appendChild(el('label', null, 'ফোকাস পয়েন্ট / Focus — বিষয় কোথায় (রিফ্রেম)'));
+      var focusGrid = el('div');
+      focusGrid.style.cssText = 'display:grid; grid-template-columns:repeat(3, 34px); gap:4px; margin-top:4px';
+      var FOCUS_CELLS = [
+        { x: 0.2, y: 0.2, label: '↖' }, { x: 0.5, y: 0.2, label: '↑' }, { x: 0.8, y: 0.2, label: '↗' },
+        { x: 0.2, y: 0.5, label: '←' }, { x: 0.5, y: 0.5, label: '•' }, { x: 0.8, y: 0.5, label: '→' },
+        { x: 0.2, y: 0.8, label: '↙' }, { x: 0.5, y: 0.8, label: '↓' }, { x: 0.8, y: 0.8, label: '↘' }
+      ];
+      FOCUS_CELLS.forEach(function (cell) {
+        var fb = el('button', 'btn ghost sm', cell.label);
+        fb.type = 'button';
+        fb.style.cssText = 'padding:4px 0; font-size:14px; line-height:1.2';
+        if (sc.focusX === cell.x && sc.focusY === cell.y) { fb.style.background = '#0284c7'; fb.style.color = '#fff'; }
+        fb.title = 'ফোকাস (' + cell.x + ', ' + cell.y + ')';
+        fb.addEventListener('click', function () {
+          sc.focusX = cell.x; sc.focusY = cell.y;
+          saveProject(); renderScenes();
+        });
+        focusGrid.appendChild(fb);
+      });
+      focusBox.appendChild(focusGrid);
+      focusBox.appendChild(el('div', 'muted', 'একই প্রজেক্ট 16:9 ↔ 9:16 ↔ 1:1 ↔ 4:5 করলে বিষয় ফ্রেমে থাকে।'));
+      card.appendChild(focusBox);
 
       /* image row */
       var imgRow = el('div', 'btnrow');
@@ -1269,6 +1365,145 @@
     if (targetSecs && achievable < targetSecs) txt += ' (লক্ষ্য ~' + bnNum(targetSecs) + ' সেকেন্ড — আরও দৃশ্য যোগ করুন।)';
     hint.textContent = txt;
   }
+  /* ============ Feature 05: modest SVG character builder ============
+     Original layered shapes drawn in-house (head circle, loose robe,
+     headwear). Hijab = modest: no hair path is emitted at all and the
+     clothes stay a loose robe. Faceless = a soft glowing light
+     instead of a face (no eyes, no mouth). */
+  var CHARBUILDER_SKINS = ['#f2c9a0', '#e0ac69', '#c68642', '#8d5524'];
+  var CHARBUILDER_CLOTHES = ['#2e7d6b', '#3b6ea5', '#7a4a8a', '#b3541e'];
+  var CHARBUILDER_DEFAULT = { skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' };
+  var charPrevMouth = [0, 0, 0, 0];
+  function normChar(c) {
+    c = c || {};
+    return {
+      name: c.name || '', desc: c.desc || '',
+      skin: CHARBUILDER_SKINS.indexOf(c.skin) >= 0 ? c.skin : CHARBUILDER_DEFAULT.skin,
+      clothes: /^#[0-9a-fA-F]{6}$/.test(c.clothes || '') ? c.clothes : CHARBUILDER_DEFAULT.clothes,
+      headwear: ['none', 'topi', 'cap', 'hijab'].indexOf(c.headwear) >= 0 ? c.headwear : 'topi',
+      faceless: !!c.faceless,
+      expression: ['smile', 'neutral', 'surprised'].indexOf(c.expression) >= 0 ? c.expression : 'smile'
+    };
+  }
+  /* Amplitude (0..1) -> mouth openness (0..1), clamped. */
+  function mouthOpenFromAmplitude(a) {
+    a = parseFloat(a);
+    if (isNaN(a)) return 0;
+    if (a < 0) return 0;
+    if (a > 1) return 1;
+    return a;
+  }
+  function mouthHeightFor(mouthOpen, maxH) {
+    return mouthOpenFromAmplitude(mouthOpen) * (maxH || 10);
+  }
+  /* Deterministic pseudo-amplitude from narration word timing — the
+     SAME approximation drawCaptions uses (duration / word count).
+     Mouth opens in ~4 Hz pulses, gated by the word "spoken" at
+     localT, with a tiny pause at the end of each word. */
+  function pseudoAmplitudeForScene(narration, localT, duration) {
+    var words = String(narration || '').split(/\s+/).filter(Boolean);
+    if (!words.length || !duration || duration <= 0 || localT < 0 || localT >= duration) return 0;
+    var wordDur = duration / words.length;
+    var frac = (localT % wordDur) / wordDur;
+    if (frac > 0.9) return 0;
+    var envelope = Math.sin(Math.PI * (frac / 0.9));
+    var pulse = 0.55 + 0.45 * Math.sin(2 * Math.PI * 4 * localT);
+    return Math.max(0, Math.min(1, envelope * pulse));
+  }
+  /* Eyes closed briefly every ~3.7 s. Returns true when eyes are open. */
+  function blinkOpen(t) {
+    var ph = ((t % 3.7) + 3.7) % 3.7;
+    return ph >= 0.12;
+  }
+  /* Live SVG preview. mouthOpen 0..1, blink true = eyes closed.
+     uid keeps the gradient id unique per character slot. */
+  function buildCharSvg(c, uid, mouthOpen, blink) {
+    var ch = normChar(c);
+    var mo = mouthOpenFromAmplitude(mouthOpen);
+    var u = 'cb' + (uid == null ? 0 : uid);
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="120" height="160" role="img" aria-label="চরিত্রের প্রিভিউ">';
+    s += '<defs><radialGradient id="' + u + 'glow" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#fff8d6" stop-opacity="0.95"/><stop offset="60%" stop-color="#ffe9a8" stop-opacity="0.55"/><stop offset="100%" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>';
+    /* modest loose robe body */
+    s += '<path d="M32 160 L38 96 Q60 84 82 96 L88 160 Z" fill="' + ch.clothes + '"/>';
+    s += '<path d="M38 96 Q60 84 82 96 L80 108 Q60 100 40 108 Z" fill="rgba(0,0,0,0.12)"/>';
+    /* neck + head */
+    s += '<rect x="54" y="72" width="12" height="14" rx="4" fill="' + ch.skin + '"/>';
+    s += '<circle cx="60" cy="54" r="26" fill="' + ch.skin + '"/>';
+    if (ch.headwear === 'hijab') {
+      /* modest hijab: covers hair, neck and shoulders; NO hair path. */
+      s += '<path d="M60 22 C40 22 30 38 30 56 C30 74 26 88 22 96 L34 100 C36 88 38 78 40 70 C46 78 52 82 60 82 C68 82 74 78 80 70 C82 78 84 88 86 100 L98 96 C94 88 90 74 90 56 C90 38 80 22 60 22 Z" fill="' + ch.clothes + '"/>';
+      if (!ch.faceless) s += '<ellipse cx="60" cy="52" rx="19" ry="20" fill="' + ch.skin + '"/>';
+    } else {
+      /* hair is only drawn when it is not covered by a hijab */
+      s += '<path d="M34 54 C34 32 86 32 86 54 C86 44 78 36 60 36 C42 36 34 44 34 54 Z" fill="#3b2f2f"/>';
+      if (ch.headwear === 'topi') {
+        s += '<path d="M36 44 C36 28 84 28 84 44 L84 48 L36 48 Z" fill="#ffffff" stroke="#d1d5db" stroke-width="1"/>';
+        s += '<path d="M36 48 L84 48" stroke="#d1d5db" stroke-width="1"/>';
+      }
+      if (ch.headwear === 'cap') {
+        s += '<path d="M34 46 C34 28 86 28 86 46 L86 50 L34 50 Z" fill="' + ch.clothes + '"/>';
+        s += '<path d="M34 50 L14 56 Q34 62 52 52 Z" fill="' + ch.clothes + '"/>';
+      }
+    }
+    if (ch.faceless) {
+      /* soft glowing light instead of a face — no eyes, no mouth */
+      s += '<circle cx="60" cy="54" r="24" fill="url(#' + u + 'glow)"/>';
+      s += '<circle cx="60" cy="54" r="12" fill="#fff8d6" opacity="0.85"/>';
+    } else if (blink) {
+      s += '<path d="M44 52 L54 52 M66 52 L76 52" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/>';
+    } else if (ch.expression === 'surprised') {
+      s += '<circle cx="49" cy="52" r="3.4" fill="#1f2937"/><circle cx="71" cy="52" r="3.4" fill="#1f2937"/>';
+      s += '<circle cx="49" cy="50" r="1" fill="#ffffff"/><circle cx="71" cy="50" r="1" fill="#ffffff"/>';
+    } else {
+      s += '<circle cx="49" cy="52" r="2.6" fill="#1f2937"/><circle cx="71" cy="52" r="2.6" fill="#1f2937"/>';
+    }
+    if (!ch.faceless) {
+      if (ch.expression === 'surprised') {
+        s += '<ellipse cx="60" cy="68" rx="' + (3 + mo * 2) + '" ry="' + (2 + mo * 6) + '" fill="#7f1d1d"/>';
+      } else if (ch.expression === 'neutral') {
+        s += '<ellipse cx="60" cy="68" rx="5" ry="' + Math.max(0.8, mo * 4.5) + '" fill="#7f1d1d"/>';
+      } else {
+        s += '<path d="M50 66 Q60 ' + (66 + 4 + mo * 6) + ' 70 66" stroke="#7f1d1d" stroke-width="2" fill="none" stroke-linecap="round"/>';
+        if (mo > 0.15) s += '<ellipse cx="60" cy="69" rx="4" ry="' + (mo * 4) + '" fill="#7f1d1d"/>';
+      }
+    }
+    s += '</svg>';
+    return s;
+  }
+  function refreshCharPreview(ci) {
+    var d = document.getElementById('charPrev' + ci);
+    if (d) d.innerHTML = buildCharSvg(state.cast[ci], ci, charPrevMouth[ci] || 0, false);
+  }
+  /* "▶ প্রিভিউ": animate the mouth for 3 s in the SVG preview. */
+  function previewCharTalk(ci) {
+    var btn = document.getElementById('charPrevBtn' + ci);
+    if (btn) btn.disabled = true;
+    var t0 = Date.now();
+    var timer = setInterval(function () {
+      var el2 = (Date.now() - t0) / 1000;
+      if (el2 >= 3) {
+        clearInterval(timer);
+        charPrevMouth[ci] = 0;
+        refreshCharPreview(ci);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      charPrevMouth[ci] = 0.5 + 0.5 * Math.sin(2 * Math.PI * 4 * el2);
+      refreshCharPreview(ci);
+    }, 50);
+  }
+  function charSwatchRow(values, current, onPick, title) {
+    var row = el('div');
+    row.style.cssText = 'display:flex; gap:6px; align-items:center; flex-wrap:wrap;';
+    values.forEach(function (v) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.title = title || v;
+      b.style.cssText = 'width:22px; height:22px; border-radius:50%; border:' + (v === current ? '3px solid #0f766e' : '1px solid #94a3b8') + '; background:' + v + '; cursor:pointer; padding:0;';
+      b.addEventListener('click', function () { onPick(v); });
+      row.appendChild(b);
+    });
+    return row;
+  }
   /* v3.0 Cast-lite: up to 4 named characters in the Project card.
      A scene's cast select only lists characters that have a name. */
   function buildCastBox() {
@@ -1288,10 +1523,58 @@
       ds.type = 'text'; ds.placeholder = 'যেমন: সাদা টুপি পরা ছোট্ট ছেলে'; ds.value = c.desc || '';
       ds.addEventListener('input', function () { c.desc = ds.value; saveProject(); });
       cell.appendChild(ds);
+      /* --- Feature 05: live SVG preview --- */
+      var prev = el('div');
+      prev.id = 'charPrev' + ci;
+      prev.style.cssText = 'text-align:center; background:#f1f5f9; border-radius:10px; padding:6px; margin-top:8px;';
+      prev.innerHTML = buildCharSvg(c, ci, 0, false);
+      cell.appendChild(prev);
+      var pvBtn = el('button', 'btn ghost sm', '▶ প্রিভিউ (ঠোঁট নড়বে)');
+      pvBtn.id = 'charPrevBtn' + ci;
+      pvBtn.type = 'button';
+      pvBtn.addEventListener('click', function () { previewCharTalk(ci); });
+      cell.appendChild(pvBtn);
+      /* skin tone swatches */
+      cell.appendChild(el('label', null, 'গায়ের রং'));
+      cell.appendChild(charSwatchRow(CHARBUILDER_SKINS, normChar(c).skin, function (v) { c.skin = v; saveProject(); refreshCharPreview(ci); }, 'গায়ের রং'));
+      /* clothes colour: colour picker + presets */
+      cell.appendChild(el('label', null, 'পোশাকের রং'));
+      var clRow = el('div');
+      clRow.style.cssText = 'display:flex; gap:6px; align-items:center; flex-wrap:wrap;';
+      var clPick = document.createElement('input');
+      clPick.type = 'color'; clPick.value = normChar(c).clothes;
+      clPick.addEventListener('input', function () { c.clothes = clPick.value; saveProject(); refreshCharPreview(ci); });
+      clRow.appendChild(clPick);
+      clRow.appendChild(charSwatchRow(CHARBUILDER_CLOTHES, normChar(c).clothes, function (v) { c.clothes = v; clPick.value = v; saveProject(); refreshCharPreview(ci); }, 'পোশাকের রং'));
+      cell.appendChild(clRow);
+      /* headwear */
+      cell.appendChild(el('label', null, 'মাথার পরিধান'));
+      var hw = document.createElement('select');
+      [['none', 'কিছু না'], ['topi', 'টুপি'], ['cap', 'ক্যাপ'], ['hijab', 'হিজাব']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; hw.appendChild(op); });
+      hw.value = normChar(c).headwear;
+      hw.addEventListener('change', function () { c.headwear = hw.value; saveProject(); refreshCharPreview(ci); });
+      cell.appendChild(hw);
+      /* faceless toggle (same concept as the per-scene faceless flag) */
+      var fl = el('label', null, '');
+      fl.style.cssText = 'display:flex; align-items:center; gap:6px; font-weight:600; margin-top:8px; cursor:pointer';
+      var flCb = document.createElement('input');
+      flCb.type = 'checkbox'; flCb.checked = !!normChar(c).faceless;
+      flCb.addEventListener('change', function () { c.faceless = flCb.checked; saveProject(); refreshCharPreview(ci); });
+      fl.appendChild(flCb);
+      fl.appendChild(document.createTextNode(' মুখ দেখাবেন না (Faceless — আলোর আভা)'));
+      cell.appendChild(fl);
+      /* expression */
+      cell.appendChild(el('label', null, 'অভিব্যক্তি'));
+      var ex = document.createElement('select');
+      [['smile', 'হাসি'], ['neutral', 'স্বাভাবিক'], ['surprised', 'অবাক']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; ex.appendChild(op); });
+      ex.value = normChar(c).expression;
+      ex.addEventListener('change', function () { c.expression = ex.value; saveProject(); refreshCharPreview(ci); });
+      cell.appendChild(ex);
       grid.appendChild(cell);
     });
     box.appendChild(grid);
     box.appendChild(el('div', 'muted', 'দৃশ্যের কার্ডে "এই দৃশ্যের চরিত্র" থেকে বাছলে সেই দৃশ্যের ছবিতে এই চরিত্রের বর্ণনা ব্যবহার হবে। নাম না দিলে দৃশ্যটি উপরের ডিফল্ট বর্ণনা ব্যবহার করবে।'));
+    box.appendChild(el('div', 'muted', 'ঠোঁট শব্দের জোর (amplitude) অনুযায়ী খোলে — ধ্বনি-নির্ভুল (phoneme) লিপ-সিংক নয়। হিজাব বাছলে চুল দেখানো হয় না এবং পোশাক ঢিলেঢালা থাকে।'));
   }
   /* v3.0 templates: load a starter script into the script box + scenes. */
   function applyTemplate(key) {
@@ -1313,6 +1596,200 @@
     updateTotalDuration();
     updateDurationHint(totalSecs); /* Fix v3.0.1: shows the achievable total, not the target. */
     setStatus('দৈর্ঘ্য প্রিসেট: প্রতিটি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড।', 'ok');
+  }
+  /* ================= #2 dual captions (Bangla + English) ================
+     Glossary-protected MyMemory translation + dual SRT/VTT export.
+     No key, no secret: MyMemory is a free public API
+     (anonymous ~5,000 chars/day). Translation NEVER runs during render —
+     only from the 🌐 buttons — so a dead network can never block a video. */
+  var DUAL_GLOSSARY = [
+    ['আল্লাহ', 'Allah'],
+    ['রাসূলুল্লাহ', 'the Prophet ﷺ'],
+    ['রাসূল', 'the Prophet ﷺ'],
+    ['নবী', 'the Prophet ﷺ'],
+    ['কুরআন', 'the Quran'],
+    ['কোরআন', 'the Quran'],
+    ['হাদিস', 'Hadith'],
+    ['হাদীস', 'Hadith'],
+    ['মসজিদ', 'mosque'],
+    ['নামাজ', 'prayer'],
+    ['নামায', 'prayer'],
+    ['রোজা', 'fasting'],
+    ['ঈদ', 'Eid'],
+    ['দোয়া', 'dua'],
+    ['দোআ', 'dua'],
+    ['সালাম', 'salam']
+  ];
+  /* Longest Bengali term first, so 'রাসূলুল্লাহ' is protected before 'রাসূল'. */
+  var DUAL_GLOSSARY_SORTED = DUAL_GLOSSARY.map(function (pair, idx) {
+    return { bn: pair[0], en: pair[1], idx: idx };
+  }).sort(function (a, b) { return b.bn.length - a.bn.length; });
+  function dualPlaceholder(idx) { return 'ZzDc' + idx + 'Zz'; }
+  /* Term replacement that only touches a WHOLE word: a glossary term at
+     the start of a whitespace-token, followed by nothing or only
+     punctuation. Inflected forms (আল্লাহর, ঈদের, রাসূলের) are left
+     alone on purpose — replacing a substring would corrupt them into
+     'Allahর'. Longest term first, so 'রাসূলুল্লাহ' wins over 'রাসূল'. */
+  function dualReplaceTerms(text, repl) {
+    var out = [];
+    String(text || '').split(/(\s+)/).forEach(function (tok) {
+      if (!tok || /^\s+$/.test(tok)) { out.push(tok); return; }
+      var leadM = /^[("“‘'\[{]+/.exec(tok);
+      var lead = leadM ? leadM[0] : '';
+      var core = tok.slice(lead.length);
+      var done = false;
+      DUAL_GLOSSARY_SORTED.forEach(function (g) {
+        if (done) return;
+        if (core.indexOf(g.bn) === 0) {
+          var rest = core.slice(g.bn.length);
+          if (rest === '' || /^[।,.!?;:\)\]\}"'’”]+$/.test(rest)) {
+            out.push(lead + repl(g) + rest); done = true;
+          }
+        }
+      });
+      if (!done) out.push(tok);
+    });
+    return out.join('');
+  }
+  /* BEFORE translation: hide each religious term behind a single-token
+     placeholder MyMemory is likely to leave alone. */
+  function protectGlossary(text) {
+    return dualReplaceTerms(text, function (g) { return dualPlaceholder(g.idx); });
+  }
+  /* AFTER translation: put the glossary English back in place of the
+     placeholders that survived. */
+  function restoreGlossary(text) {
+    var out = String(text || '');
+    DUAL_GLOSSARY.forEach(function (pair, idx) {
+      out = out.split(dualPlaceholder(idx)).join(pair[1]);
+    });
+    return out;
+  }
+  /* AFTER translation, second pass: any Bengali term MyMemory echoed back
+     untranslated (or a placeholder it mangled past recognition) is
+     replaced with the glossary English. */
+  function applyGlossaryToEnglish(text) {
+    return dualReplaceTerms(text, function (g) { return g.en; });
+  }
+  /* In-memory + localStorage cache keyed by the exact Bangla line, so a
+     re-translate costs no API characters. Quota errors are swallowed —
+     the cache is a bonus, never a blocker. */
+  var DUAL_CACHE_KEY = 'mmvs-dual-caption-cache-v1';
+  function loadDualCaptionCache() {
+    try {
+      var raw = localStorage.getItem(DUAL_CACHE_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function saveDualCaptionCache() {
+    try { localStorage.setItem(DUAL_CACHE_KEY, JSON.stringify(dualCaptionCache)); } catch (e) {}
+  }
+  var dualCaptionCache = loadDualCaptionCache();
+  /* One MyMemory request per Bangla line. Returns a Promise of the
+     English line. Rejects on network/HTTP/empty/limit errors — callers
+     must catch and keep the Bangla-only fallback. */
+  function translateBnToEn(bnText) {
+    var bn = String(bnText || '').trim();
+    if (!bn) return Promise.resolve('');
+    if (dualCaptionCache[bn]) return Promise.resolve(dualCaptionCache[bn]);
+    var protectedText = protectGlossary(bn);
+    var url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(protectedText) + '&langpair=bn|en';
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error('MyMemory HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var out = data && data.responseData && data.responseData.translatedText;
+      if (!out) throw new Error('MyMemory খালি উত্তর দিয়েছে।');
+      if (String(out).indexOf('QUERY LENGTH LIMIT EXCEEDED') >= 0) throw new Error('MyMemory দিনের সীমা শেষ (অ্যানোনিমাস ~৫,০০০ অক্ষর)।');
+      out = restoreGlossary(out);
+      out = applyGlossaryToEnglish(out);
+      out = String(out).trim();
+      dualCaptionCache[bn] = out; saveDualCaptionCache();
+      return out;
+    });
+  }
+  /* Per-scene EN button (scene card). */
+  function translateSceneEn(i, btn) {
+    var sc = state.scenes[i];
+    if (!sc) return;
+    if (!String(sc.narration || '').trim()) { setStatus('দৃশ্য ' + bnNum(i + 1) + ' খালি — আগে বাংলা সংলাপ লিখুন।', 'err'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '🌐 অনুবাদ হচ্ছে…'; }
+    translateBnToEn(sc.narration).then(function (en) {
+      sc.narrationEn = en;
+      saveProject(); renderScenes();
+      setStatus('দৃশ্য ' + bnNum(i + 1) + ' অনুবাদ হয়েছে — ইংরেজি লাইনটি হাতে ঠিক করতে পারেন।', 'ok');
+    }).catch(function (err) {
+      if (btn) { btn.disabled = false; btn.textContent = '🌐 EN অনুবাদ করুন'; }
+      setStatus('অনুবাদ হয়নি: ' + (err && err.message ? err.message : err) + ' — ইংরেজি লাইনটি হাতে লিখতে পারেন।', 'err');
+    });
+  }
+  /* "🌐 সব লাইন অনুবাদ করুন" — sequential (one request at a time, 400 ms
+     apart, polite to the free API). Lines that are empty or already have
+     English are skipped, not re-translated. Failures are counted, never
+     thrown: those scenes stay Bangla-only. */
+  function translateAllScenes(btn) {
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    if (btn) { btn.disabled = true; btn.textContent = '🌐 অনুবাদ হচ্ছে…'; }
+    var done = 0, failed = 0, skipped = 0;
+    var chain = Promise.resolve();
+    state.scenes.forEach(function (sc) {
+      chain = chain.then(function () {
+        if (!String(sc.narration || '').trim()) { skipped++; return; }
+        if (String(sc.narrationEn || '').trim()) { skipped++; return; }
+        return translateBnToEn(sc.narration).then(function (en) {
+          sc.narrationEn = en; done++;
+          return new Promise(function (res) { setTimeout(res, 400); });
+        }).catch(function () { failed++; });
+      });
+    });
+    chain.then(function () {
+      if (btn) { btn.disabled = false; btn.textContent = '🌐 সব লাইন অনুবাদ করুন'; }
+      saveProject(); renderScenes();
+      setStatus('অনুবাদ শেষ: ' + bnNum(done) + 'টি হয়েছে, ' + bnNum(skipped) + 'টি বাদ (খালি/আগেই আছে), ' + bnNum(failed) + 'টি ব্যর্থ। ব্যর্থ লাইন বাংলা-শুধু থাকবে — হাতে ইংরেজি লিখতে পারেন।', failed ? 'err' : 'ok');
+    });
+  }
+  /* SRT/VTT time: 65.5 -> SRT 00:01:05,500 / VTT 00:01:05.500. */
+  function dualSrtTime(s, vtt) {
+    var totalMs = Math.round(Math.max(0, s) * 1000);
+    var h = Math.floor(totalMs / 3600000), m = Math.floor((totalMs % 3600000) / 60000), sec = Math.floor((totalMs % 60000) / 1000);
+    var ms = totalMs % 1000;
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    function p3(n) { return n < 10 ? '00' + n : (n < 100 ? '0' + n : '' + n); }
+    return p(h) + ':' + p(m) + ':' + p(sec) + (vtt ? '.' : ',') + p3(ms);
+  }
+  /* Dual-language subtitles. Timings come from buildTimeline() — the same
+     start/duration logic downloadChapters() uses. Each cue holds the
+     Bangla line, then the English line underneath it; a scene with no
+     English exports Bangla-only (never a blank cue). */
+  function downloadDualSubtitles(format) {
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    var isVtt = format === 'vtt';
+    var tl = buildTimeline();
+    var out = [];
+    if (isVtt) out.push('WEBVTT', '');
+    tl.items.forEach(function (it, i) {
+      var bn = String(it.scene.narration || '').trim();
+      var en = String(it.scene.narrationEn || '').trim();
+      var text = bn + (en ? '\n' + en : '');
+      if (!text) text = 'দৃশ্য ' + (i + 1);
+      out.push(String(i + 1));
+      out.push(dualSrtTime(it.start, isVtt) + ' --> ' + dualSrtTime(it.start + it.duration, isVtt));
+      out.push(text);
+      out.push('');
+    });
+    var ext = isVtt ? 'vtt' : 'srt';
+    downloadText(out.join('\n'), ($('projTitle').value || 'ai-video') + '-dual-subtitles.' + ext, isVtt ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8');
+    setStatus('দুই ভাষার সাবটাইটেল (.' + ext + ') ডাউনলোড হয়েছে — বাংলা + ইংরেজি (ইংরেজি খালি থাকা দৃশ্য বাংলা-শুধু)।', 'ok');
+  }
+  /* Render-time note (shown in #renderStatus by startRender): how many
+     scenes will fall back to Bangla-only. Pure count — never fetches. */
+  function dualCaptionNote() {
+    if (!state.dualCaptions) return '';
+    var missing = 0;
+    state.scenes.forEach(function (sc) { if (!String(sc.narrationEn || '').trim()) missing++; });
+    if (!missing) return '';
+    return 'দুই ভাষার ক্যাপশন চালু, কিন্তু ' + bnNum(missing) + 'টি দৃশ্যে ইংরেজি লেখা নেই — সেগুলো বাংলা-শুধু দেখাবে। "🌐 সব লাইন অনুবাদ করুন" চাপুন বা হাতে লিখুন।';
   }
   /* v3.0: YouTube chapters .txt from the timeline. */
   function downloadChapters() {
@@ -1341,7 +1818,7 @@
       var cv = document.createElement('canvas');
       cv.width = 1280; cv.height = 720;
       var ctx = cv.getContext('2d');
-      drawSceneInto(ctx, img, 'static', 0, 1280, 720);
+      drawSceneInto(ctx, img, 'static', 0, 1280, 720, { x: sc.focusX, y: sc.focusY });
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 520, 1280, 200);
       ctx.font = 'bold 64px system-ui, sans-serif';
       ctx.fillStyle = '#ffd700'; ctx.textAlign = 'center';
@@ -1910,14 +2387,296 @@
     }
   }
 
-  function drawSceneInto(ctx, img, motion, p, W, H) {
+  /* ================= #4: Whiteboard hand-draw + 2.5D parallax =================
+     Plain canvas/JS only — no GSAP, no library. Pictograms are original
+     simple line drawings of objects/symbols only — never faces of sacred
+     figures. If the narration names a prophet/sacred figure,
+     pickWhiteboardPictogram() falls back to a star. */
+  var WB_SACRED_RE = /মুহাম্মদ|মোহাম্মদ|রাসূল|রাসুল|নবী|নবি|ঈসা|মূসা|মুসা|ইব্রাহিম|ইউসুফ|নূহ|আদম|দাউদ|সুলাইমান|যাকারিয়া|ইয়াহিয়া/;
+  function pickWhiteboardPictogram(narration) {
+    var t = String(narration || '');
+    if (WB_SACRED_RE.test(t)) return 'star';
+    if (/মসজিদ|নামাজ|ইমাম|আজান/.test(t)) return 'mosque';
+    if (/সূর্য|সকাল|রোদ|দুপুর/.test(t)) return 'sun';
+    if (/চাঁদ|রাত/.test(t)) return 'moon';
+    if (/আকাশ|তারা ঝিকমিক|ঝিকমিক/.test(t)) return 'star';
+    if (/ঘর|বাড়ি|বাসা|গ্রাম/.test(t)) return 'house';
+    if (/ফুল/.test(t)) return 'flower';
+    if (/গাছ|বাগান/.test(t)) return 'tree';
+    if (/বই|পড়া|স্কুল|কিতাব/.test(t)) return 'book';
+    if (/মানুষ|ছেলে|মেয়ে|বাবা|বন্ধু|শিশু|বৃদ্ধ|মায়ের|মাকে/.test(t)) return 'person';
+    return 'text';
+  }
+  function wbCirclePts(cx, cy, r, n) {
+    var pts = [], i, a;
+    for (i = 0; i <= n; i++) { a = (i / n) * Math.PI * 2; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return pts;
+  }
+  function wbArcPts(cx, cy, r, a0, a1, n) {
+    var pts = [], i, a;
+    for (i = 0; i <= n; i++) { a = a0 + (i / n) * (a1 - a0); pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+    return pts;
+  }
+  /* One pictogram = a list of strokes; each stroke = a list of [x, y]
+     points in unit box coords (0..1). Drawn progressively by budget. */
+  function wbPictogramStrokes(key) {
+    var i, a, pts;
+    if (key === 'sun') {
+      var s = [wbCirclePts(0.5, 0.45, 0.17, 16)];
+      for (i = 0; i < 8; i++) {
+        a = (i / 8) * Math.PI * 2;
+        s.push([[0.5 + 0.25 * Math.cos(a), 0.45 + 0.25 * Math.sin(a)],
+                [0.5 + 0.34 * Math.cos(a), 0.45 + 0.34 * Math.sin(a)]]);
+      }
+      return s;
+    }
+    if (key === 'house') {
+      return [
+        [[0.25, 0.9], [0.25, 0.5], [0.75, 0.5], [0.75, 0.9], [0.25, 0.9]],
+        [[0.18, 0.52], [0.5, 0.24], [0.82, 0.52]],
+        [[0.44, 0.9], [0.44, 0.68], [0.56, 0.68], [0.56, 0.9]],
+        [[0.6, 0.6], [0.7, 0.6], [0.7, 0.7], [0.6, 0.7], [0.6, 0.6]]
+      ];
+    }
+    if (key === 'tree') {
+      return [
+        wbCirclePts(0.5, 0.38, 0.22, 16),
+        [[0.5, 0.58], [0.5, 0.9]],
+        [[0.2, 0.9], [0.8, 0.9]]
+      ];
+    }
+    if (key === 'mosque') {
+      return [
+        wbArcPts(0.5, 0.58, 0.22, Math.PI, Math.PI * 2, 14),
+        [[0.28, 0.58], [0.28, 0.9], [0.72, 0.9], [0.72, 0.58]],
+        [[0.5, 0.36], [0.5, 0.24]],
+        [[0.86, 0.9], [0.86, 0.3]],
+        wbArcPts(0.86, 0.3, 0.05, Math.PI, Math.PI * 2, 8),
+        [[0.44, 0.9], [0.44, 0.72], [0.56, 0.72], [0.56, 0.9]]
+      ];
+    }
+    if (key === 'book') {
+      return [
+        [[0.2, 0.3], [0.2, 0.78], [0.5, 0.7], [0.8, 0.78], [0.8, 0.3], [0.5, 0.38], [0.2, 0.3]],
+        [[0.5, 0.38], [0.5, 0.7]],
+        [[0.28, 0.48], [0.44, 0.44]],
+        [[0.28, 0.58], [0.44, 0.54]],
+        [[0.56, 0.44], [0.72, 0.48]],
+        [[0.56, 0.54], [0.72, 0.58]]
+      ];
+    }
+    if (key === 'moon') {
+      return [
+        wbArcPts(0.46, 0.5, 0.28, -Math.PI * 0.4, Math.PI * 1.15, 16),
+        wbArcPts(0.6, 0.42, 0.24, Math.PI * 0.55, Math.PI * 1.5, 12),
+        [[0.78, 0.28], [0.78, 0.4]],
+        [[0.72, 0.34], [0.84, 0.34]]
+      ];
+    }
+    if (key === 'star') {
+      pts = [];
+      for (i = 0; i <= 10; i++) {
+        a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+        var r = (i % 2 === 0) ? 0.3 : 0.13;
+        pts.push([0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)]);
+      }
+      return [pts];
+    }
+    if (key === 'flower') {
+      var f = [wbCirclePts(0.5, 0.4, 0.07, 10)];
+      for (i = 0; i < 5; i++) {
+        a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+        f.push(wbCirclePts(0.5 + 0.17 * Math.cos(a), 0.4 + 0.17 * Math.sin(a), 0.09, 10));
+      }
+      f.push([[0.5, 0.55], [0.5, 0.92]]);
+      f.push([[0.5, 0.78], [0.36, 0.7]]);
+      return f;
+    }
+    /* 'person': simple stick figure — head is an empty circle, no face. */
+    return [
+      wbCirclePts(0.5, 0.24, 0.09, 12),
+      [[0.5, 0.33], [0.5, 0.62]],
+      [[0.3, 0.44], [0.7, 0.44]],
+      [[0.5, 0.62], [0.36, 0.88]],
+      [[0.5, 0.62], [0.64, 0.88]]
+    ];
+  }
+  function wbSegLen(ax, ay, bx, by) { var dx = bx - ax, dy = by - ay; return Math.sqrt(dx * dx + dy * dy); }
+  function wbStrokeTotal(strokes) {
+    var total = 0;
+    strokes.forEach(function (seg) {
+      for (var i = 1; i < seg.length; i++) total += wbSegLen(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]);
+    });
+    return total;
+  }
+  /* Length actually drawn at progress p (0..1): p * total, by construction. */
+  function wbDrawnLength(strokes, p) {
+    p = Math.min(1, Math.max(0, p || 0));
+    return p * wbStrokeTotal(strokes);
+  }
+  /* Unit-coords point of the stroke head at progress p; null at p = 0. */
+  function wbHeadPoint(strokes, p) {
+    p = Math.min(1, Math.max(0, p || 0));
+    if (p <= 0) return null;
+    var budget = p * wbStrokeTotal(strokes), head = null;
+    for (var s = 0; s < strokes.length; s++) {
+      var seg = strokes[s];
+      for (var i = 1; i < seg.length; i++) {
+        var d = wbSegLen(seg[i - 1][0], seg[i - 1][1], seg[i][0], seg[i][1]);
+        if (budget >= d) { budget -= d; head = seg[i]; }
+        else if (budget > 0) {
+          var f = budget / d;
+          head = [seg[i - 1][0] + (seg[i][0] - seg[i - 1][0]) * f,
+                  seg[i - 1][1] + (seg[i][1] - seg[i - 1][1]) * f];
+          return head;
+        } else return head;
+      }
+    }
+    return head;
+  }
+  /* Draw strokes partially: a path budget of p * total length, spent
+     stroke by stroke in order (stroke-dashoffset-style progressive draw). */
+  function wbDrawStrokesPartial(ctx, strokes, p, ox, oy, S) {
+    var budget = Math.min(1, Math.max(0, p || 0)) * wbStrokeTotal(strokes) * S;
+    strokes.forEach(function (seg) {
+      if (budget <= 0) return;
+      ctx.beginPath();
+      ctx.moveTo(ox + seg[0][0] * S, oy + seg[0][1] * S);
+      var drawn = false;
+      for (var i = 1; i < seg.length; i++) {
+        var ax = ox + seg[i - 1][0] * S, ay = oy + seg[i - 1][1] * S;
+        var bx = ox + seg[i][0] * S, by = oy + seg[i][1] * S;
+        var d = wbSegLen(ax, ay, bx, by);
+        if (budget >= d) { ctx.lineTo(bx, by); budget -= d; drawn = true; }
+        else if (budget > 0) {
+          var f = budget / d;
+          ctx.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f);
+          budget = 0; drawn = true;
+        }
+        if (budget <= 0) break;
+      }
+      if (drawn) ctx.stroke();
+    });
+  }
+  /* Fallback: first 1-2 Bangla words as big hand-style text, revealed
+     character by character with a progressive underline. */
+  function wbDrawFallbackText(ctx, narration, p, W, H) {
+    var words = String(narration || '').split(/\s+/).filter(Boolean).slice(0, 2);
+    if (!words.length) return;
+    var text = words.join(' ');
+    var n = Math.floor(Math.min(1, Math.max(0, p || 0)) * text.length);
+    if (n <= 0) return;
+    var size = Math.round(Math.min(W, H) * 0.11);
+    ctx.font = 'bold ' + size + 'px "Comic Sans MS", "Segoe Print", "Bradley Hand", cursive, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#1f3a5f';
+    ctx.fillText(text.slice(0, n), W / 2, H * 0.45);
+    var tw = ctx.measureText(text).width;
+    var x0 = (W - tw) / 2, y = H * 0.45 + size * 0.35;
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.lineWidth = Math.max(2, Math.round(size * 0.08));
+    ctx.beginPath(); ctx.moveTo(x0, y);
+    ctx.lineTo(x0 + Math.min(1, Math.max(0, p || 0)) * tw, y); ctx.stroke();
+  }
+  function drawWhiteboardInto(ctx, narration, p, W, H) {
+    p = Math.min(1, Math.max(0, p || 0));
+    ctx.fillStyle = '#fdfdf7';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(31,58,95,0.18)';
+    ctx.lineWidth = Math.max(2, Math.round(H * 0.004));
+    ctx.strokeRect(Math.round(W * 0.02), Math.round(H * 0.03), Math.round(W * 0.96), Math.round(H * 0.94));
+    var key = pickWhiteboardPictogram(narration);
+    if (key === 'text') { wbDrawFallbackText(ctx, narration, p, W, H); return; }
+    var S = Math.min(W, H) * 0.72;
+    var ox = (W - S) / 2, oy = H * 0.08;
+    var strokes = wbPictogramStrokes(key);
+    ctx.strokeStyle = '#1f3a5f';
+    ctx.lineWidth = Math.max(3, Math.round(W * 0.005));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    wbDrawStrokesPartial(ctx, strokes, p, ox, oy, S);
+    var head = wbHeadPoint(strokes, p);
+    if (head) {
+      ctx.fillStyle = '#1f3a5f';
+      ctx.font = Math.round(S * 0.11) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('✏️', ox + head[0] * S + S * 0.02, oy + head[1] * S + S * 0.02);
+    }
+  }
+  /* ---- 2.5D parallax: pure pan math (background = 0.4x foreground). ---- */
+  function parallaxPans(p) {
+    var pan = (p - 0.5) * 0.30;
+    return { bg: pan * 0.4, fg: pan * 1.0 };
+  }
+  function drawParallaxLayer(ctx, img, z, cx, W, H) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var s0 = Math.max(W / iw, H / ih);
+    var ww = W / (s0 * z), wh = H / (s0 * z);
+    var sx = Math.min(Math.max(cx * iw - ww / 2, 0), Math.max(iw - ww, 0));
+    var sy = Math.min(Math.max(0.5 * ih - wh / 2, 0), Math.max(ih - wh, 0));
+    ctx.drawImage(img, sx, sy, ww, wh, 0, 0, W, H);
+  }
+  function drawParallaxInto(ctx, img, p, W, H) {
+    /* HONEST NOTE: this is a STYLISED depth effect from a SINGLE image,
+       not a real depth map. The same photo is drawn twice — a slow,
+       slightly zoomed-out background layer and a faster, slightly more
+       zoomed foreground layer clipped to the bottom band — with a soft
+       gradient blend at the seam, so the two layers read as depth. */
+    var pans = parallaxPans(p);
+    drawParallaxLayer(ctx, img, 1.06, 0.5 + pans.bg, W, H);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, H * 0.55, W, H * 0.45); ctx.clip();
+    drawParallaxLayer(ctx, img, 1.14, 0.5 + pans.fg, W, H);
+    ctx.restore();
+    var g = ctx.createLinearGradient(0, H * 0.50, 0, H * 0.64);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.14)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, H * 0.50, W, H * 0.14);
+  }
+  /* #3 AUTO-REFRAME helpers (pure functions — see verification in the
+     harness notes at the end of this patch). */
+  function clamp01(v) {
+    v = parseFloat(v);
+    if (isNaN(v)) return 0.5;
+    return Math.min(1, Math.max(0, v));
+  }
+  /* Cover-fit source rectangle for drawing image (iw x ih) onto a
+     canvas (W x H) at the given zoom, centred on the focus point
+     (focusX/focusY, 0..1) plus the camera-motion pan offset
+     (motionCx/motionCy minus 0.5). The window is clamped to the image
+     bounds, so the rect is always fully inside the image. At focus
+     (0.5, 0.5) with motion centre (0.5, 0.5) this is exactly the old
+     centre-crop computation. */
+  function coverFitRect(iw, ih, W, H, zoom, focusX, focusY, motionCx, motionCy) {
+    var s0 = Math.max(W / iw, H / ih);
+    var ww = W / (s0 * zoom), wh = H / (s0 * zoom);
+    var fx = clamp01(focusX), fy = clamp01(focusY);
+    var cx = fx + (clamp01(motionCx) - 0.5);
+    var cy = fy + (clamp01(motionCy) - 0.5);
+    var sx = Math.min(Math.max(cx * iw - ww / 2, 0), Math.max(iw - ww, 0));
+    var sy = Math.min(Math.max(cy * ih - wh / 2, 0), Math.max(ih - wh, 0));
+    return { sx: sx, sy: sy, ww: ww, wh: wh };
+  }
+  function drawSceneInto(ctx, img, motion, p, W, H, focus) {
+    /* #4: 2.5D parallax — two layers of the SAME image at different
+       pans/scales. Stylised depth only: there is no depth map, so
+       foreground/background separation is faked with a clipped
+       bottom band + a soft blend gradient (see drawParallaxInto). */
+    if (motion === 'parallax') { drawParallaxInto(ctx, img, p, W, H); return; }
     var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
     var mp = motionParams(motion, p);
-    var s0 = Math.max(W / iw, H / ih);
-    var ww = W / (s0 * mp.z), wh = H / (s0 * mp.z);
-    var sx = Math.min(Math.max(mp.cx * iw - ww / 2, 0), Math.max(iw - ww, 0));
-    var sy = Math.min(Math.max(mp.cy * ih - wh / 2, 0), Math.max(ih - wh, 0));
-    ctx.drawImage(img, sx, sy, ww, wh, 0, 0, W, H);
+    /* #3 AUTO-REFRAME: the cover-fit crop window is centred on the
+       scene's focus point (sc.focusX / sc.focusY, 0..1, default 0.5),
+       not always on the image centre — so the same project reframes
+       16:9 <-> 9:16 <-> 1:1 <-> 4:5 with the subject kept in frame.
+       The window is clamped to the image bounds. Camera-motion pan
+       offsets ride on top of the focus point (motionParams centre
+       minus 0.5), so at focus (0.5, 0.5) motion behaves exactly as before.
+       Captions are drawn AFTER the image, over it (drawCaptions in
+       drawFrame) — the focus crop never crops the caption area. */
+    var f = focus || {};
+    var rect = coverFitRect(iw, ih, W, H, mp.z, f.x, f.y, mp.cx, mp.cy);
+    ctx.drawImage(img, rect.sx, rect.sy, rect.ww, rect.wh, 0, 0, W, H);
     if (mp.tilt) {
       /* Tilt-shift approximation: soft bright bands top + bottom. */
       var g = ctx.createLinearGradient(0, 0, 0, H);
@@ -1955,10 +2714,154 @@
      Word-by-word highlight timing is APPROXIMATE: the voice length is
      divided by the word count — Edge/Gemini give no word timings, and
      the UI says so honestly. */
+  /* ============ Feature 05: canvas character + lip-sync ============
+     drawSvgCharacter() is the canvas-path mirror of buildCharSvg()
+     (same layered shapes, same 120x160 box, same modesty rules).
+     charFramePos() keeps the character out of the caption area:
+     feet sit just above the bottom caption bar. */
+  function drawSvgCharacter(ctx, ch, x, y, w, h, mouthOpen, blink) {
+    var c = normChar(ch);
+    var mo = mouthOpenFromAmplitude(mouthOpen);
+    var s = h / 160;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    /* modest loose robe body */
+    ctx.beginPath();
+    ctx.moveTo(32, 160); ctx.lineTo(38, 96);
+    ctx.quadraticCurveTo(60, 84, 82, 96);
+    ctx.lineTo(88, 160); ctx.closePath();
+    ctx.fillStyle = c.clothes; ctx.fill();
+    /* neck + head */
+    ctx.fillStyle = c.skin;
+    ctx.fillRect(54, 72, 12, 14);
+    ctx.beginPath(); ctx.arc(60, 54, 26, 0, Math.PI * 2);
+    ctx.fillStyle = c.skin; ctx.fill();
+    if (c.headwear === 'hijab') {
+      /* modest hijab: covers hair, neck and shoulders; NO hair drawn */
+      ctx.beginPath();
+      ctx.moveTo(60, 22);
+      ctx.bezierCurveTo(40, 22, 30, 38, 30, 56);
+      ctx.bezierCurveTo(30, 74, 26, 88, 22, 96);
+      ctx.lineTo(34, 100);
+      ctx.bezierCurveTo(36, 88, 38, 78, 40, 70);
+      ctx.quadraticCurveTo(52, 82, 60, 82);
+      ctx.quadraticCurveTo(68, 82, 80, 70);
+      ctx.bezierCurveTo(82, 78, 84, 88, 86, 100);
+      ctx.lineTo(98, 96);
+      ctx.bezierCurveTo(94, 88, 90, 74, 90, 56);
+      ctx.bezierCurveTo(90, 38, 80, 22, 60, 22);
+      ctx.closePath();
+      ctx.fillStyle = c.clothes; ctx.fill();
+      if (!c.faceless) {
+        ctx.beginPath(); ctx.ellipse(60, 52, 19, 20, 0, 0, Math.PI * 2);
+        ctx.fillStyle = c.skin; ctx.fill();
+      }
+    } else {
+      /* hair is only drawn when it is not covered by a hijab */
+      ctx.beginPath(); ctx.arc(60, 50, 26, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = '#3b2f2f'; ctx.fill();
+      if (c.headwear === 'topi') {
+        ctx.beginPath(); ctx.arc(60, 46, 24, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.fillStyle = '#d1d5db'; ctx.fillRect(36, 46, 48, 2);
+      }
+      if (c.headwear === 'cap') {
+        ctx.beginPath(); ctx.arc(60, 46, 24, Math.PI, 0); ctx.closePath();
+        ctx.fillStyle = c.clothes; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(36, 48); ctx.lineTo(14, 56);
+        ctx.quadraticCurveTo(34, 62, 54, 50);
+        ctx.closePath();
+        ctx.fillStyle = c.clothes; ctx.fill();
+      }
+    }
+    if (c.faceless) {
+      /* soft glowing light instead of a face — no eyes, no mouth */
+      var g = ctx.createRadialGradient(60, 54, 2, 60, 54, 26);
+      g.addColorStop(0, 'rgba(255,248,214,0.95)');
+      g.addColorStop(0.6, 'rgba(255,233,168,0.55)');
+      g.addColorStop(1, 'rgba(255,233,168,0)');
+      ctx.beginPath(); ctx.arc(60, 54, 26, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath(); ctx.arc(60, 54, 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,248,214,0.9)'; ctx.fill();
+    } else {
+      /* eyes (or closed lines while blinking) */
+      ctx.fillStyle = '#1f2937';
+      ctx.strokeStyle = '#1f2937';
+      if (blink) {
+        ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(44, 52); ctx.lineTo(54, 52); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(66, 52); ctx.lineTo(76, 52); ctx.stroke();
+      } else {
+        var er = (c.expression === 'surprised') ? 3.4 : 2.6;
+        ctx.beginPath(); ctx.arc(49, 52, er, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(71, 52, er, 0, Math.PI * 2); ctx.fill();
+        if (c.expression === 'surprised') {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(49, 50, 1, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(71, 50, 1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      /* mouth: height follows mouthOpen */
+      ctx.fillStyle = '#7f1d1d';
+      if (c.expression === 'surprised') {
+        ctx.beginPath(); ctx.ellipse(60, 68, 3 + mo * 2, 2 + mo * 6, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (c.expression === 'neutral') {
+        ctx.beginPath(); ctx.ellipse(60, 68, 5, Math.max(0.8, mo * 4.5), 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(50, 66);
+        ctx.quadraticCurveTo(60, 66 + 4 + mo * 6, 70, 66); ctx.stroke();
+        if (mo > 0.15) {
+          ctx.beginPath(); ctx.ellipse(60, 69, 4, mo * 4, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  /* Bottom corner, feet just above the caption bar (bar ~ bottom 18%).
+     9:16 -> bottom-right, 16:9 -> bottom-left, 1:1 -> bottom-right. */
+  function charFramePos(W, H) {
+    var aspect = $('aspectSel') ? $('aspectSel').value : '9:16';
+    var charH = Math.round(H * 0.32);
+    var charW = Math.round(charH * 120 / 160);
+    var barH = Math.round(H * 0.18);
+    var y = H - barH - charH;
+    var x = (aspect === '16:9') ? Math.round(W * 0.03) : Math.round(W - charW - W * 0.03);
+    return { x: x, y: y, w: charW, h: charH };
+  }
   function captionWords(narration) {
     return String(narration || '').split(/\s+/).filter(Boolean);
   }
-  function drawCaptions(ctx, narration, p, W, H) {
+  /* #2 dual captions: the English line is drawn ABOVE the Bangla caption
+     bar/area (white text, black outline), never inside it, so the two
+     lines can never overlap and never leave the safe area. No-op unless
+     dual captions are ON and this scene has English text — rendering
+     never waits for translation. aboveY = the y the English block must
+     end above (the top of the Bangla area). */
+  function drawDualEnLine(ctx, enText, W, H, aboveY) {
+    if (!state.dualCaptions) return;
+    var en = String(enText || '').trim();
+    if (!en) return;
+    var size = Math.max(15, Math.round(W / 34));
+    ctx.font = size + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    var lines = wrapLines(ctx, en, W * 0.88).slice(0, 2);
+    ctx.lineWidth = Math.max(3, Math.round(size / 6));
+    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = '#ffffff';
+    lines.forEach(function (ln, li) {
+      var y = aboveY - 10 - (lines.length - 1 - li) * size * 1.35;
+      ctx.strokeText(ln, W / 2, y);
+      ctx.fillText(ln, W / 2, y);
+    });
+  }
+  function drawCaptions(ctx, narration, p, W, H, narrationEn) {
+    /* #2 dual captions: narrationEn is optional — callers pass the
+       scene's English line (or ''). Bangla renders exactly as before
+       when dual captions are OFF or no English text exists. */
     var style = state.captionStyle || 'classic';
     var words = captionWords(narration);
     if (!words.length) return;
@@ -2000,6 +2903,7 @@
       ctx.fillStyle = '#ffffff';
       var lines = wrapLines(ctx, narration, barW * 0.92).slice(0, 1);
       lines.forEach(function (ln) { ctx.fillText(ln, W / 2, barY + barH * 0.66); });
+      drawDualEnLine(ctx, narrationEn, W, H, barY);
       return;
     }
     if (style === 'yellow') {
@@ -2016,6 +2920,7 @@
         ctx.fillText(ln, W / 2, y);
       });
       /* current word underlined in white */
+      drawDualEnLine(ctx, narrationEn, W, H, H - Math.round(H * 0.04) - (yLines.length - 1) * bigSize * 1.25 - bigSize);
       return;
     }
     if (style === 'blackbar') {
@@ -2030,6 +2935,7 @@
       bLines.forEach(function (ln, li) {
         ctx.fillText(ln, W / 2, H - bbH + bSize * (li + 1) + 8);
       });
+      drawDualEnLine(ctx, narrationEn, W, H, H - bbH);
       return;
     }
     /* classic: black bar + small white lines + one big yellow word. */
@@ -2047,6 +2953,7 @@
     ctx.font = 'bold ' + bigSize + 'px system-ui, sans-serif';
     ctx.fillStyle = '#fde047';
     ctx.fillText(words[idx], W / 2, H - Math.round(barH * 0.35));
+    drawDualEnLine(ctx, narrationEn, W, H, H - barH);
   }
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -2058,6 +2965,45 @@
     ctx.closePath();
   }
   /* v3.0: live caption preview on the small canvas in the render card. */
+  /* #3 SAFE ZONES (preview-only helpers). Percentages are of the frame:
+     top 14% (platform buttons), bottom 35% (captions / UI), sides 6%. */
+  function safeZoneRects(W, H) {
+    return { top: Math.round(H * 0.14), bottom: Math.round(H * 0.35), side: Math.round(W * 0.06) };
+  }
+  function drawSafeZones(ctx, W, H) {
+    /* PREVIEW-ONLY: safe-zone guides are drawn on the caption preview
+       canvas only. NEVER call this from drawFrame, drawSceneInto or any
+       render-path function — the guides must never be burned into the video. */
+    var z = safeZoneRects(W, H);
+    ctx.save();
+    ctx.fillStyle = 'rgba(239,68,68,0.08)';
+    ctx.fillRect(0, 0, W, z.top);
+    ctx.fillRect(0, H - z.bottom, W, z.bottom);
+    ctx.fillRect(0, z.top, z.side, H - z.top - z.bottom);
+    ctx.fillRect(W - z.side, z.top, z.side, H - z.top - z.bottom);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = Math.max(2, Math.round(W * 0.004));
+    ctx.setLineDash([8, 6]);
+    ctx.strokeRect(0, 0, W, z.top);
+    ctx.strokeRect(0, H - z.bottom, W, z.bottom);
+    ctx.strokeRect(0, z.top, z.side, H - z.top - z.bottom);
+    ctx.strokeRect(W - z.side, z.top, z.side, H - z.top - z.bottom);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = 'bold ' + Math.max(11, Math.round(W / 36)) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('উপরে ১৪% — প্ল্যাটফর্ম বোতাম', W / 2, Math.max(14, z.top - 6));
+    ctx.fillText('নিচে ৩৫%', W / 2, H - z.bottom + 16);
+    ctx.save();
+    ctx.translate(14, H / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText('পাশে ৬%', 0, 0);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(W - 14, H / 2); ctx.rotate(Math.PI / 2);
+    ctx.fillText('পাশে ৬%', 0, 0);
+    ctx.restore();
+    ctx.restore();
+  }
   function drawCaptionPreview() {
     var cv = $('captionPreview');
     if (!cv) return;
@@ -2069,8 +3015,12 @@
     ctx.textAlign = 'center';
     ctx.fillText('প্রিভিউ — দৃশ্যের ছবি এখানে দেখাবে', W / 2, H / 2 - 30);
     var sample = (state.scenes[0] && state.scenes[0].narration) || 'সত্যবাদী ছেলে ইউসুফ রাস্তায় সোনার মোহর পেল।';
-    drawCaptions(ctx, sample, 0.35, W, H);
+    drawCaptions(ctx, sample, 0.35, W, H, (state.scenes[0] && state.scenes[0].narrationEn) || '');
     drawWatermark(ctx, W, H);
+    /* #3 SAFE ZONES — preview-only: the guides are drawn here, on the
+       preview canvas, and NEVER in drawFrame / drawSceneInto / the
+       render path, so they are never burned into the video. */
+    if (state.showSafeZones) drawSafeZones(ctx, W, H);
   }
   /* v3.0: watermark/logo burned into a corner of every frame. */
   function drawWatermark(ctx, W, H) {
@@ -2209,6 +3159,10 @@
     }));
 
     setStatus('রেন্ডার প্রস্তুত হচ্ছে…', 'busy');
+    if (state.dualCaptions) {
+      var dcNote = dualCaptionNote();
+      if (dcNote) $('renderStatus').textContent += ' ' + dcNote;
+    }
     $('btnRender').disabled = true;
     $('btnCancelRender').hidden = false;
     $('renderProgress').hidden = false;
@@ -2269,6 +3223,24 @@
       /* Capture the audio clock ONCE, right before recording starts, so the
          voices line up with the video clock (which starts at rec.start). */
       var audioT0 = audioCtx.currentTime;
+      /* Feature 05: amplitude tap for lip-sync. The analyser is a pure
+         pass-through tap on the VOICE path only (music/SFX bypass it) —
+         it cannot change the recorded audio. Null if unsupported. */
+      var voiceAnalyser = null, voiceAnalyserData = null;
+      try {
+        voiceAnalyser = audioCtx.createAnalyser();
+        voiceAnalyser.fftSize = 512;
+        voiceAnalyserData = new Uint8Array(voiceAnalyser.fftSize);
+        voiceAnalyser.connect(dest);
+      } catch (e) { voiceAnalyser = null; voiceAnalyserData = null; }
+      function readVoiceAmplitude() {
+        if (!voiceAnalyser || !voiceAnalyserData) return null;
+        voiceAnalyser.getByteTimeDomainData(voiceAnalyserData);
+        var sum = 0, i, v;
+        for (i = 0; i < voiceAnalyserData.length; i++) { v = (voiceAnalyserData[i] - 128) / 128; sum += v * v; }
+        var rms = Math.sqrt(sum / voiceAnalyserData.length);
+        return mouthOpenFromAmplitude(rms * 3);
+      }
       /* v3.0: voice-active windows (timeline seconds) — the music ducking
          curve is built from these. */
       var voiceWindows = [];
@@ -2277,7 +3249,7 @@
         if (!buf) return;
         var src = audioCtx.createBufferSource();
         src.buffer = buf;
-        src.connect(dest);
+        if (voiceAnalyser) src.connect(voiceAnalyser); else src.connect(dest);
         src.start(audioT0 + it.start + 0.05);
         sources.push(src);
         voiceWindows.push([it.start, it.start + Math.min(buf.duration, it.duration)]);
@@ -2339,6 +3311,19 @@
       var rafId = 0;
       var finished = false;
 
+      /* Feature 05: draw the scene's cast character with lip-sync.
+         Live amplitude from the AnalyserNode when available, else the
+         deterministic pseudo-amplitude. Faceless cast members are
+         skipped — no face is ever drawn for them. */
+      function drawCastInto(ctx2, scene, t, localT, dur) {
+        if (!scene || scene.castIdx == null || scene.castIdx < 0) return;
+        var ch = state.cast[scene.castIdx];
+        if (!ch || normChar(ch).faceless) return;
+        var amp = readVoiceAmplitude();
+        var mo = (amp != null) ? amp : pseudoAmplitudeForScene(scene.narration, localT, dur);
+        var pos = charFramePos(W, H);
+        drawSvgCharacter(ctx2, ch, pos.x, pos.y, pos.w, pos.h, mo, !blinkOpen(t));
+      }
       function drawFrame(t) {
         /* find current scene */
         var curIdx = 0;
@@ -2350,9 +3335,11 @@
         var sc = item.scene;
         var img = imgEls[curIdx];
         ctxA.clearRect(0, 0, W, H);
-        if (img && img.naturalWidth) drawSceneInto(ctxA, img, sc.motion, localP, W, H);
+        if (sc.visual === 'whiteboard') drawWhiteboardInto(ctxA, sc.narration, localP, W, H);
+        else if (img && img.naturalWidth) drawSceneInto(ctxA, img, sc.motion, localP, W, H, { x: sc.focusX, y: sc.focusY });
         else drawPlaceholderInto(ctxA, 'দৃশ্য ' + (curIdx + 1), W, H);
-        drawCaptions(ctxA, sc.narration, localP, W, H);
+        drawCastInto(ctxA, sc, t, t - item.start, item.duration);
+        drawCaptions(ctxA, sc.narration, localP, W, H, sc.narrationEn || '');
         drawWatermark(ctxA, W, H);
 
         /* transition into the next scene? */
@@ -2365,9 +3352,11 @@
             var q = (t - (nextItem.start - trans)) / trans;
             var nsc = nextItem.scene, nimg = imgEls[nextIdx];
             ctxB.clearRect(0, 0, W, H);
-            if (nimg && nimg.naturalWidth) drawSceneInto(ctxB, nimg, nsc.motion, 0, W, H);
+            if (nsc.visual === 'whiteboard') drawWhiteboardInto(ctxB, nsc.narration, 0, W, H);
+            else if (nimg && nimg.naturalWidth) drawSceneInto(ctxB, nimg, nsc.motion, 0, W, H, { x: nsc.focusX, y: nsc.focusY });
             else drawPlaceholderInto(ctxB, 'দৃশ্য ' + (nextIdx + 1), W, H);
-            drawCaptions(ctxB, nsc.narration, 0, W, H);
+            drawCastInto(ctxB, nsc, t, Math.max(0, t - nextItem.start), nextItem.duration);
+            drawCaptions(ctxB, nsc.narration, 0, W, H, nsc.narrationEn || '');
             drawWatermark(ctxB, W, H);
             ctx.clearRect(0, 0, W, H);
             var tr = sc.transition;
@@ -2726,7 +3715,17 @@
     document.querySelectorAll('input[name="captionStyle"]').forEach(function (r) {
       r.addEventListener('change', function () { setCaptionStyle(r.value); saveProject(); });
     });
+    var dcChk = $('dualCaptionsChk');
+    if (dcChk) dcChk.addEventListener('change', function () { state.dualCaptions = dcChk.checked; saveProject(); drawCaptionPreview(); });
+    var dcAll = $('btnTranslateAll');
+    if (dcAll) dcAll.addEventListener('click', function () { translateAllScenes(this); });
+    var dcSrt = $('btnDualSrt');
+    if (dcSrt) dcSrt.addEventListener('click', function () { downloadDualSubtitles('srt'); });
+    var dcVtt = $('btnDualVtt');
+    if (dcVtt) dcVtt.addEventListener('click', function () { downloadDualSubtitles('vtt'); });
     $('btnCaptionPreview').addEventListener('click', function () { drawCaptionPreview(); });
+    var szCb = $('showSafeZones');
+    if (szCb) szCb.addEventListener('change', function () { state.showSafeZones = szCb.checked; drawCaptionPreview(); saveProject(); });
     $('btnChapters').addEventListener('click', downloadChapters);
     $('btnThumbnail').addEventListener('click', downloadThumbnail);
     $('btnZipPictures').addEventListener('click', downloadPicturesZip);
@@ -2794,10 +3793,14 @@
       state.scenes = []; state.imgSeed = 0;
       state.character = { imageBase64: '', imageMime: '', name: '' };
       state.music = { blob: null, name: '', url: '' };
-      state.cast = [{ name: '', desc: '' }, { name: '', desc: '' }, { name: '', desc: '' }, { name: '', desc: '' }];
+      state.cast = [{ name: '', desc: '', skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#e0ac69', clothes: '#3b6ea5', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }];
       state.watermark = { img: null, blob: null, name: '', pos: 'top-left' };
       state.captionStyle = 'classic';
+      state.showSafeZones = false;
+      if ($('showSafeZones')) $('showSafeZones').checked = false;
       buildCastBox();
+      state.dualCaptions = false;
+      if ($('dualCaptionsChk')) $('dualCaptionsChk').checked = false;
       $('projTitle').value = 'ai-video'; $('scriptText').value = '';
       $('charDesc').value = CHARACTER_DEFAULT;
       $('imgSeedInput').value = ''; $('musicLib').value = '';
