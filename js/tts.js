@@ -1,20 +1,32 @@
 /* ============================================================================
-   Munajat Motion Video Studio — Web v2.0 shared voice library (js/tts.js)
+   Munajat Motion Video Studio — Web v3.0 shared voice library (js/tts.js)
    Written fresh for the public web version. No server needed.
 
-   Three engines, all running in the visitor's own browser:
+   Four engines, all running in the visitor's own browser:
    1. Edge TTS (FREE, no key) — Microsoft Edge Read Aloud voices over a
       WebSocket, the same voices/protocol as the desktop app's free
       fallback (bn-BD-NabanitaNeural / bn-BD-PradeepNeural). Returns a
-      real MP3 file you can download and reuse.
-   2. Gemini TTS (BYOK, paid per use) — Google's Gemini TTS REST API with
-      the visitor's own key (kept in their browser localStorage only,
-      sent only to generativelanguage.googleapis.com). Returns 24 kHz
+      real MP3 file you can download and reuse. Unofficial endpoint —
+      can fail (rate limits, handshake rules); the app says so honestly.
+   2. Gemini TTS (BYOK, free tier) — Google AI Studio key, model
+      gemini-3.8-flash-tts (the 2.5 names shut down 18 Dec 2026).
+      bn-BD language, any of the 30 prebuilt voices, 2-speaker dialogue.
+      Free tier is tiny (~10 requests/day reported) — the app shows a
+      daily counter and warns before a 12-scene video. Returns 24 kHz
       PCM, converted to WAV here in the browser.
-   3. Browser voices (FREE, playback only) — the browser's built-in
+   3. ElevenLabs (BYOK, free tier) — eleven_v4, 10,000 credits/month
+      (~10 min), Bengali among 90+ languages (no named Bengali voice —
+      audition from the voice list). Free = no commercial licence,
+      attribution required. Returns MP3. CORS verified.
+   4. Browser voices (FREE, playback only) — the browser's built-in
       speechSynthesis (on Windows this includes the same
       Microsoft Nabanita / Pradeep Bangla voices). Sound only, no file:
       the browser cannot capture speechSynthesis output as a file.
+
+   NOT added on purpose (see the research notes): Cartesia — its docs
+   forbid raw API keys in browsers (needs a server-minted token);
+   Fish Audio — CORS-blocked in browsers (needs a proxy). Azure Speech
+   F0 has true bn-BD voices but needs a card — a future option.
 
    The only token-like string in this file is EDGE_TRUSTED_CLIENT_TOKEN:
    a fixed PUBLIC protocol constant published by the open-source
@@ -108,22 +120,148 @@
     { id: 'english-m', label: 'English — পুরুষ (Guy)',        voice: 'en-US-GuyNeural',      pitch: '+0Hz',  rate: '+0%' }
   ];
 
-  /* Gemini prebuilt voices (same list as the desktop KothaShilpi server). */
+  /* Gemini prebuilt voices — the official 30 (Google's docs). No voice
+     is Bengali-named; any of them speaks Bengali with language bn-BD.
+     (v3.0: the old list had 'Callisto'/'Alcor', which are NOT in the
+     official 30 — dropped so a voice can never fail on a bad name.
+     The 2.5 model names shut down 18 Dec 2026 — model is 3.8 now.) */
   var GEMINI_VOICES = [
-    { id: 'Kore',     label: 'Kore — নরম মহিলা' },
-    { id: 'Aoede',    label: 'Aoede — কাব্যিক মহিলা' },
-    { id: 'Leda',     label: 'Leda — প্রাণবন্ত মহিলা' },
-    { id: 'Callisto', label: 'Callisto — স্পষ্ট মহিলা' },
-    { id: 'Charon',   label: 'Charon — গম্ভীর কথক' },
-    { id: 'Fenrir',   label: 'Fenrir — রফিক / পুরুষ' },
-    { id: 'Zephyr',   label: 'Zephyr — টুনটুন / তরুণ' },
-    { id: 'Puck',     label: 'Puck — চঞ্চল তরুণ' },
-    { id: 'Orus',     label: 'Orus — সুরেলা পুরুষ' },
-    { id: 'Alcor',    label: 'Alcor — প্রবীণ পুরুষ' }
+    { id: 'Achernar', label: 'Achernar' },
+    { id: 'Achird', label: 'Achird' },
+    { id: 'Algenib', label: 'Algenib' },
+    { id: 'Algieba', label: 'Algieba' },
+    { id: 'Alnilam', label: 'Alnilam' },
+    { id: 'Aoede', label: 'Aoede — কাব্যিক মহিলা' },
+    { id: 'Autonoe', label: 'Autonoe' },
+    { id: 'Callirrhoe', label: 'Callirrhoe' },
+    { id: 'Charon', label: 'Charon — গম্ভীর কথক' },
+    { id: 'Despina', label: 'Despina' },
+    { id: 'Enceladus', label: 'Enceladus' },
+    { id: 'Erinome', label: 'Erinome' },
+    { id: 'Fenrir', label: 'Fenrir — রফিক / পুরুষ' },
+    { id: 'Gacrux', label: 'Gacrux' },
+    { id: 'Iapetus', label: 'Iapetus' },
+    { id: 'Kore', label: 'Kore — নরম মহিলা' },
+    { id: 'Laomedeia', label: 'Laomedeia' },
+    { id: 'Leda', label: 'Leda — প্রাণবন্ত মহিলা' },
+    { id: 'Orus', label: 'Orus — সুরেলা পুরুষ' },
+    { id: 'Pulcherrima', label: 'Pulcherrima' },
+    { id: 'Puck', label: 'Puck — চঞ্চল তরুণ' },
+    { id: 'Rasalgethi', label: 'Rasalgethi' },
+    { id: 'Sadachbia', label: 'Sadachbia' },
+    { id: 'Sadaltager', label: 'Sadaltager' },
+    { id: 'Schedar', label: 'Schedar' },
+    { id: 'Sulafat', label: 'Sulafat — নরম মহিলা' },
+    { id: 'Umbriel', label: 'Umbriel' },
+    { id: 'Vindemiatrix', label: 'Vindemiatrix' },
+    { id: 'Zephyr', label: 'Zephyr — টুনটুন / তরুণ' },
+    { id: 'Zubenelgenubi', label: 'Zubenelgenubi' }
   ];
-  var GEMINI_TTS_MODEL = 'gemini-2.5-flash-preview-tts';
+  var GEMINI_TTS_MODEL = 'gemini-3.8-flash-tts';
   var GEMINI_TTS_URL = 'https://generativelanguage.googleapis.com/v1beta/models/'
     + GEMINI_TTS_MODEL + ':generateContent';
+  /* v3.0: Gemini free tier is ~10 requests/day (reported) — a 12-scene
+     video can exceed one day. Count each request locally (per day) so
+     the page can warn honestly BEFORE the user burns the quota. */
+  var GEMINI_USAGE_KEY = 'munajat-gemini-tts-usage';
+  function getGeminiUsageToday() {
+    try {
+      var raw = localStorage.getItem(GEMINI_USAGE_KEY);
+      if (!raw) return 0;
+      var d = JSON.parse(raw);
+      var today = new Date().toISOString().slice(0, 10);
+      return (d && d.date === today) ? (d.count || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function recordGeminiUsage() {
+    try {
+      var today = new Date().toISOString().slice(0, 10);
+      var raw = localStorage.getItem(GEMINI_USAGE_KEY);
+      var d = raw ? JSON.parse(raw) : null;
+      if (!d || d.date !== today) d = { date: today, count: 0 };
+      d.count = (d.count || 0) + 1;
+      localStorage.setItem(GEMINI_USAGE_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+
+  /* ---------- ElevenLabs (BYOK, free tier) ----------
+     Free: 10,000 credits/month (~10 min), 1 credit/char, NO commercial
+     licence on free, attribution required. Bengali is among the 90+
+     languages on eleven_v4, but there is NO named Bengali voice —
+     voices are UUIDs from GET /v1/voices; the user auditions them.
+     CORS verified (access-control-allow-origin: *). MP3 out. */
+  var ELEVEN_BASE = 'https://api.elevenlabs.io/v1';
+  var ELEVEN_MODEL = 'eleven_v4';
+  var ELEVEN_KEY = 'munajat-elevenlabs-key';
+  function getElevenKey() { try { return localStorage.getItem(ELEVEN_KEY) || ''; } catch (e) { return ''; } }
+  function setElevenKey(k) { try { localStorage.setItem(ELEVEN_KEY, k || ''); } catch (e) {} }
+  function elevenLabsVoices(apiKey) {
+    if (!apiKey || apiKey.trim().length < 10) {
+      return Promise.reject(new Error('ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    return fetch(ELEVEN_BASE + '/voices', {
+      headers: { 'xi-api-key': apiKey.trim() }
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = 'ElevenLabs ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
+          if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+          else { try { var j = JSON.parse(t); if (j.detail && j.detail.message) msg += ': ' + j.detail.message; } catch (e) {} }
+          throw new Error(msg);
+        });
+      }
+      return r.json();
+    }).then(function (j) {
+      var list = (j && j.voices) || [];
+      return list.map(function (v) {
+        var lang = (v.labels && v.labels.language) || '';
+        return { id: v.voice_id, label: v.name + (lang ? ' (' + lang + ')' : ''), name: v.name };
+      });
+    });
+  }
+  function elevenLabsTtsMp3(opts) {
+    /* opts: { text, voiceId, apiKey, speed (0.7–1.2), stability,
+               similarity, onProgress } — MP3 frames concatenate like Edge. */
+    if (!opts.apiKey || opts.apiKey.trim().length < 10) {
+      return Promise.reject(new Error('ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    if (!opts.voiceId) return Promise.reject(new Error('ElevenLabs ভয়েস বাছা হয়নি — আগে ভয়েস তালিকা এনে একটি ভয়েস বাছুন।'));
+    var chunks = chunkText(opts.text || '', 3000);
+    var results = [];
+    var chain = Promise.resolve();
+    chunks.forEach(function (chunk, i) {
+      chain = chain.then(function () {
+        if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
+        return fetch(ELEVEN_BASE + '/text-to-speech/' + encodeURIComponent(opts.voiceId), {
+          method: 'POST',
+          headers: { 'xi-api-key': opts.apiKey.trim(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text: chunk,
+            model_id: ELEVEN_MODEL,
+            voice_settings: {
+              stability: (opts.stability != null ? opts.stability : 0.5),
+              similarity_boost: (opts.similarity != null ? opts.similarity : 0.75),
+              speed: Math.min(1.2, Math.max(0.7, (opts.speed != null ? opts.speed : 1)))
+            },
+            output_format: 'mp3_44100_128'
+          })
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.text().then(function (t) {
+              var msg = 'ElevenLabs ব্যর্থ (' + r.status + ')';
+              if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+              else if (r.status === 402) msg += ' — ফ্রি ক্রেডিট (১০,০০০/মাস) শেষ। আগামী মাসে আবার পাবেন, অথবা Starter নিন।';
+              else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+              else { try { var j = JSON.parse(t); if (j.detail && j.detail.message) msg += ': ' + j.detail.message; } catch (e) {} }
+              throw new Error(msg);
+            });
+          }
+          return r.blob();
+        });
+      }).then(function (blob) { results.push(blob); });
+    });
+    return chain.then(function () { return new Blob(results, { type: 'audio/mpeg' }); });
+  }
 
   /* ---------- small helpers ---------- */
   function uuidHex() {
@@ -611,9 +749,12 @@
   }
 
   function edgeTtsMp3(opts) {
-    /* opts: { text, voice, pitch, rate, volume,
+    /* opts: { text, voice, pitch, rate, speed, volume,
                onProgress(chunkIndex, chunkCount),
                onChunkError(chunkIndex, chunkCount, error) }
+       speed: 0.75–1.25 multiplier from the UI (v3.0). Edge SSML takes a
+       percent rate, so the multiplier becomes extra percent and is ADDED
+       to the preset's own rate (never silently replaced) — honest speed.
        Per-chunk reporting: a failed chunk is reported through
        onChunkError AND attached to the thrown error as
        err.failedChunks = [{ chunkIndex, chunkCount, message }] so a
@@ -621,6 +762,9 @@
        say exactly which scene got no voice instead of hiding it.
        The error also carries err.engine = 'edge' and err.noAudio
        when no audio was produced at all. */
+    var baseRate = parseInt(String(opts.rate || '+0%').replace('%', ''), 10) || 0;
+    var speedPct = (opts.speed && opts.speed !== 1) ? Math.round((opts.speed - 1) * 100) : 0;
+    var effRate = (baseRate + speedPct >= 0 ? '+' : '') + (baseRate + speedPct) + '%';
     var chunks = chunkText(opts.text || '', 1500);
     var results = [];
     var failedChunks = [];
@@ -628,7 +772,7 @@
     chunks.forEach(function (chunk, i) {
       chain = chain.then(function () {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
-        return edgeTtsOneChunk(chunk, opts.voice, opts.pitch || '+0Hz', opts.rate || '+0%');
+        return edgeTtsOneChunk(chunk, opts.voice, opts.pitch || '+0Hz', effRate);
       }).then(function (blob) { results.push(blob); })
       .catch(function (err) {
         var rec = { chunkIndex: i + 1, chunkCount: chunks.length, message: (err && err.message) || String(err) };
@@ -672,7 +816,11 @@
 
   function geminiTtsWav(opts) {
     /* opts: { text, voice, apiKey, onProgress } — key goes in the URL query
-       only (same pattern as the desktop app); never stored in this file. */
+       only (same pattern as the desktop app); never stored in this file.
+       v3.0: languageCode 'bn-BD' (Bengali–Bangladesh, GA) is sent so the
+       model does not guess the language; each request is counted locally
+       because the free tier is only ~10/day — the caller shows the
+       counter before the user starts a 12-scene video. */
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -682,6 +830,7 @@
     chunks.forEach(function (chunk, i) {
       chain = chain.then(function () {
         if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
+        recordGeminiUsage();
         return fetch(GEMINI_TTS_URL + '?key=' + encodeURIComponent(opts.apiKey.trim()), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -689,14 +838,18 @@
             contents: [{ parts: [{ text: chunk }] }],
             generationConfig: {
               responseModalities: ['AUDIO'],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: opts.voice || 'Kore' } } }
+              speechConfig: {
+                languageCode: 'bn-BD',
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: opts.voice || 'Kore' } }
+              }
             }
           })
         }).then(function (r) {
           if (!r.ok) {
             return r.text().then(function (t) {
               var msg = 'Gemini TTS ব্যর্থ (' + r.status + ')';
-              try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
+              if (r.status === 429) msg += ' — ফ্রি দৈনিক সীমা (~১০টি অনুরোধ/দিন) শেষ হতে পারে। আগামীকাল আবার চেষ্টা করুন, অথবা ElevenLabs / Edge ভয়েস ব্যবহার করুন।';
+              else { try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {} }
               throw new Error(msg + ' — key / কোটা যাচাই করুন।');
             });
           }
@@ -714,6 +867,65 @@
     });
     return chain.then(function () {
       return pcm16ToWav(concatBytes(pcmParts), 24000);
+    });
+  }
+
+  function geminiTtsDialogueWav(opts) {
+    /* v3.0: 2-speaker dialogue (Gemini Flash only). opts: { text, voiceA,
+       voiceB, apiKey }. Narration lines starting with "A:" / "B:" (or
+       "১:" / "২:") become Speaker 1 / Speaker 2; lines without a prefix
+       are Speaker 1. ONE request for the whole scene (the free tier is
+       ~10/day — dialogue is one scene = one request, like single voice). */
+    if (!opts.apiKey || opts.apiKey.trim().length < 10) {
+      return Promise.reject(new Error('Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    var turns = [];
+    String(opts.text || '').split(/\r\n|\r|\n/).forEach(function (ln) {
+      var line = ln.trim();
+      if (!line) return;
+      var m = /^\s*(A|B|১|২)\s*[:：]\s*(.*)$/.exec(line);
+      if (m) turns.push({ speaker: (m[1] === 'A' || m[1] === '১') ? 'Speaker 1' : 'Speaker 2', text: m[2] });
+      else turns.push({ speaker: 'Speaker 1', text: line });
+    });
+    if (!turns.length) return Promise.reject(new Error('সংলাপ খালি। "A: …" / "B: …" দিয়ে দুই কণ্ঠের লাইন লিখুন।'));
+    var prompt = turns.map(function (t) { return t.speaker + ': ' + t.text; }).join('\n');
+    recordGeminiUsage();
+    return fetch(GEMINI_TTS_URL + '?key=' + encodeURIComponent(opts.apiKey.trim()), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            languageCode: 'bn-BD',
+            multiSpeakerVoiceConfig: {
+              speakerVoiceConfigs: [
+                { speaker: 'Speaker 1', voiceConfig: { prebuiltVoiceConfig: { voiceName: opts.voiceA || 'Fenrir' } } },
+                { speaker: 'Speaker 2', voiceConfig: { prebuiltVoiceConfig: { voiceName: opts.voiceB || 'Kore' } } }
+              ]
+            }
+          }
+        }
+      })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = 'Gemini সংলাপ ব্যর্থ (' + r.status + ')';
+          if (r.status === 429) msg += ' — ফ্রি দৈনিক সীমা (~১০টি/দিন) শেষ হতে পারে।';
+          else { try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {} }
+          throw new Error(msg);
+        });
+      }
+      return r.json();
+    }).then(function (j) {
+      var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var b64 = null;
+      for (var k = 0; k < parts.length; k++) {
+        if (parts[k].inlineData && parts[k].inlineData.data) { b64 = parts[k].inlineData.data; break; }
+      }
+      if (!b64) throw new Error('Gemini কোনো অডিও ফেরত দেয়নি।');
+      return pcm16ToWav(base64ToBytes(b64), 24000);
     });
   }
 
@@ -932,6 +1144,12 @@
     GEMINI_VOICES: GEMINI_VOICES,
     edgeTtsMp3: edgeTtsMp3,
     geminiTtsWav: geminiTtsWav,
+    geminiTtsDialogueWav: geminiTtsDialogueWav,
+    getGeminiUsageToday: getGeminiUsageToday,
+    elevenLabsVoices: elevenLabsVoices,
+    elevenLabsTtsMp3: elevenLabsTtsMp3,
+    getElevenKey: getElevenKey,
+    setElevenKey: setElevenKey,
     listBrowserVoices: listBrowserVoices,
     speakWithBrowserVoice: speakWithBrowserVoice,
     pickBrowserVoice: pickBrowserVoice,

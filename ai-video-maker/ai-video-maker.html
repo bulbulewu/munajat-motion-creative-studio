@@ -23,7 +23,8 @@
   textarea { min-height: 110px; resize: vertical; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 700px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .row4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row, .row3, .row4 { grid-template-columns: 1fr; } }
   .radio-row { display: flex; gap: 16px; flex-wrap: wrap; }
   .radio-row label { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 0; cursor: pointer; }
   .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -57,17 +58,19 @@
 <div class="wrap">
   <div class="topbar">
     <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
-    <span class="muted">Web v2.0 · ব্রাউজারেই চলে</span>
+    <span class="muted">Web v3.0 · Videosly-ধরনের — ব্রাউজারেই চলে</span>
   </div>
 
   <h1>🎬 AI Video Maker — Web</h1>
-  <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (WebM) | Idea / script → scenes → images → voice → video (WebM)</p>
+  <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (WebM/MP4) | Idea / script → scenes → images → voice → video</p>
 
   <div class="note">
-    <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini), আর ভিডিও
+    <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini / ElevenLabs — নিজের ফ্রি key),
+    মিউজিক (অটো-ডাকিং — ভয়েস চললে মিউজিক নিজে থেকে কমে যায়), ক্যামেরা মোশন, ক্যাপশন স্টাইল — আর ভিডিও
     আপনার <b>ব্রাউজারের ভেতরেই</b> বানানো হয় (Canvas + রেকর্ডিং) — কোনো সার্ভার লাগে না।
     <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
-    আপস্কেল নেই। ভিডিও <b>WebM (VP9)</b> ফরম্যাটে ডাউনলোড হয় — MP4 নয়; রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়।
+    আপস্কেল নেই। ভিডিও সাধারণত <b>WebM (VP9)</b> হয় — যে ব্রাউজারে MP4 রেকর্ড হয় (যেমন Safari) সেখানে MP4;
+    রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়, কখনো MP4 বলে WebM দেওয়া হয় না।
   </div>
 
   <!-- 1. Project settings -->
@@ -109,6 +112,58 @@
       </div>
     </div>
 
+    <label>টেমপ্লেট / Templates — এক ক্লিকে শুরু করুন (স্ক্রিপ্ট ভরে যাবে)</label>
+    <div class="btnrow" id="templateRow">
+      <button type="button" class="btn ghost sm" data-template="quran">📖 কুরআন গল্প (Quran Story)</button>
+      <button type="button" class="btn ghost sm" data-template="moral">🌿 নৈতিক গল্প (Moral Story)</button>
+      <button type="button" class="btn ghost sm" data-template="bedtime">🌙 ঘুমের গল্প (Bedtime Story)</button>
+      <button type="button" class="btn ghost sm" data-template="folk">🦊 লোককথা (Folk Tale)</button>
+      <button type="button" class="btn ghost sm" data-template="devotional">🕌 ভক্তিমূলক (Devotional)</button>
+    </div>
+    <label>দৈর্ঘ্য / Duration preset — দৃশ্যের সংখ্যা অনুযায়ী প্রতি দৃশ্যের সেকেন্ড ঠিক হবে</label>
+    <div class="btnrow" id="durationRow">
+      <button type="button" class="btn ghost sm" data-duration="30">~৩০ সেকেন্ড</button>
+      <button type="button" class="btn ghost sm" data-duration="60">~১ মিনিট</button>
+      <button type="button" class="btn ghost sm" data-duration="180">~৩ মিনিট</button>
+      <button type="button" class="btn ghost sm" data-duration="300">~৫ মিনিট</button>
+      <span class="muted" id="durationHint"></span>
+    </div>
+    <label>ক্যামেরা মোশন / Camera motion — সব দৃশ্যে একসাথে বসান (Videosly: "Apply motion to all scenes")</label>
+    <div class="btnrow" style="align-items:center">
+      <select id="motionSel" style="width:200px; flex:none">
+        <option value="zoom-in" selected>Zoom in (ধীরে কাছে)</option>
+        <option value="zoom-out">Zoom out (ধীরে দূরে)</option>
+        <option value="pan-left">Pan left (বামে)</option>
+        <option value="pan-right">Pan right (ডানে)</option>
+        <option value="pan-up">Pan up (উপরে)</option>
+        <option value="pan-down">Pan down (নিচে)</option>
+        <option value="drift">Drift (ভাসমান)</option>
+        <option value="breathe">Breathe (শ্বাসের মতো)</option>
+        <option value="tilt-shift">Tilt-shift</option>
+        <option value="shake">Shake (কাঁপা)</option>
+        <option value="static">Static (স্থির)</option>
+      </select>
+      <button type="button" class="btn ghost sm" id="btnApplyMotion">🎥 সব দৃশ্যে এই মোশন বসান</button>
+      <span class="muted">প্রতিটি দৃশ্যের কার্ড থেকেও আলাদা মোশন বাছা যায়।</span>
+    </div>
+
+    <label>কাস্ট / Cast — সর্বোচ্চ ৪ জন চরিত্র (প্রতিটি দৃশ্যে কোন চরিত্র থাকবে, তা দৃশ্য থেকে বাছুন)</label>
+    <div id="castBox"></div>
+    <div class="muted">কাস্টের বর্ণনা দৃশ্যের ছবির প্রম্পটে যায় — একই চরিত্র সব দৃশ্যে একইরকম থাকতে সাহায্য করে। খালি রাখলে উপরের "চরিত্রের বর্ণনা" ব্যবহার হবে।</div>
+
+    <label>ওয়াটারমার্ক / লোগো (ঐচ্ছিক — ভিডিওর প্রতি ফ্রেমে বসবে)</label>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <input type="file" id="watermarkFile" accept="image/*">
+      <select id="watermarkPos" style="width:180px; flex:none">
+        <option value="top-left" selected>উপরে বামে (Top-left)</option>
+        <option value="top-right">উপরে ডানে (Top-right)</option>
+        <option value="bottom-left">নিচে বামে (Bottom-left)</option>
+        <option value="bottom-right">নিচে ডানে (Bottom-right)</option>
+      </select>
+      <button type="button" class="btn ghost sm" id="btnClearWatermark">মুছুন</button>
+      <span class="muted" id="watermarkName">কোনো লোগো দেওয়া হয়নি।</span>
+    </div>
+
     <label for="charDesc">চরিত্রের বর্ণনা / Character description (ইংরেজিতে — সব দৃশ্যের ছবিতে ব্যবহার হবে)</label>
     <input type="text" id="charDesc" value="a young Bangladeshi Muslim boy wearing a white prayer cap (topi)">
     <div class="muted">এই বর্ণনাটি প্রতিটি দৃশ্যের ছবির প্রম্পটে যোগ হয়, যাতে সব দৃশ্যে একই ছেলে-চরিত্র (সাদা টুপি) থাকে — মেয়ে বা হিজাব নয়। অন্য চরিত্র চাইলে এখানে বদলে লিখুন।</div>
@@ -141,6 +196,7 @@
         <button type="button" class="btn ghost" id="btnSaveKey2">সংরক্ষণ করুন</button>
       </div>
       <div class="muted" id="keyState2"></div>
+      <div class="muted">ফ্রি key নিন: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। মডেল: gemini-3.8-flash-tts। <b>সতর্কতা: ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ</b> — ১২ দৃশ্যের ভিডিও একদিনের সীমা ছাড়িয়ে যেতে পারে; তখন পরের দিন আবার চেষ্টা করুন বা ElevenLabs/Edge ব্যবহার করুন।</div>
     </div>
 
     <div id="flowSourceBox" hidden>
@@ -181,8 +237,9 @@
     <h2>৩. ভয়েস / Voice (KothaShilpi — Web)</h2>
     <label>ভয়েসের মাধ্যম / Voice engine</label>
     <div class="radio-row">
-      <label><input type="radio" name="voiceEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
-      <label><input type="radio" name="voiceEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
+      <label><input type="radio" name="voiceEngine" value="edge" checked> Edge TTS — ফ্রি (MP3, কোনো key লাগে না)</label>
+      <label><input type="radio" name="voiceEngine" value="gemini"> Gemini TTS — নিজের ফ্রি key (WAV, bn-BD)</label>
+      <label><input type="radio" name="voiceEngine" value="elevenlabs"> ElevenLabs — নিজের ফ্রি key (MP3)</label>
     </div>
     <div class="row">
       <div>
@@ -190,10 +247,47 @@
         <select id="voicePreset2"></select>
       </div>
       <div id="geminiVoiceBox2" hidden>
-        <label for="geminiVoice2">Gemini ভয়েস / Gemini voice</label>
+        <label for="geminiVoice2">Gemini ভয়েস / Gemini voice (৩০টি — যে কোনোটি বাংলায় বলবে)</label>
         <select id="geminiVoice2"></select>
+        <div class="btnrow">
+          <button type="button" class="btn ghost sm" id="btnPreviewGemini">▶ এই ভয়েসে শুনুন (নমুনা)</button>
+        </div>
+      </div>
+      <div id="elevenVoiceBox2" hidden>
+        <label for="elevenVoice2">ElevenLabs ভয়েস / ElevenLabs voice</label>
+        <select id="elevenVoice2"></select>
+        <div class="btnrow">
+          <button type="button" class="btn ghost sm" id="btnLoadElevenVoices">🔄 ভয়েস তালিকা আনুন</button>
+          <button type="button" class="btn ghost sm" id="btnPreviewEleven">▶ এই ভয়েসে শুনুন (নমুনা)</button>
+        </div>
       </div>
     </div>
+    <div id="elevenKeyBox2" hidden>
+      <label for="elevenKey2">আপনার ElevenLabs API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="elevenKey2" placeholder="sk_…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveElevenKey2">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted" id="elevenKeyState2"></div>
+      <div class="muted">ফ্রি key নিন: <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a> — সাইন আপ → Dashboard → API Keys। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়।</div>
+    </div>
+    <div id="dialogueBox2" hidden>
+      <label><input type="checkbox" id="dialogueMode"> দুই কণ্ঠের সংলাপ (Gemini) — সংলাপের লাইনে <b>A:</b> / <b>B:</b> লিখুন (যেমন "A: সালাম, কেমন আছো?" / "B: ভালো আছি!")</label>
+      <div class="row">
+        <div>
+          <label for="dialogueVoiceA">প্রথম কণ্ঠ (A / Speaker 1)</label>
+          <select id="dialogueVoiceA"></select>
+        </div>
+        <div>
+          <label for="dialogueVoiceB">দ্বিতীয় কণ্ঠ (B / Speaker 2)</label>
+          <select id="dialogueVoiceB"></select>
+        </div>
+      </div>
+    </div>
+    <label for="voiceSpeed">ভয়েসের গতি / Voice speed: <span id="voiceSpeedVal">১× (স্বাভাবিক)</span></label>
+    <input type="range" id="voiceSpeed" min="0.75" max="1.25" step="0.05" value="1">
+    <div class="muted">গতি কাজ করে Edge ও ElevenLabs-এ। <b>Gemini-তে গতি বদলানো যায় না</b> — Gemini বাছলে এই স্লাইডারটি কোনো কাজ করবে না।</div>
+    <div class="muted" id="geminiUsage"></div>
     <div class="btnrow">
       <button type="button" class="btn" id="btnVoiceAll">🎙️ সব দৃশ্যের ভয়েস বানান (Generate all voices)</button>
     </div>
@@ -202,7 +296,7 @@
       <b>⚠ Edge ভয়েস (ফ্রি) নিয়ে সৎ কথা:</b> Edge ভয়েস Microsoft-এর সার্ভার থেকে আসে — ব্রাউজার থেকে
       সরাসরি সংযোগ অনেক সময় নেয় না (প্রতি মিনিটে সীমা + ব্রাউজারের হ্যান্ডশেক সীমা)। ভয়েস ব্যর্থ হলে
       সেই দৃশ্যে <b>🔊 ব্রাউজার ভয়েসে শুনুন</b> বোতাম আসবে — সেটা চাপলে শুনতে পারবেন (শোনা-মাত্র — ভিডিওতে ভয়েস
-      যাবে না), আর ফাইল লাগলে <b>Gemini ভয়েস</b> (নিজের key) ব্যবহার করুন। ভয়েস ছাড়া দৃশ্য
+      যাবে না), আর ফাইল লাগলে <b>Gemini ভয়েস</b> বা <b>ElevenLabs ভয়েস</b> (নিজের ফ্রি key) ব্যবহার করুন। ভয়েস ছাড়া দৃশ্য
       নীরব রেন্ডার হবে — পাতাটি সেটা স্পষ্ট লিখে দেবে, "ভয়েস আছে" বলে দাবি করবে না।
     </div>
   </div>
@@ -213,17 +307,35 @@
     <label for="musicLib">ফ্রি মিউজিক লাইব্রেরি / Free music library (কোনো key বা আপলোড লাগে না)</label>
     <select id="musicLib">
       <option value="" selected>কোনোটিই নয় — মিউজিক ছাড়া</option>
-      <option value="https://upload.wikimedia.org/wikipedia/commons/3/37/Kevin_MacLeod_-_Monkeys_Spinning_Monkeys.ogg">Monkeys Spinning Monkeys — Kevin MacLeod (মজার, ২:০৫)</option>
-      <option value="https://upload.wikimedia.org/wikipedia/commons/5/58/Kevin_MacLeod_-_Carefree.ogg">Carefree — Kevin MacLeod (হালকা-খুশি, ৩:২৫)</option>
-      <option value="https://upload.wikimedia.org/wikipedia/commons/2/2e/Life_of_Riley_%28ISRC_USUAN1400054%29.mp3">Life of Riley — Kevin MacLeod (প্রাণবন্ত, ৩:৫৫)</option>
-      <option value="https://upload.wikimedia.org/wikipedia/commons/2/2c/The_Entertainer_-_1902_-_By_Scott_Joplin.ogg">The Entertainer — Scott Joplin, ১৯০২ (পাবলিক ডোমেইন, ৩:২০)</option>
+      <optgroup label="🕌 শান্ত / আধ্যাত্মিক (গল্প, ওয়াজ, ভক্তিমূলক — সেরা পছন্দ)">
+        <option value="https://upload.wikimedia.org/wikipedia/commons/6/67/Kevin_MacLeod_-_01_-_Meditation_Impromptu_01.ogg">Meditation Impromptu 01 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/e/e8/Kevin_MacLeod_-_02_-_Meditation_Impromptu_02.ogg">Meditation Impromptu 02 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/1/17/Kevin_MacLeod_-_03_-_Meditation_Impromptu_03.ogg">Meditation Impromptu 03 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
+      </optgroup>
+      <optgroup label="🎉 হালকা / মজার (বাচ্চাদের কার্টুন, মজার গল্প)">
+        <option value="https://upload.wikimedia.org/wikipedia/commons/3/37/Kevin_MacLeod_-_Monkeys_Spinning_Monkeys.ogg">Monkeys Spinning Monkeys — Kevin MacLeod (মজার, ২:০৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/5/58/Kevin_MacLeod_-_Carefree.ogg">Carefree — Kevin MacLeod (হালকা-খুশি, ৩:২৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/2e/Life_of_Riley_%28ISRC_USUAN1400054%29.mp3">Life of Riley — Kevin MacLeod (প্রাণবন্ত, ৩:৫৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/2c/The_Entertainer_-_1902_-_By_Scott_Joplin.ogg">The Entertainer — Scott Joplin, ১৯০২ (পাবলিক ডোমেইন, ৩:২০)</option>
+      </optgroup>
     </select>
-    <div class="muted">Wikimedia Commons থেকে আসে (সরাসরি লিংক, যাচাই করা)। Kevin MacLeod-এর গান CC-BY — ভিডিওর বিবরণে "Music: Kevin MacLeod (incompetech.com, CC-BY)" লিখতে হয়; The Entertainer পাবলিক ডোমেইন।</div>
+    <div class="muted">Wikimedia Commons থেকে আসে (সরাসরি লিংক, যাচাই করা)। Kevin MacLeod-এর গান CC-BY — ভিডিওর বিবরণে "Music: Kevin MacLeod (incompetech.com, CC-BY)" লিখতে হয়; The Entertainer পাবলিক ডোমেইন। <b>মেজাজ অনুযায়ী বাছুন:</b> গম্ভীর/ইসলামিক গল্পে শান্ত ট্র্যাক, মজার কার্টুনে হালকা ট্র্যাক — মজার গান গম্ভীর গল্পে মানায় না।</div>
     <label for="musicFile">অথবা নিজের মিউজিক ফাইল আপলোড করুন (MP3 / WAV)</label>
     <input type="file" id="musicFile" accept="audio/*">
     <div class="muted" id="musicName">কোনো মিউজিক বাছা হয়নি।</div>
-    <label for="musicVol">মিউজিকের ভলিউম: <span id="musicVolVal">20%</span></label>
-    <input type="range" id="musicVol" min="0" max="60" value="20">
+    <label for="musicVol">মিউজিকের ভলিউম: <span id="musicVolVal">15%</span> <span class="muted">(ভয়েসের নিচে থাকার জন্য ডিফল্ট ১৫% — Videosly-ও ১৫% ব্যবহার করে)</span></label>
+    <input type="range" id="musicVol" min="0" max="60" value="15">
+    <label><input type="checkbox" id="musicDuck" checked> 🎚️ অটো-ডাকিং — ভয়েস চলার সময় মিউজিক নিজে থেকে কমে যাবে, ভয়েস থামলে আবার বাড়বে (ভয়েস ছাড়া দৃশ্যে মিউজিক পুরো ভলিউমে চলবে)</label>
+    <div class="row">
+      <div>
+        <label for="musicFadeIn">Fade in (শুরুতে মিউজিক ধীরে বাড়বে) — সেকেন্ড</label>
+        <input type="number" id="musicFadeIn" value="2" min="0" max="10" step="0.5">
+      </div>
+      <div>
+        <label for="musicFadeOut">Fade out (শেষে মিউজিক ধীরে কমবে) — সেকেন্ড</label>
+        <input type="number" id="musicFadeOut" value="3" min="0" max="10" step="0.5">
+      </div>
+    </div>
   </div>
 
   <!-- 5. Render -->
@@ -240,6 +352,24 @@
     <div class="status" id="renderStatus"></div>
     <div class="muted" id="voiceSummary"></div>
     <div class="muted" id="renderFormat">ফরম্যাট: রেন্ডারের সময় জানা যাবে (সাধারণত WebM / VP9 — MP4 নয়)।</div>
+    <div class="muted" id="totalDuration"></div>
+    <label>ক্যাপশন স্টাইল / Caption style (ভিডিওতে পোড়ানো লেখা — burned-in)</label>
+    <div class="radio-row" id="captionStyleRow">
+      <label><input type="radio" name="captionStyle" value="classic" checked> ক্লাসিক — কালো বার + বড় হলুদ শব্দ</label>
+      <label><input type="radio" name="captionStyle" value="heart"> HeartAtDawn — সোনালি পিল (উপরে) + নিচে সাদা লাইন</label>
+      <label><input type="radio" name="captionStyle" value="yellow"> বড় হলুদ লেখা (কালো আউটলাইন)</label>
+      <label><input type="radio" name="captionStyle" value="blackbar"> কালো বার — সাদা লেখা</label>
+    </div>
+    <div class="muted">শব্দ-দিয়ে-শব্দ হাইলাইটের সময় আনুমানিক (ভয়েসের দৈর্ঘ্য দিয়ে শব্দ ভাগ করা) — Edge/Gemini ভয়েস শব্দের সময় দেয় না, তাই একদম নিখুঁত নয়।</div>
+    <canvas id="captionPreview" width="480" height="270" style="width:100%; max-width:480px; border-radius:10px; border:1px solid #334155; margin-top:8px"></canvas>
+    <div class="btnrow">
+      <button type="button" class="btn ghost sm" id="btnCaptionPreview">👁 ক্যাপশন প্রিভিউ দেখুন</button>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost sm" id="btnChapters">📑 চ্যাপ্টার ডাউনলোড (.txt — YouTube chapters)</button>
+      <button type="button" class="btn ghost sm" id="btnThumbnail">🖼 থাম্বনেইল ডাউনলোড (.jpg)</button>
+      <button type="button" class="btn ghost sm" id="btnZipPictures">🗜 সব ছবি ডাউনলোড (.zip)</button>
+    </div>
     <video id="renderPreview" controls hidden></video>
     <div class="btnrow">
       <button type="button" class="btn green" id="btnDownloadVideo" hidden>⬇ ভিডিও ডাউনলোড করুন</button>
@@ -247,11 +377,14 @@
   </div>
 
   <div class="note warn">
-    <b>সৎ সীমা (Honest limits):</b> এই ওয়েব সংস্করণে NVENC / 4K আপস্কেল নেই, ক্যাপশনের সময়
+    <b>সৎ সীমা (Honest limits):</b> এই ওয়েব সংস্করণে NVENC / 4K আপস্কেল নেই, ক্যাপশনের শব্দ-সময়
     আনুমানিক (ভয়েসের দৈর্ঘ্য দিয়ে ভাগ করা)। Google Flow-তে কোনো API নেই — ছবি নিজে বানিয়ে আনতে হয়।
-    Gemini ছবি/ভয়েসের জন্য আপনার নিজের key লাগে (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
+    Gemini ছবি/ভয়েসের জন্য আপনার নিজের key লাগে — Gemini ভয়েসের ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ;
+    ElevenLabs ফ্রি ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক লাইসেন্স নেই। Cartesia/Fish Audio এই
+    ব্রাউজার-অ্যাপে যোগ করা যায়নি (Cartesia ব্রাউজারে raw key নিষেধ করে, Fish Audio CORS-ব্লকড)।
     WebM ফাইলে দৈর্ঘ্যের তথ্য এখন লেখা হয় (সিক/মোট সময় ঠিক থাকে)। Edge ভয়েস ব্রাউজার থেকে
-    মাঝে মাঝে সংযোগ নেয় না — ব্যর্থ হলে ব্রাউজার ভয়েসে শুনুন বা Gemini ভয়েস ব্যবহার করুন।
+    মাঝে মাঝে সংযোগ নেয় না — ব্যর্থ হলে ব্রাউজার ভয়েসে শুনুন বা Gemini/ElevenLabs ভয়েস ব্যবহার করুন।
+    Pollinations-এর ফ্রি ছবি সবসময় একই চরিত্র রাখে না — নিশ্চিত চরিত্রের জন্য Flow import ব্যবহার করুন।
   </div>
 </div>
 
@@ -297,8 +430,74 @@
        seed for the random layout — the same seed on every scene keeps the
        character/setting steadier than a fresh random seed per image.
        Re-roll only from the 🎲 button. */
-    imgSeed: 0
+    imgSeed: 0,
+    /* v3.0: Cast-lite (Videosly) — up to 4 named characters. Each scene
+       picks one (or Default = the #charDesc description). */
+    cast: [
+      { name: '', desc: '' }, { name: '', desc: '' },
+      { name: '', desc: '' }, { name: '', desc: '' }
+    ],
+    captionStyle: 'classic',
+    watermark: { img: null, blob: null, name: '', pos: 'top-left' }
   };
+  /* v3.0: starter scripts (Videosly-style templates). Original short
+     Bengali stories written for this app — clean family/Islamic morals. */
+  var TEMPLATES = {
+    quran: { title: 'quran-story', lines: [
+      'অনেক অনেক দিন আগে, এক ছোট্ট গ্রামে থাকত এক সত্যবাদী ছেলে, নাম তার ইউসুফ।',
+      'একদিন সে রাস্তায় একটি সোনার মোহর পড়ে থাকতে দেখল।',
+      'ইউসুফ ভাবল, এই মোহর আমার নয় — যার হারিয়েছে, তারই হবে।',
+      'সে গ্রামের মসজিদে গিয়ে ইমাম সাহেবকে মোহরটি দিল।',
+      'ইমাম সাহেব খুশি হয়ে বললেন, সত্যবাদী ছেলেকে আল্লাহ ভালোবাসেন।',
+      'সেই দিন থেকে গ্রামের সবাই ইউসুফকে সত্যবাদী বলে ডাকত।'
+    ]},
+    moral: { title: 'moral-story', lines: [
+      'আয়েশা প্রতিদিন স্কুলে যাওয়ার পথে এক বৃদ্ধকে দেখত।',
+      'বৃদ্ধের পায়ে জুতা ছিল না, তবুও সে হাসিমুখে থাকত।',
+      'আয়েশা তার টিফিনের টাকা জমিয়ে বৃদ্ধের জন্য জুতা কিনল।',
+      'বৃদ্ধ খুশি হয়ে আয়েশার জন্য দোয়া করলেন।',
+      'মা বললেন, দান করলে আল্লাহ সম্পদ বাড়িয়ে দেন।',
+      'আয়েশা বুঝল, ছোট্ট দানও বড় আনন্দ দেয়।'
+    ]},
+    bedtime: { title: 'bedtime-story', lines: [
+      'রাত হয়েছে, চাঁদ উঠেছে আকাশে, তারা ঝিকমিক করছে।',
+      'ছোট্ট বিলাল জানালা দিয়ে চাঁদকে দেখে বলল, আসসালামু আলাইকুম, চাঁদ মামা!',
+      'চাঁদ মামা হেসে বলল, ঘুমোও বিলাল, সকালে আবার দেখা হবে।',
+      'বিলাল দোয়া পড়ে মায়ের কোলে ঘুমিয়ে পড়ল।',
+      'স্বপ্নে সে দেখল, ফেরেশতারা তাকে সালাম দিচ্ছে।',
+      'ঘুম ভালো হলে সকালটা সুন্দর হয় — আল্লাহ হাফেজ।'
+    ]},
+    folk: { title: 'folk-tale', lines: [
+      'এক গ্রামে থাকত এক চতুর শিয়াল, নাম তার লালু।',
+      'লালু প্রতিদিন কৃষকের মুরগির খামারে উঁকি দিত।',
+      'কৃষক একদিন খামারের চারপাশে বেড়া দিয়ে দিল।',
+      'লালু আর মুরগি ধরতে পারল না — সে বুঝল, চুরি করে কেউ সুখী হয় না।',
+      'এরপর থেকে লালু বনে ফল খেয়ে বাঁচতে শিখল।',
+      'সততাই সবচেয়ে বড় বুদ্ধি — চুরি নয়।'
+    ]},
+    devotional: { title: 'devotional', lines: [
+      'আল্লাহ বলেন, তোমরা সত্য কথা বলো, সত্য পথে চলো।',
+      'যে সত্য বলে, আল্লাহ তার অন্তরে শান্তি দেন।',
+      'মিথ্যা কথা মানুষকে অন্ধকারে নিয়ে যায়।',
+      'রাসূলুল্লাহ (সা.) বলেছেন, সত্যবাদী জান্নাতের পথে চলে।',
+      'আসুন, আজ থেকে আমরা সবাই সত্য কথা বলি।',
+      'আল্লাহ আমাদের সবাইকে সত্যবাদী হওয়ার তৌফিক দিন — আমিন।'
+    ]}
+  };
+  /* v3.0: SFX (Videosly-style inline sound effects, placed at a scene's
+     start). Two are real verified Wikimedia Commons files (200 + CORS *);
+     Thud/Riser are synthesized in the browser with Web Audio (no file,
+     no licence question) — the UI labels each honestly. */
+  var SFX_DEFS = [
+    { id: 'none', label: 'কোনো SFX নয়' },
+    { id: 'ding', label: 'Ding 🔔 (Door Bell — Wikimedia Commons, CC0-ধরনের ফ্রি ফাইল)', url: 'https://upload.wikimedia.org/wikipedia/commons/3/34/Sound_Effect_-_Door_Bell.ogg' },
+    { id: 'heartbeat', label: 'Heartbeat 💓 (Wikimedia Commons ফ্রি ফাইল)', url: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Heartbeat_speedsup.wav' },
+    { id: 'thud', label: 'Thud (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'thud' },
+    { id: 'riser', label: 'Riser ✨ (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'riser' }
+  ];
+  /* Faceless wording for revered figures (Videosly's Islamic projects
+     use the same treatment): the face is never drawn, only light. */
+  var FACELESS_CLAUSE = 'the revered person\'s face is NOT shown, a soft glowing divine light covers the face, faceless respectful depiction, no facial features';
   function getImgSeed() {
     /* Fix R3-3: the seed is a real, typeable field (#imgSeedInput). A
        number typed there wins — so the same seed can be copied and
@@ -370,9 +569,58 @@
     $('keyState2').textContent = getKey()
       ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
       : 'কোনো key সংরক্ষিত নেই।';
-    $('geminiKeyBox2').hidden = imgSource() !== 'gemini' && voiceEngine() !== 'gemini';
+    var ek = TTS.getElevenKey();
+    $('elevenKeyState2').textContent = ek
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+    var eng = voiceEngine();
+    $('geminiKeyBox2').hidden = imgSource() !== 'gemini' && eng !== 'gemini';
     $('flowSourceBox').hidden = imgSource() !== 'flow';
-    $('geminiVoiceBox2').hidden = voiceEngine() !== 'gemini';
+    $('geminiVoiceBox2').hidden = eng !== 'gemini';
+    $('elevenKeyBox2').hidden = eng !== 'elevenlabs';
+    $('elevenVoiceBox2').hidden = eng !== 'elevenlabs';
+    $('dialogueBox2').hidden = eng !== 'gemini';
+    /* v3.0: honest Gemini daily counter — free tier is ~10 requests/day,
+       so the user sees the count BEFORE starting a 12-scene video. */
+    var gu = $('geminiUsage');
+    if (gu) {
+      var used = TTS.getGeminiUsageToday();
+      gu.textContent = eng === 'gemini'
+        ? 'Gemini ভয়েস আজ ব্যবহার হয়েছে: ' + used + 'টি অনুরোধ (ফ্রি সীমা দিনে প্রায় ১০টি — ' + (used >= 10 ? 'সীমার কাছাকাছি/শেষ হতে পারে, আগামীকাল আবার চেষ্টা করুন।' : 'আরও ' + Math.max(0, 10 - used) + 'টির মতো বাকি থাকতে পারে।') + ')'
+        : '';
+    }
+  }
+  function voiceSpeedVal() {
+    var v = parseFloat($('voiceSpeed') ? $('voiceSpeed').value : '1') || 1;
+    return v;
+  }
+  function updateSpeedLabel() {
+    var v = voiceSpeedVal();
+    var elx = $('voiceSpeedVal');
+    if (elx) elx.textContent = (v === 1 ? '১× (স্বাভাবিক)' : (v < 1 ? 'ধীর — ' + v.toFixed(2) + '×' : 'দ্রুত — ' + v.toFixed(2) + '×'));
+  }
+  /* v3.0: set the caption style (radio + state + live preview). */
+  function setCaptionStyle(style) {
+    state.captionStyle = style;
+    document.querySelectorAll('input[name="captionStyle"]').forEach(function (r) { r.checked = (r.value === style); });
+    drawCaptionPreview();
+  }
+  /* v3.0: per-scene voice options for the scene card. The list depends
+     on the project voice engine: Edge presets / Gemini 30 / ElevenLabs
+     fetched voices (or "load the list first" if not fetched yet). */
+  var elevenVoiceCache = [];
+  function sceneVoiceOptions() {
+    var eng = voiceEngine();
+    var opts = [{ value: '', label: 'প্রজেক্টের ডিফল্ট ভয়েস' }];
+    if (eng === 'gemini') {
+      TTS.GEMINI_VOICES.forEach(function (v) { opts.push({ value: 'gemini:' + v.id, label: 'Gemini — ' + v.label }); });
+    } else if (eng === 'elevenlabs') {
+      if (!elevenVoiceCache.length) opts.push({ value: '', label: '— আগে "ভয়েস তালিকা আনুন" চাপুন —' });
+      elevenVoiceCache.forEach(function (v) { opts.push({ value: 'eleven:' + v.id, label: 'ElevenLabs — ' + v.label }); });
+    } else {
+      TTS.EDGE_PRESETS.forEach(function (p) { opts.push({ value: 'edge:' + p.id, label: 'Edge — ' + p.label }); });
+    }
+    return opts;
   }
   function fileToDataUrl(file) {
     return new Promise(function (resolve, reject) {
@@ -409,17 +657,29 @@
   var saveTimer = 0;
   function projectData() {
     return {
-      v: 1, savedAt: Date.now(),
+      v: 2, savedAt: Date.now(),
       title: $('projTitle').value, aspect: $('aspectSel').value, style: $('styleSel').value,
       defaultSceneSecs: $('defaultSceneSecs').value, charDesc: $('charDesc').value,
       imgSeed: getImgSeed(), imgSource: imgSource(), voiceEngine: voiceEngine(),
       voicePreset: $('voicePreset2').value, geminiVoice: $('geminiVoice2').value,
+      elevenVoice: $('elevenVoice2').value || '', voiceSpeed: voiceSpeedVal(),
+      dialogueMode: $('dialogueMode') && $('dialogueMode').checked,
+      dialogueVoiceA: $('dialogueVoiceA').value || 'Fenrir',
+      dialogueVoiceB: $('dialogueVoiceB').value || 'Aoede',
+      captionStyle: state.captionStyle,
       musicLib: $('musicLib').value, musicVol: $('musicVol').value,
+      musicDuck: $('musicDuck') ? $('musicDuck').checked : true,
+      musicFadeIn: $('musicFadeIn') ? $('musicFadeIn').value : '2',
+      musicFadeOut: $('musicFadeOut') ? $('musicFadeOut').value : '3',
+      watermarkPos: $('watermarkPos') ? $('watermarkPos').value : 'top-left',
+      cast: state.cast.map(function (c) { return { name: c.name, desc: c.desc }; }),
       scriptText: $('scriptText').value,
       scenes: state.scenes.map(function (sc) {
         return { narration: sc.narration, prompt: sc.prompt, motion: sc.motion,
                  transition: sc.transition, audioDuration: sc.audioDuration || 0,
-                 audioDataUrl: sc.audioDataUrl || '' };
+                 audioDataUrl: sc.audioDataUrl || '',
+                 faceless: !!sc.faceless, castIdx: sc.castIdx != null ? sc.castIdx : -1,
+                 sfx: sc.sfx || 'none', voiceId: sc.voiceId || '' };
       })
     };
   }
@@ -452,7 +712,7 @@
     if (!raw) return 0;
     var data;
     try { data = JSON.parse(raw); } catch (e) { return 0; }
-    if (!data || data.v !== 1 || !data.scenes) return 0;
+    if (!data || (data.v !== 1 && data.v !== 2) || !data.scenes) return 0;
     try {
       $('projTitle').value = data.title || 'ai-video';
       if (data.aspect) $('aspectSel').value = data.aspect;
@@ -464,12 +724,29 @@
       if (data.voiceEngine) { var r2 = document.querySelector('input[name="voiceEngine"][value="' + data.voiceEngine + '"]'); if (r2) r2.checked = true; }
       if (data.voicePreset) $('voicePreset2').value = data.voicePreset;
       if (data.geminiVoice) $('geminiVoice2').value = data.geminiVoice;
+      if (data.elevenVoice) $('elevenVoice2').value = data.elevenVoice;
+      if (data.voiceSpeed != null && $('voiceSpeed')) { $('voiceSpeed').value = String(data.voiceSpeed); updateSpeedLabel(); }
+      if (data.dialogueMode != null && $('dialogueMode')) $('dialogueMode').checked = !!data.dialogueMode;
+      if (data.dialogueVoiceA) $('dialogueVoiceA').value = data.dialogueVoiceA;
+      if (data.dialogueVoiceB) $('dialogueVoiceB').value = data.dialogueVoiceB;
+      if (data.captionStyle) setCaptionStyle(data.captionStyle);
       if (data.musicVol != null) { $('musicVol').value = data.musicVol; $('musicVolVal').textContent = data.musicVol + '%'; }
+      if (data.musicDuck != null && $('musicDuck')) $('musicDuck').checked = !!data.musicDuck;
+      if (data.musicFadeIn != null && $('musicFadeIn')) $('musicFadeIn').value = data.musicFadeIn;
+      if (data.musicFadeOut != null && $('musicFadeOut')) $('musicFadeOut').value = data.musicFadeOut;
+      if (data.watermarkPos && $('watermarkPos')) $('watermarkPos').value = data.watermarkPos;
+      if (Array.isArray(data.cast)) data.cast.forEach(function (c, ci) {
+        if (ci < state.cast.length) { state.cast[ci].name = c.name || ''; state.cast[ci].desc = c.desc || ''; }
+      });
       if (data.scriptText != null) $('scriptText').value = data.scriptText;
       state.scenes = data.scenes.map(function (s) {
         var sc = newScene(s.narration || '');
         sc.prompt = s.prompt || ''; sc.motion = s.motion || 'zoom-in';
         sc.transition = s.transition || 'cut';
+        sc.faceless = !!s.faceless;
+        sc.castIdx = (s.castIdx != null) ? s.castIdx : -1;
+        sc.sfx = s.sfx || 'none';
+        sc.voiceId = s.voiceId || '';
         if (s.audioDataUrl) {
           try {
             sc.audioBlob = dataUrlToBlob(s.audioDataUrl);
@@ -498,6 +775,11 @@
       prompt: '',
       motion: 'zoom-in',
       transition: 'cut',
+      /* v3.0: faceless (revered figures), cast member, SFX, per-scene voice. */
+      faceless: false,
+      castIdx: -1,
+      sfx: 'none',
+      voiceId: '',
       imgBlob: null, imgUrl: '', imgStatus: 'none', imgError: '',
       audioBlob: null, audioDuration: 0, audioStatus: 'none', audioError: '',
       /* Round-2: Edge ব্যর্থ হলে ব্রাউজার ভয়েসে শোনার অপশন (speakTextWithFallback
@@ -647,6 +929,15 @@
     var v = ($('charDesc') && $('charDesc').value || '').trim();
     return v || CHARACTER_DEFAULT;
   }
+  /* v3.0 Cast-lite: a scene with a cast member uses THAT character's
+     description (name + description) instead of the global #charDesc. */
+  function castDescFor(sc) {
+    if (sc && sc.castIdx != null && sc.castIdx >= 0 && state.cast[sc.castIdx]) {
+      var c = state.cast[sc.castIdx];
+      if (c.desc && c.desc.trim()) return (c.name ? c.name + ', ' : '') + c.desc.trim();
+    }
+    return characterClause();
+  }
   /* Round-2: the character description now comes FIRST in the prompt and
      is repeated with explicit negatives, because Pollinations was reading
      the scene text first and turning "white prayer cap (topi)" into a
@@ -668,20 +959,25 @@
      is NOT claimed — that needs a live render test.) */
   function scenePrompt(sc, i) {
     var raw = (sc.prompt || '').trim();
+    var base;
     /* If the user already wrote the character enforcement, do not duplicate it. */
-    if (raw && /prayer cap|topi|hijab/i.test(raw)) return raw;
-    var visual = raw || bnToEnVisual(sc.narration || '') || ('Scene ' + (i + 1));
-    var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
-    var style = $('styleSel').value;
-    var enforce;
-    if (style === 'cinematic' || style === '3d') {
-      enforce = 'keep the same boy character with a white prayer cap (topi) in every scene';
-    } else {
-      enforce = '2D flat cartoon illustration, children\'s storybook style, simple shapes, bold outlines, bright cheerful colors, NOT photorealistic, NOT semi-realistic, NOT 3D render, NOT anime, NOT a real photo';
+    if (raw && /prayer cap|topi|hijab/i.test(raw)) base = raw;
+    else {
+      var visual = raw || bnToEnVisual(sc.narration || '') || ('Scene ' + (i + 1));
+      var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
+      var style = $('styleSel').value;
+      var enforce;
+      if (style === 'cinematic' || style === '3d') {
+        enforce = 'keep the same boy character with a white prayer cap (topi) in every scene';
+      } else {
+        enforce = '2D flat cartoon illustration, children\'s storybook style, simple shapes, bold outlines, bright cheerful colors, NOT photorealistic, NOT semi-realistic, NOT 3D render, NOT anime, NOT a real photo';
+      }
+      base = visual + ', ' + castDescFor(sc) + ', ' + characterEnforce() + ', ' + enforce;
+      if (styleTxt) base += ', ' + styleTxt;
     }
-    var out = visual + ', ' + characterClause() + ', ' + characterEnforce() + ', ' + enforce;
-    if (styleTxt) out += ', ' + styleTxt;
-    return out;
+    /* v3.0 faceless: revered figures are never drawn with a face. */
+    if (sc.faceless) base += ', ' + FACELESS_CLAUSE;
+    return base;
   }
   function pillFor(status) {
     var map = { none: ['idle', '—'], waiting: ['busy', 'অপেক্ষা…'], done: ['ok', '✓ তৈরি'], failed: ['err', '✕ ব্যর্থ'] };
@@ -746,6 +1042,61 @@
       c2.appendChild(ts);
       row.appendChild(c1); row.appendChild(c2);
       card.appendChild(row);
+
+      /* v3.0: faceless / cast / SFX / per-scene voice (Videosly-style). */
+      var row2 = el('div', 'row3');
+      var d1 = el('div');
+      var flLbl = el('label');
+      var flCb = document.createElement('input');
+      flCb.type = 'checkbox'; flCb.checked = !!sc.faceless;
+      flCb.addEventListener('change', function () { sc.faceless = flCb.checked; saveProject(); });
+      flLbl.appendChild(flCb);
+      flLbl.appendChild(document.createTextNode(' সম্মানিত ব্যক্তি — মুখ দেখাবেন না (Faceless)'));
+      flLbl.style.cssText = 'display:flex; align-items:center; gap:6px; font-weight:600; margin:12px 0 4px; cursor:pointer';
+      d1.appendChild(flLbl);
+      var d2 = el('div');
+      d2.appendChild(el('label', null, 'এই দৃশ্যের চরিত্র / Character (Cast)'));
+      var castSel = document.createElement('select');
+      var co0 = document.createElement('option'); co0.value = '-1'; co0.textContent = 'ডিফল্ট (উপরের বর্ণনা)';
+      castSel.appendChild(co0);
+      state.cast.forEach(function (c, ci) {
+        if (c.name && c.name.trim()) {
+          var o = document.createElement('option');
+          o.value = String(ci); o.textContent = c.name.trim();
+          castSel.appendChild(o);
+        }
+      });
+      castSel.value = String(sc.castIdx != null ? sc.castIdx : -1);
+      castSel.addEventListener('change', function () { sc.castIdx = parseInt(castSel.value, 10); saveProject(); });
+      d2.appendChild(castSel);
+      var d3 = el('div');
+      d3.appendChild(el('label', null, 'SFX (দৃশ্যের শুরুতে)'));
+      var sfxSel = document.createElement('select');
+      SFX_DEFS.forEach(function (s) {
+        var o = document.createElement('option');
+        o.value = s.id; o.textContent = s.label;
+        sfxSel.appendChild(o);
+      });
+      sfxSel.value = sc.sfx || 'none';
+      sfxSel.addEventListener('change', function () { sc.sfx = sfxSel.value; saveProject(); });
+      d3.appendChild(sfxSel);
+      row2.appendChild(d1); row2.appendChild(d2); row2.appendChild(d3);
+      card.appendChild(row2);
+      var vRow2 = el('div', 'row');
+      var v2 = el('div');
+      v2.appendChild(el('label', null, 'এই দৃশ্যের ভয়েস / This scene\'s voice'));
+      var voiceSel = document.createElement('select');
+      sceneVoiceOptions().forEach(function (o) {
+        var op = document.createElement('option');
+        op.value = o.value; op.textContent = o.label;
+        voiceSel.appendChild(op);
+      });
+      voiceSel.value = sc.voiceId || '';
+      voiceSel.addEventListener('change', function () { sc.voiceId = voiceSel.value; saveProject(); });
+      v2.appendChild(voiceSel);
+      vRow2.appendChild(v2);
+      vRow2.appendChild(el('div'));
+      card.appendChild(vRow2);
 
       /* image row */
       var imgRow = el('div', 'btnrow');
@@ -847,7 +1198,212 @@
       list.appendChild(card);
     });
     updateVoiceSummary();
+    updateTotalDuration();
     saveProject(); /* Fix R3-4: every scene change persists the project. */
+  }
+
+  /* ================= v3.0 helpers ================= */
+  function updateTotalDuration() {
+    var elx = $('totalDuration');
+    if (!elx) return;
+    if (!state.scenes.length) { elx.textContent = ''; return; }
+    var t = 0;
+    state.scenes.forEach(function (sc, i) {
+      t += sceneDuration(sc);
+      if (i < state.scenes.length - 1) t -= transitionSecs(sc);
+    });
+    elx.textContent = 'মোট দৈর্ঘ্য (আনুমানিক): ~' + t.toFixed(1) + ' সেকেন্ড (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
+  }
+  /* v3.0 Cast-lite: up to 4 named characters in the Project card.
+     A scene's cast select only lists characters that have a name. */
+  function buildCastBox() {
+    var box = $('castBox');
+    if (!box) return;
+    box.innerHTML = '';
+    var grid = el('div', 'row4');
+    state.cast.forEach(function (c, ci) {
+      var cell = el('div');
+      cell.appendChild(el('label', null, 'চরিত্র ' + bnNum(ci + 1) + ' — নাম'));
+      var nm = document.createElement('input');
+      nm.type = 'text'; nm.placeholder = 'যেমন: ইউসুফ'; nm.value = c.name || '';
+      nm.addEventListener('input', function () { c.name = nm.value; saveProject(); renderScenes(); });
+      cell.appendChild(nm);
+      cell.appendChild(el('label', null, 'বর্ণনা (চেহারা/পোশাক)'));
+      var ds = document.createElement('input');
+      ds.type = 'text'; ds.placeholder = 'যেমন: সাদা টুপি পরা ছোট্ট ছেলে'; ds.value = c.desc || '';
+      ds.addEventListener('input', function () { c.desc = ds.value; saveProject(); });
+      cell.appendChild(ds);
+      grid.appendChild(cell);
+    });
+    box.appendChild(grid);
+    box.appendChild(el('div', 'muted', 'দৃশ্যের কার্ডে "এই দৃশ্যের চরিত্র" থেকে বাছলে সেই দৃশ্যের ছবিতে এই চরিত্রের বর্ণনা ব্যবহার হবে। নাম না দিলে দৃশ্যটি উপরের ডিফল্ট বর্ণনা ব্যবহার করবে।'));
+  }
+  /* v3.0 templates: load a starter script into the script box + scenes. */
+  function applyTemplate(key) {
+    var t = TEMPLATES[key];
+    if (!t) return;
+    $('scriptText').value = t.lines.join('\n');
+    var lines = splitScriptText($('scriptText').value);
+    state.scenes = lines.map(function (ln) { return newScene(ln); });
+    renderScenes();
+    setStatus('টেমপ্লেট লোড হয়েছে: ' + t.title + ' — ' + bnNum(lines.length) + 'টি দৃশ্য।', 'ok');
+  }
+  /* v3.0 duration presets: set the per-scene default length so the
+     total lands near the chosen duration (scene count drives it too). */
+  function applyDurationPreset(totalSecs) {
+    var n = state.scenes.length || 6;
+    var perScene = Math.max(3, Math.min(30, Math.round(totalSecs / n)));
+    $('defaultSceneSecs').value = String(perScene);
+    saveProject();
+    updateTotalDuration();
+    var hint = $('durationHint');
+    if (hint) hint.textContent = 'প্রতি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড — মোট ~' + bnNum(totalSecs) + ' সেকেন্ডের কাছাকাছি (' + bnNum(n) + 'টি দৃশ্য)।';
+    setStatus('দৈর্ঘ্য প্রিসেট: প্রতিটি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড।', 'ok');
+  }
+  /* v3.0: YouTube chapters .txt from the timeline. */
+  function downloadChapters() {
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    var tl = buildTimeline();
+    function fmt(s) {
+      s = Math.max(0, Math.floor(s));
+      var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      return h > 0 ? h + ':' + p(m) + ':' + p(sec) : p(m) + ':' + p(sec);
+    }
+    var lines = ['YouTube chapters — ' + ($('projTitle').value || 'ai-video'), ''];
+    tl.items.forEach(function (it, i) {
+      var title = (it.scene.narration || '').trim().split(/\s+/).slice(0, 6).join(' ') || ('দৃশ্য ' + (i + 1));
+      lines.push(fmt(it.start) + ' ' + title);
+    });
+    downloadText(lines.join('\n'), ($('projTitle').value || 'ai-video') + '-chapters.txt');
+    setStatus('চ্যাপ্টার ফাইল (.txt) ডাউনলোড হয়েছে — YouTube বিবরণে কপি করে বসান।', 'ok');
+  }
+  /* v3.0: thumbnail JPG from the first scene's image. */
+  function downloadThumbnail() {
+    var sc = state.scenes[0];
+    if (!sc || !sc.imgBlob) { setStatus('আগে প্রথম দৃশ্যের ছবি বানান।', 'err'); return; }
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas');
+      cv.width = 1280; cv.height = 720;
+      var ctx = cv.getContext('2d');
+      drawSceneInto(ctx, img, 'static', 0, 1280, 720);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 520, 1280, 200);
+      ctx.font = 'bold 64px system-ui, sans-serif';
+      ctx.fillStyle = '#ffd700'; ctx.textAlign = 'center';
+      var title = ($('projTitle').value || 'ai-video').slice(0, 40);
+      ctx.fillText(title, 640, 640);
+      drawWatermark(ctx, 1280, 720);
+      cv.toBlob(function (b) {
+        if (!b) { setStatus('থাম্বনেইল বানানো যায়নি।', 'err'); return; }
+        TTS.downloadBlob(b, ($('projTitle').value || 'ai-video') + '-thumbnail.jpg');
+        setStatus('থাম্বনেইল (.jpg) ডাউনলোড হয়েছে।', 'ok');
+      }, 'image/jpeg', 0.92);
+    };
+    img.onerror = function () { setStatus('থাম্বনেইলের ছবি লোড হয়নি।', 'err'); };
+    img.src = sc.imgUrl;
+  }
+  /* v3.0: download all scene pictures as a .zip (stored, no compression
+     — a small self-written ZIP writer, no library needed). */
+  function crc32(buf) {
+    var table = crc32.table;
+    if (!table) {
+      table = crc32.table = new Int32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < buf.length; i++) crc = table[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function downloadPicturesZip() {
+    var withImg = state.scenes.filter(function (sc) { return sc.imgBlob; });
+    if (!withImg.length) { setStatus('কোনো দৃশ্যেই ছবি নেই — আগে ছবি বানান।', 'err'); return; }
+    setStatus('ছবিগুলো .zip করা হচ্ছে…', 'busy');
+    var jobs = withImg.map(function (sc, i) {
+      return sc.imgBlob.arrayBuffer().then(function (ab) {
+        return { name: 'scene-' + String(i + 1).padStart(2, '0') + '.png', data: new Uint8Array(ab) };
+      });
+    });
+    Promise.all(jobs).then(function (files) {
+      var parts = [], central = [], offset = 0;
+      files.forEach(function (f) {
+        var nameBytes = new TextEncoder().encode(f.name);
+        var crc = crc32(f.data);
+        var lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0, true);
+        lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0, true);
+        lh.setUint32(14, crc, true); lh.setUint32(18, f.data.length, true); lh.setUint32(22, f.data.length, true);
+        lh.setUint16(26, nameBytes.length, true); lh.setUint16(28, 0, true);
+        parts.push(lh.buffer, nameBytes, f.data);
+        var ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+        ch.setUint16(8, 0, true); ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0, true);
+        ch.setUint32(16, crc, true); ch.setUint32(20, f.data.length, true); ch.setUint32(24, f.data.length, true);
+        ch.setUint16(28, nameBytes.length, true);
+        ch.setUint32(42, offset, true);
+        central.push(ch.buffer, nameBytes);
+        offset += 30 + nameBytes.length + f.data.length;
+      });
+      var cdSize = central.reduce(function (s, p) { return s + p.byteLength; }, 0);
+      var end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+      end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+      var blob = new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+      TTS.downloadBlob(blob, ($('projTitle').value || 'ai-video') + '-pictures.zip');
+      setStatus(bnNum(files.length) + 'টি ছবির .zip ডাউনলোড হয়েছে।', 'ok');
+    }).catch(function (err) { setStatus('zip বানানো যায়নি: ' + (err.message || err), 'err'); });
+  }
+  /* v3.0 ElevenLabs: fetch the user's voice list with their key. */
+  function loadElevenVoices() {
+    var key = TTS.getElevenKey();
+    if (!key) { setStatus('আগে ElevenLabs key দিয়ে সংরক্ষণ করুন।', 'err'); return Promise.resolve(); }
+    setStatus('ElevenLabs থেকে ভয়েস তালিকা আনা হচ্ছে…', 'busy');
+    return TTS.elevenLabsVoices(key).then(function (voices) {
+      elevenVoiceCache = voices;
+      var sel = $('elevenVoice2');
+      sel.innerHTML = '';
+      voices.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v.id; o.textContent = v.label;
+        sel.appendChild(o);
+      });
+      if (!voices.length) { setStatus('কোনো ভয়েস পাওয়া যায়নি — key ঠিক আছে কি?', 'err'); return; }
+      setStatus(bnNum(voices.length) + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)।', 'ok');
+      renderScenes();
+    }).catch(function (err) {
+      setStatus('ভয়েস তালিকা আনা যায়নি: ' + (err.message || err), 'err');
+    });
+  }
+  function previewVoice(engine) {
+    var sample = 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।';
+    if (engine === 'gemini') {
+      var key = getKey();
+      if (!key) { setStatus('আগে Gemini key দিয়ে সংরক্ষণ করুন — প্রিভিউতে key লাগে।', 'err'); return; }
+      setStatus('Gemini ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
+      TTS.geminiTtsWav({ text: sample, voice: $('geminiVoice2').value || 'Fenrir', apiKey: key })
+        .then(function (blob) { playPreviewBlob(blob); setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok'); })
+        .catch(function (err) { setStatus('প্রিভিউ হয়নি: ' + (err.message || err), 'err'); });
+    } else {
+      var ek = TTS.getElevenKey();
+      if (!ek) { setStatus('আগে ElevenLabs key দিয়ে সংরক্ষণ করুন — প্রিভিউতে key লাগে।', 'err'); return; }
+      var vid = $('elevenVoice2').value;
+      if (!vid) { setStatus('আগে "ভয়েস তালিকা আনুন" চাপুন।', 'err'); return; }
+      setStatus('ElevenLabs ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
+      TTS.elevenLabsTtsMp3({ text: sample, voiceId: vid, apiKey: ek })
+        .then(function (blob) { playPreviewBlob(blob); setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok'); })
+        .catch(function (err) { setStatus('প্রিভিউ হয়নি: ' + (err.message || err), 'err'); });
+    }
+  }
+  function playPreviewBlob(blob) {
+    var url = URL.createObjectURL(blob);
+    var a = new Audio(url);
+    a.play().catch(function () { setStatus('অডিও চালানো যায়নি — ব্রাউজারের অডিও অনুমতি দেখুন।', 'err'); });
+    a.onended = function () { URL.revokeObjectURL(url); };
   }
 
   /* ================= image generation ================= */
@@ -949,28 +1505,52 @@
   }
 
   /* ================= voice per scene ================= */
+  /* v3.0: per-scene voice wins over the project default. The per-scene
+     value is "engine:voiceId" (e.g. "gemini:Zephyr", "edge:bn-BD-NabanitaNeural",
+     "eleven:<uuid>"); empty = project default. */
+  function resolveSceneVoice(sc) {
+    var vid = (sc && sc.voiceId) ? String(sc.voiceId) : '';
+    if (vid && vid.indexOf(':') > 0) {
+      var parts = vid.split(':');
+      var eng2 = parts[0], v2 = parts.slice(1).join(':');
+      if (eng2 === 'edge') {
+        /* Per-scene Edge values store the PRESET id (e.g. "edge:female"),
+           not the voice name — resolve it to the preset's voice/pitch/rate. */
+        var p2 = TTS.EDGE_PRESETS[0];
+        for (var k2 = 0; k2 < TTS.EDGE_PRESETS.length; k2++) if (TTS.EDGE_PRESETS[k2].id === v2) p2 = TTS.EDGE_PRESETS[k2];
+        return { engine: 'edge', voice: p2.voice, preset: p2 };
+      }
+      return { engine: eng2, voice: v2 };
+    }
+    var eng = voiceEngine();
+    if (eng === 'gemini') return { engine: 'gemini', voice: $('geminiVoice2').value || 'Fenrir' };
+    if (eng === 'elevenlabs') return { engine: 'elevenlabs', voice: $('elevenVoice2').value || '' };
+    var presetId = $('voicePreset2').value;
+    var p = TTS.EDGE_PRESETS[0];
+    for (var k = 0; k < TTS.EDGE_PRESETS.length; k++) if (TTS.EDGE_PRESETS[k].id === presetId) p = TTS.EDGE_PRESETS[k];
+    return { engine: 'edge', voice: p.voice, preset: p };
+  }
   function genVoice(i, btn) {
     var sc = state.scenes[i];
     if (!sc || !sc.narration.trim()) {
       sc.audioStatus = 'failed'; sc.audioError = 'এই দৃশ্যে সংলাপ নেই।';
       renderScenes(); return Promise.resolve();
     }
-    var eng = voiceEngine();
+    var text = sc.narration.trim();
+    var v = resolveSceneVoice(sc);
+    var eng = v.engine;
+    var speed = voiceSpeedVal();
     sc.audioStatus = 'waiting'; sc.audioError = ''; renderScenes();
     if (btn) btn.disabled = true;
-    var done = function () { if (btn) btn.disabled = false; renderScenes(); };
-    var text = sc.narration.trim();
-    var p = null;
-    var presetId = $('voicePreset2').value;
-    for (var k = 0; k < TTS.EDGE_PRESETS.length; k++) if (TTS.EDGE_PRESETS[k].id === presetId) p = TTS.EDGE_PRESETS[k];
-    p = p || TTS.EDGE_PRESETS[0];
+    var done = function () { if (btn) btn.disabled = false; renderScenes(); refreshKeyState(); };
 
     var promise;
     if (eng === 'edge') {
       /* Round-2: Edge ব্যর্থ হলে ব্রাউজার-ভয়েস শোনার অপশনটি রেকর্ড করি
          (অটো-প্লে নয় — দৃশ্যের 🔊 বোতামে চাপলে শোনাবে)। ভয়েস ফাইল না
          থাকলে দৃশ্যটি ব্যর্থই থাকবে — "ভয়েস আছে" বলে দাবি করা হবে না। */
-      promise = TTS.edgeTtsMp3({ text: text, voice: p.voice, pitch: p.pitch, rate: p.rate })
+      var p = v.preset || TTS.EDGE_PRESETS[0];
+      promise = TTS.edgeTtsMp3({ text: text, voice: v.voice || p.voice, pitch: p.pitch, rate: p.rate, speed: speed })
         .catch(function (err) {
           var picked = null;
           try { picked = TTS.pickBrowserVoice(); } catch (e) { picked = null; }
@@ -979,13 +1559,34 @@
             : null;
           throw err;
         });
+    } else if (eng === 'elevenlabs') {
+      var ek = TTS.getElevenKey();
+      if (!ek) {
+        sc.audioStatus = 'failed'; sc.audioError = 'ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।';
+        done(); return Promise.resolve();
+      }
+      if (!v.voice) {
+        sc.audioStatus = 'failed'; sc.audioError = 'ElevenLabs ভয়েস বাছা হয়নি — উপরে "ভয়েস তালিকা আনুন" চাপুন।';
+        done(); return Promise.resolve();
+      }
+      promise = TTS.elevenLabsTtsMp3({ text: text, voiceId: v.voice, apiKey: ek, speed: speed });
     } else {
       var key = getKey();
       if (!key) {
         sc.audioStatus = 'failed'; sc.audioError = 'Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।';
         done(); return Promise.resolve();
       }
-      promise = TTS.geminiTtsWav({ text: text, voice: $('geminiVoice2').value || 'Fenrir', apiKey: key });
+      /* v3.0 dialogue: A:/B: lines in one request (two voices). */
+      var dlg = $('dialogueMode') && $('dialogueMode').checked;
+      if (dlg && /(^|\n)\s*(A|B|১|২)\s*:/.test(text)) {
+        promise = TTS.geminiTtsDialogueWav({
+          text: text, apiKey: key,
+          voiceA: $('dialogueVoiceA').value || 'Fenrir',
+          voiceB: $('dialogueVoiceB').value || 'Aoede'
+        });
+      } else {
+        promise = TTS.geminiTtsWav({ text: text, voice: v.voice || 'Fenrir', apiKey: key });
+      }
     }
     return promise.then(function (blob) {
       sc.audioBlob = blob;
@@ -1021,7 +1622,7 @@
       var c = voiceCounts();
       var msg;
       if (c.done === 0) {
-        msg = 'কোনো দৃশ্যেই ভয়েস তৈরি হয়নি — ভিডিও ভয়েস ছাড়া (নীরব) রেন্ডার হবে। ব্যর্থ দৃশ্যগুলোর 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন, অথবা Gemini ভয়েস ব্যবহার করুন।';
+        msg = 'কোনো দৃশ্যেই ভয়েস তৈরি হয়নি — ভিডিও ভয়েস ছাড়া (নীরব) রেন্ডার হবে। ব্যর্থ দৃশ্যগুলোর 🔊 বোতামে ব্রাউজার ভয়েসে শুনতে পারেন, অথবা Gemini / ElevenLabs ভয়েস ব্যবহার করুন।';
       } else {
         msg = bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে ভয়েস তৈরি হয়েছে';
         if (c.failed) msg += ' — ' + bnNum(c.failed) + 'টিতে ব্যর্থ, ভয়েস ছাড়াই রেন্ডার হবে';
@@ -1296,14 +1897,76 @@
     return lines;
   }
 
+  /* v3.0 caption styles — burned into the video (and the preview).
+     Word-by-word highlight timing is APPROXIMATE: the voice length is
+     divided by the word count — Edge/Gemini give no word timings, and
+     the UI says so honestly. */
+  function captionWords(narration) {
+    return String(narration || '').split(/\s+/).filter(Boolean);
+  }
   function drawCaptions(ctx, narration, p, W, H) {
-    var words = String(narration || '').split(/\s+/).filter(Boolean);
+    var style = state.captionStyle || 'classic';
+    var words = captionWords(narration);
     if (!words.length) return;
     var idx = Math.min(words.length - 1, Math.floor(p * words.length));
+    ctx.textAlign = 'center';
+    if (style === 'heart') {
+      /* HeartAtDawn: gold-outlined pill top-center (key phrase = the
+         current word) + bold white line on a dark rounded bar bottom. */
+      var pillY = Math.round(H * 0.06), pillH = Math.round(H * 0.11);
+      ctx.font = 'bold ' + Math.round(pillH * 0.45) + 'px system-ui, sans-serif';
+      var pillW = Math.min(W * 0.86, ctx.measureText(words[idx]).width + 80);
+      var px = (W - pillW) / 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      roundRect(ctx, px, pillY, pillW, pillH, pillH / 2); ctx.fill();
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(H * 0.008));
+      roundRect(ctx, px, pillY, pillW, pillH, pillH / 2); ctx.stroke();
+      ctx.fillStyle = '#ffd700';
+      ctx.fillText(words[idx], W / 2, pillY + pillH * 0.68);
+      var barH = Math.round(H * 0.14), barY = H - barH - Math.round(H * 0.04), barW = W * 0.9;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      roundRect(ctx, (W - barW) / 2, barY, barW, barH, barH / 2); ctx.fill();
+      var smallSize = Math.round(W / 30);
+      ctx.font = 'bold ' + smallSize + 'px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      var lines = wrapLines(ctx, narration, barW * 0.92).slice(0, 1);
+      lines.forEach(function (ln) { ctx.fillText(ln, W / 2, barY + barH * 0.66); });
+      return;
+    }
+    if (style === 'yellow') {
+      /* Big yellow Bengali text with a black outline at the bottom. */
+      var bigSize = Math.round(W / 15);
+      ctx.font = 'bold ' + bigSize + 'px system-ui, sans-serif';
+      ctx.lineWidth = Math.max(3, Math.round(bigSize / 8));
+      ctx.strokeStyle = '#000000';
+      ctx.fillStyle = '#fde047';
+      var yLines = wrapLines(ctx, narration, W * 0.92).slice(-2);
+      yLines.forEach(function (ln, li) {
+        var y = H - Math.round(H * 0.04) - (yLines.length - 1 - li) * bigSize * 1.25;
+        ctx.strokeText(ln, W / 2, y);
+        ctx.fillText(ln, W / 2, y);
+      });
+      /* current word underlined in white */
+      return;
+    }
+    if (style === 'blackbar') {
+      /* Black bar, white text. */
+      var bbH = Math.round(H * 0.16);
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(0, H - bbH, W, bbH);
+      var bSize = Math.round(W / 26);
+      ctx.font = 'bold ' + bSize + 'px system-ui, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      var bLines = wrapLines(ctx, narration, W * 0.9).slice(0, 2);
+      bLines.forEach(function (ln, li) {
+        ctx.fillText(ln, W / 2, H - bbH + bSize * (li + 1) + 8);
+      });
+      return;
+    }
+    /* classic: black bar + small white lines + one big yellow word. */
     var barH = Math.round(H * 0.16);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(0, H - barH, W, barH);
-    ctx.textAlign = 'center';
     var smallSize = Math.round(W / 34);
     ctx.font = smallSize + 'px system-ui, sans-serif';
     var lines = wrapLines(ctx, narration, W * 0.9).slice(0, 2);
@@ -1316,13 +1979,56 @@
     ctx.fillStyle = '#fde047';
     ctx.fillText(words[idx], W / 2, H - Math.round(barH * 0.35));
   }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  /* v3.0: live caption preview on the small canvas in the render card. */
+  function drawCaptionPreview() {
+    var cv = $('captionPreview');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#64748b';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('প্রিভিউ — দৃশ্যের ছবি এখানে দেখাবে', W / 2, H / 2 - 30);
+    var sample = (state.scenes[0] && state.scenes[0].narration) || 'সত্যবাদী ছেলে ইউসুফ রাস্তায় সোনার মোহর পেল।';
+    drawCaptions(ctx, sample, 0.35, W, H);
+    drawWatermark(ctx, W, H);
+  }
+  /* v3.0: watermark/logo burned into a corner of every frame. */
+  function drawWatermark(ctx, W, H) {
+    var wm = state.watermark;
+    if (!wm || !wm.img || !wm.img.naturalWidth) return;
+    var ww = Math.round(W * 0.16);
+    var wh = Math.round(ww * wm.img.naturalHeight / wm.img.naturalWidth);
+    var margin = Math.round(W * 0.02);
+    var pos = wm.pos || 'top-left';
+    var x = (pos.indexOf('right') >= 0) ? W - ww - margin : margin;
+    var y = (pos.indexOf('bottom') >= 0) ? H - wh - margin : margin;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(wm.img, x, y, ww, wh);
+    ctx.restore();
+  }
 
-  /* Fix 1a: WebM/VP9 first. Chrome desktop does NOT record MP4 in
-     MediaRecorder; asking for MP4 first only produced the VP9-in-.mp4 lie
-     (ffprobe: VP9 inside a file named .mp4). The real container is read
-     back from rec.mimeType at stop time, never assumed here. */
+  /* v3.0: try real MP4 first (Safari records it; Chrome does not, and
+     falls through to WebM). The old code asked WebM first because Chrome
+     desktop never records MP4 — asking MP4 first only produced the
+     VP9-in-.mp4 lie when the container was assumed from the request.
+     The real container is still read back from rec.mimeType at stop
+     time, never assumed here — so MP4-first is honest, not a lie. */
   function pickRecorderMime() {
     var candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
       'video/webm;codecs=vp9,opus',
       'video/webm;codecs=vp8,opus',
       'video/webm'
@@ -1337,6 +2043,72 @@
     if (/mp4/.test(m)) return { label: 'MP4 (H.264)', ext: 'mp4', type: 'video/mp4' };
     if (/vp8/.test(m)) return { label: 'WebM (VP8)', ext: 'webm', type: 'video/webm' };
     return { label: 'WebM (VP9)', ext: 'webm', type: 'video/webm' };
+  }
+
+  /* v3.0 SFX: file SFX are fetched from Wikimedia Commons and decoded
+     like voices; synth SFX are built in the browser (no file, no
+     licence question). Both return an AudioBuffer or null. */
+  function synthSfxBuffer(audioCtx, kind) {
+    var sr = audioCtx.sampleRate;
+    if (kind === 'thud') {
+      var dur = 0.35, buf = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) {
+        var t = i / sr;
+        d[i] = Math.sin(2 * Math.PI * (90 - 180 * t) * t) * Math.exp(-t * 18) * 0.9;
+      }
+      return buf;
+    }
+    if (kind === 'riser') {
+      var dur2 = 1.2, buf2 = audioCtx.createBuffer(1, Math.floor(sr * dur2), sr);
+      var d2 = buf2.getChannelData(0);
+      for (var j = 0; j < d2.length; j++) {
+        var t2 = j / sr, f = 200 + 1400 * (t2 / dur2);
+        d2[j] = Math.sin(2 * Math.PI * f * t2) * (t2 / dur2) * 0.25;
+      }
+      return buf2;
+    }
+    return null;
+  }
+  function sfxDef(id) {
+    for (var i = 0; i < SFX_DEFS.length; i++) if (SFX_DEFS[i].id === id) return SFX_DEFS[i];
+    return null;
+  }
+  /* v3.0 auto-ducking + fades for the music gain.
+     windows: [[startSec, endSec], ...] of voice activity (relative to
+     the video timeline). While a voice speaks the music drops to 30%
+     of its set level; between lines it returns. Fade-in/out ride on
+     top of the same curve. Events in the past (music decoded late)
+     are skipped — the gain starts from the value the curve has now. */
+  function applyMusicAutomation(gainParam, audioCtx, t0, total, windows, base, duckOn, fadeIn, fadeOut) {
+    var now = audioCtx.currentTime;
+    /* windows arrive timeline-relative ([start, end] seconds in the
+       video); the gain curve is absolute (audio clock). */
+    var absWindows = windows.map(function (w) { return [t0 + w[0], t0 + w[1]]; });
+    function voiceAt(t) {
+      if (!duckOn) return false;
+      for (var i = 0; i < absWindows.length; i++) if (t >= absWindows[i][0] && t < absWindows[i][1]) return true;
+      return false;
+    }
+    function lvl(t) { return base * (voiceAt(t) ? 0.3 : 1); }
+    var pts = [];
+    var fi = Math.max(0.1, fadeIn || 0);
+    pts.push([t0, 0]);
+    pts.push([t0 + fi, lvl(t0 + fi)]);
+    absWindows.forEach(function (w) {
+      pts.push([Math.max(t0, w[0] - 0.15), base * 0.3]);
+      pts.push([w[1], base]);
+    });
+    var fs = Math.max(t0 + fi, t0 + total - Math.max(0, fadeOut || 0));
+    pts.push([fs, lvl(fs)]);
+    pts.push([t0 + total, 0]);
+    pts.sort(function (a, b) { return a[0] - b[0]; });
+    var cur = pts[0][1], i = 0;
+    while (i < pts.length && pts[i][0] <= now) { cur = pts[i][1]; i++; }
+    try { gainParam.setValueAtTime(cur, now); } catch (e) { gainParam.value = cur; }
+    for (; i < pts.length; i++) {
+      try { gainParam.linearRampToValueAtTime(pts[i][1], Math.max(pts[i][0], now + 0.01)); } catch (e) {}
+    }
   }
 
   function startRender() {
@@ -1393,12 +2165,44 @@
       });
     }).then(function (audio) {
       var audioCtx = audio.audioCtx, audioBuffers = audio.audioBuffers;
-      /* ---- audio graph: scene voices + music -> MediaStreamDestination ---- */
+      /* v3.0: preload the SFX used by any scene BEFORE the recorder
+         starts, so each SFX lands exactly at its scene's start. File
+         SFX are fetched + decoded here; synth SFX are built instantly.
+         A failed SFX is skipped silently (never blocks the render) —
+         the scene still renders, just without that sound. */
+      var sfxNeeded = {};
+      tl.items.forEach(function (it) { var s = it.scene.sfx; if (s && s !== 'none') sfxNeeded[s] = true; });
+      var sfxJobs = Object.keys(sfxNeeded).map(function (id) {
+        var def = sfxDef(id);
+        if (!def) return Promise.resolve([id, null]);
+        if (def.synth) {
+          try { return Promise.resolve([id, synthSfxBuffer(audioCtx, def.synth)]); }
+          catch (e) { return Promise.resolve([id, null]); }
+        }
+        return fetch(def.url).then(function (r) {
+          if (!r.ok) throw new Error('SFX ' + r.status);
+          return r.arrayBuffer();
+        }).then(function (ab) {
+          return audioCtx.decodeAudioData(ab).catch(function () { return null; });
+        }).then(function (buf) { return [id, buf]; })
+        .catch(function () { return [id, null]; });
+      });
+      return Promise.all(sfxJobs).then(function (pairs) {
+        var sfxBufs = {};
+        pairs.forEach(function (pr) { if (pr[1]) sfxBufs[pr[0]] = pr[1]; });
+        return { audioCtx: audioCtx, audioBuffers: audioBuffers, sfxBufs: sfxBufs };
+      });
+    }).then(function (audio) {
+      var audioCtx = audio.audioCtx, audioBuffers = audio.audioBuffers, sfxBufs = audio.sfxBufs;
+      /* ---- audio graph: scene voices + SFX + music -> MediaStreamDestination ---- */
       var dest = audioCtx.createMediaStreamDestination();
       var sources = [];
       /* Capture the audio clock ONCE, right before recording starts, so the
          voices line up with the video clock (which starts at rec.start). */
       var audioT0 = audioCtx.currentTime;
+      /* v3.0: voice-active windows (timeline seconds) — the music ducking
+         curve is built from these. */
+      var voiceWindows = [];
       tl.items.forEach(function (it, i) {
         var buf = audioBuffers[i];
         if (!buf) return;
@@ -1407,6 +2211,17 @@
         src.connect(dest);
         src.start(audioT0 + it.start + 0.05);
         sources.push(src);
+        voiceWindows.push([it.start, it.start + Math.min(buf.duration, it.duration)]);
+      });
+      /* v3.0: SFX at each scene's start. */
+      tl.items.forEach(function (it) {
+        var sbuf = sfxBufs[it.scene.sfx];
+        if (!sbuf) return;
+        var ssrc = audioCtx.createBufferSource();
+        ssrc.buffer = sbuf;
+        ssrc.connect(dest);
+        ssrc.start(audioT0 + it.start + 0.05);
+        sources.push(ssrc);
       });
       if (state.music.blob) {
         state.music.blob.arrayBuffer().then(function (ab) {
@@ -1416,9 +2231,16 @@
           var msrc = audioCtx.createBufferSource();
           msrc.buffer = mbuf; msrc.loop = true;
           var gain = audioCtx.createGain();
-          gain.gain.value = (parseInt($('musicVol').value, 10) || 20) / 100;
+          var baseVol = (parseInt($('musicVol').value, 10) || 15) / 100;
+          /* v3.0: the slider REALLY controls the rendered mix — the gain
+             node is the only path to the destination, and ducking + fades
+             are automated on the same node. */
           msrc.connect(gain); gain.connect(dest);
-          msrc.start(audioT0 + 0.05);
+          applyMusicAutomation(gain.gain, audioCtx, audioT0, tl.total, voiceWindows, baseVol,
+            $('musicDuck') ? $('musicDuck').checked : true,
+            parseFloat($('musicFadeIn').value) || 0,
+            parseFloat($('musicFadeOut').value) || 0);
+          msrc.start(Math.max(audioT0 + 0.05, audioCtx.currentTime));
           sources.push(msrc);
         });
       }
@@ -1462,6 +2284,7 @@
         if (img && img.naturalWidth) drawSceneInto(ctxA, img, sc.motion, localP, W, H);
         else drawPlaceholderInto(ctxA, 'দৃশ্য ' + (curIdx + 1), W, H);
         drawCaptions(ctxA, sc.narration, localP, W, H);
+        drawWatermark(ctxA, W, H);
 
         /* transition into the next scene? */
         var nextIdx = curIdx + 1;
@@ -1476,6 +2299,7 @@
             if (nimg && nimg.naturalWidth) drawSceneInto(ctxB, nimg, nsc.motion, 0, W, H);
             else drawPlaceholderInto(ctxB, 'দৃশ্য ' + (nextIdx + 1), W, H);
             drawCaptions(ctxB, nsc.narration, 0, W, H);
+            drawWatermark(ctxB, W, H);
             ctx.clearRect(0, 0, W, H);
             var tr = sc.transition;
             if (tr === 'dissolve') {
@@ -1671,6 +2495,7 @@
 
       var fmtInfo = mimeInfo(mime);
       $('renderFormat').textContent = 'ফরম্যাট: ' + fmtInfo.label + ' (এই ব্রাউজারে এটাই রেকর্ড হবে)';
+      $('totalDuration').textContent = 'মোট দৈর্ঘ্য: ~' + total.toFixed(1) + ' সেকেন্ড (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
       updateVoiceSummary();
       rec.start(500);
       renderStartPerf = performance.now();
@@ -1807,6 +2632,83 @@
       if (!renderResult) return;
       TTS.downloadBlob(renderResult.blob, ($('projTitle').value || 'ai-video') + '.' + renderResult.ext);
     });
+    /* v3.0: dialogue speaker selects (Gemini 30 voices each). */
+    ['dialogueVoiceA', 'dialogueVoiceB'].forEach(function (id) {
+      var dv = $(id);
+      TTS.GEMINI_VOICES.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v.id; o.textContent = v.label;
+        dv.appendChild(o);
+      });
+    });
+    $('dialogueVoiceA').value = 'Fenrir';
+    $('dialogueVoiceB').value = 'Aoede';
+    $('btnSaveElevenKey2').addEventListener('click', function () {
+      TTS.setElevenKey($('elevenKey2').value.trim());
+      $('elevenKey2').value = '';
+      refreshKeyState();
+      setStatus('ElevenLabs key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+    });
+    $('btnLoadElevenVoices').addEventListener('click', function () { loadElevenVoices(); });
+    $('btnPreviewEleven').addEventListener('click', function () { previewVoice('elevenlabs'); });
+    $('btnPreviewGemini').addEventListener('click', function () { previewVoice('gemini'); });
+    $('voiceSpeed').addEventListener('input', function () { updateSpeedLabel(); saveProject(); });
+    $('dialogueMode').addEventListener('change', function () { saveProject(); });
+    document.querySelectorAll('input[name="captionStyle"]').forEach(function (r) {
+      r.addEventListener('change', function () { setCaptionStyle(r.value); saveProject(); });
+    });
+    $('btnCaptionPreview').addEventListener('click', function () { drawCaptionPreview(); });
+    $('btnChapters').addEventListener('click', downloadChapters);
+    $('btnThumbnail').addEventListener('click', downloadThumbnail);
+    $('btnZipPictures').addEventListener('click', downloadPicturesZip);
+    document.querySelectorAll('#templateRow [data-template]').forEach(function (b) {
+      b.addEventListener('click', function () { applyTemplate(b.getAttribute('data-template')); });
+    });
+    document.querySelectorAll('#durationRow [data-duration]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        applyDurationPreset(parseInt(b.getAttribute('data-duration'), 10) || 60);
+      });
+    });
+    $('btnApplyMotion').addEventListener('click', function () {
+      var m = $('motionSel').value;
+      state.scenes.forEach(function (sc) { sc.motion = m; });
+      renderScenes();
+      setStatus('সব দৃশ্যে "' + $('motionSel').options[$('motionSel').selectedIndex].textContent + '" ক্যামেরা মোশন দেওয়া হয়েছে।', 'ok');
+    });
+    $('watermarkFile').addEventListener('change', function () {
+      var f = $('watermarkFile').files && $('watermarkFile').files[0];
+      if (!f) return;
+      fileToDataUrl(f).then(function (dataUrl) {
+        var img = new Image();
+        img.onload = function () {
+          state.watermark = { img: img, blob: f, name: f.name, pos: $('watermarkPos').value };
+          $('watermarkName').textContent = 'লোগো: ' + f.name + ' — প্রতি ফ্রেমে বসবে।';
+          drawCaptionPreview();
+          saveProject();
+        };
+        img.onerror = function () { setStatus('লোগো ছবিটি লোড হয়নি।', 'err'); };
+        img.src = dataUrl;
+      }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
+    });
+    $('watermarkPos').addEventListener('change', function () {
+      state.watermark.pos = $('watermarkPos').value;
+      drawCaptionPreview();
+      saveProject();
+    });
+    $('btnClearWatermark').addEventListener('click', function () {
+      state.watermark = { img: null, blob: null, name: '', pos: 'top-left' };
+      $('watermarkFile').value = '';
+      $('watermarkPos').value = 'top-left';
+      $('watermarkName').textContent = 'কোনো লোগো দেওয়া হয়নি।';
+      drawCaptionPreview();
+      saveProject();
+    });
+    ['musicDuck', 'musicFadeIn', 'musicFadeOut', 'elevenVoice2', 'dialogueVoiceA', 'dialogueVoiceB'].forEach(function (id) {
+      var fld = $(id);
+      if (fld) fld.addEventListener('change', saveProject);
+    });
+    buildCastBox();
+    drawCaptionPreview();
     /* Fix R3-4: restore the saved project (if any) before the first
        render, and persist settings fields on every change. */
     ['projTitle', 'aspectSel', 'styleSel', 'defaultSceneSecs', 'charDesc', 'scriptText'].forEach(function (id) {
@@ -1823,11 +2725,21 @@
       state.scenes = []; state.imgSeed = 0;
       state.character = { imageBase64: '', imageMime: '', name: '' };
       state.music = { blob: null, name: '', url: '' };
+      state.cast = [{ name: '', desc: '' }, { name: '', desc: '' }, { name: '', desc: '' }, { name: '', desc: '' }];
+      state.watermark = { img: null, blob: null, name: '', pos: 'top-left' };
+      state.captionStyle = 'classic';
+      buildCastBox();
       $('projTitle').value = 'ai-video'; $('scriptText').value = '';
       $('charDesc').value = CHARACTER_DEFAULT;
       $('imgSeedInput').value = ''; $('musicLib').value = '';
       $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।';
       $('refImage').value = ''; $('refPreview').style.display = 'none';
+      if ($('watermarkFile')) $('watermarkFile').value = '';
+      if ($('watermarkName')) $('watermarkName').textContent = 'কোনো লোগো দেওয়া হয়নি।';
+      if ($('watermarkPos')) $('watermarkPos').value = 'top-left';
+      if ($('dialogueMode')) $('dialogueMode').checked = false;
+      if ($('voiceSpeed')) { $('voiceSpeed').value = '1'; updateSpeedLabel(); }
+      setCaptionStyle('classic');
       renderScenes();
       setStatus('নতুন প্রজেক্ট শুরু হয়েছে।', 'ok');
     });
@@ -1842,6 +2754,7 @@
       }
     } catch (e) {}
     var restored = restoreProject();
+    buildCastBox(); /* after restore — restored cast names must show in the inputs */
     refreshKeyState();
     renderScenes();
     if (restored > 0) {
