@@ -340,4 +340,156 @@
     return html;
   });
 
+  /* ======================================================================
+   * FIX (2026-12-04) — live-browser audit in the user's own Chrome found
+   * 2 UI bugs. Both are wrapper-only fixes; the engine is untouched.
+   *
+   *  BUG 1 — wizard style picker still hard-codes 214 (engine string)
+   *    and only the 8 original categories, while the grid itself already
+   *    renders all 268 cards. Fixed here by rebuilding the pill row
+   *    from the live template list (same category order/labels as the
+   *    Design panel in gaps4). The wizard's own bindWizardEvents binds
+   *    clicks on the live DOM after render, so the rebuilt pills get
+   *    their filter handlers automatically.
+   *  BUG 2 — the Design drawer has NO close path at all in the engine:
+   *    dock buttons only switch tabs, there is no Escape handler and
+   *    no ✕ button, so the drawer covers the canvas forever. Fixed
+   *    here: clicking the active dock icon toggles the drawer closed,
+   *    Escape closes it, and a ✕ button is added at the top of the
+   *    drawer. Closed state survives studio re-renders (renderStudioHtml
+   *    wrapper). Programmatic switchDock() calls (gaps2/gaps6 refresh)
+   *    are NOT toggled — only real dock-icon clicks toggle.
+   * ==================================================================== */
+
+  /* ── Bengali digits (the engine writes counts as ২১৪, ৩০, ২৬) ───────── */
+  function toBn(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'.charAt(+d); });
+  }
+
+  /* ── BUG 1: wizard pill row rebuilt from live template data ────────── */
+  var WIZ_CATS = [
+    { id: 'all', label: 'সব স্টাইল' },
+    { id: 'promo', label: 'Kinetic Promo' },
+    { id: 'saas', label: 'Tech / SaaS' },
+    { id: 'retro', label: 'Retro & Vintage' },
+    { id: 'handcrafted', label: 'Handcrafted' },
+    { id: 'elegant', label: 'Elegant & Luxury' },
+    { id: 'social', label: 'Modern Social' },
+    { id: 'explainer', label: 'Explainer & Corp' },
+    { id: 'spatial3d', label: '3D & Spatial' },
+    { id: 'news', label: 'News / খবর' },
+    { id: 'education', label: 'Education / শিক্ষা' },
+    { id: 'islamic', label: 'Islamic & Festival' },
+    { id: 'bdads', label: 'BD Ad Styles' },
+    { id: 'travel', label: 'Travel & Nature' },
+    { id: 'story', label: 'Story & Mystery' },
+    { id: 'cartoon', label: 'Cartoon' },
+    { id: 'professional', label: 'Professional' },
+    { id: 'layout', label: 'Layout Systems' },
+    { id: 'ui', label: 'UI Motion' }
+  ];
+  function wizCount(cat) {
+    if (!Array.isArray(MC2.templates)) return 0;
+    if (cat === 'all') return MC2.templates.length;
+    return MC2.templates.filter(function (t) { return t.category === cat; }).length;
+  }
+  wrap('renderWizardHtml', function (orig, args) {
+    var html = orig.apply(this, args);
+    try {
+      if (MC2.wizardStep === 1 && Array.isArray(MC2.templates) && MC2.templates.length) {
+        var pills = WIZ_CATS.map(function (c, i) {
+          return '<button type="button" class="mm-pill' + (i === 0 ? ' active' : '') + '" data-cat="' + c.id + '">' + esc(c.label) + ' (' + toBn(wizCount(c.id)) + ')</button>';
+        }).join('');
+        var row = '<div class="mm-pill-row" id="mmWizardPillRow">' + pills + '</div>';
+        html = html.replace(/<div class="mm-pill-row" id="mmWizardPillRow">[\s\S]*?<\/div>/, row);
+      }
+    } catch (e) {}
+    return html;
+  });
+
+  /* ── BUG 2: drawer open/close ───────────────────────────────────────── */
+  G._drawerOpen = (typeof G._drawerOpen === 'boolean') ? G._drawerOpen : true;
+
+  function drawerEl() { return $('mmLeftDrawer'); }
+  function modalVisible(id) {
+    var m = document.getElementById(id);
+    if (!m) return false;
+    try { return window.getComputedStyle(m).display !== 'none'; } catch (e) { return true; }
+  }
+  function closeDrawer() {
+    G._drawerOpen = false;
+    var d = drawerEl();
+    if (d) d.style.display = 'none';
+    document.querySelectorAll('.mm-dock-btn').forEach(function (b) { b.classList.remove('active'); });
+  }
+  function openDrawer(dock) {
+    G._drawerOpen = true;
+    var d = drawerEl();
+    if (d) d.style.display = '';
+    MC2.switchDock(dock);
+  }
+
+  /* ✕ button at the top of the drawer (added on every drawer render). */
+  wrap('renderDrawerContent', function (orig, args) {
+    var html = orig.apply(this, args);
+    try {
+      html = '<div style="display:flex;justify-content:flex-end;margin:-2px 0 8px">'
+        + '<button type="button" data-g5-drawer-close title="ড্রয়ার বন্ধ করুন (Esc)" style="background:#161f31;border:1px solid #28354f;color:#cbd5e1;padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer">✕ বন্ধ করুন</button></div>'
+        + html;
+    } catch (e) {}
+    return html;
+  });
+
+  /* Dock icons toggle: the active icon closes, another icon opens + switches. */
+  wrap('bindStudioEvents', function (orig, args) {
+    var r = orig.apply(this, args);
+    try {
+      document.querySelectorAll('.mm-dock-btn').forEach(function (btn) {
+        btn.onclick = function () {
+          var d = btn.getAttribute('data-dock');
+          if (G._drawerOpen && MC2.dockTab === d) closeDrawer();
+          else openDrawer(d);
+        };
+      });
+    } catch (e) {}
+    return r;
+  });
+
+  /* Keep the closed state across studio re-renders (updateView). */
+  wrap('renderStudioHtml', function (orig, args) {
+    var html = orig.apply(this, args);
+    try {
+      if (G._drawerOpen === false) {
+        html = html.replace('<div class="mm-left-drawer" id="mmLeftDrawer">',
+          '<div class="mm-left-drawer" id="mmLeftDrawer" style="display:none">');
+        html = html.split('mm-dock-btn active').join('mm-dock-btn');
+      }
+    } catch (e) {}
+    return html;
+  });
+
+  /* One-time global handlers: Escape closes, ✕ button closes. */
+  if (!G._drawerKeysBound) {
+    G._drawerKeysBound = true;
+    document.addEventListener('keydown', function (e) {
+      try {
+        if (!e || (e.key !== 'Escape' && e.key !== 'Esc')) return;
+        if (MC2.currentView !== 'studio') return;
+        if (G._drawerOpen !== true) return;
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return;
+        if (modalVisible('mmExportModal') || modalVisible('mmSettingsModal')) return;
+        var card = document.getElementById('tool2Card');
+        if (card && card.style && card.style.display === 'none') return;
+        closeDrawer();
+      } catch (err) {}
+    });
+    document.addEventListener('click', function (e) {
+      try {
+        var t = e.target && e.target.closest ? e.target.closest('[data-g5-drawer-close]') : null;
+        if (t) closeDrawer();
+      } catch (err) {}
+    });
+  }
+
 })();
