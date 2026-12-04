@@ -100,9 +100,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div class="nav-sub">
           <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
           <a href="https://stockmetadata.com/studio" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🌐</span><span>Stock Metadata Studio</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
-          <div class="nav-ext-desc">Adobe Stock-এর বিক্রি ও ডাউনলোড বিশ্লেষণ, কীওয়ার্ড তৈরি আর ফাইলে IPTC/XMP মেটাডেটা বসানোর ফ্রি টুল।<span class="nav-ext-tag">বাইরের টুল</span></div>
           <a href="https://nextools.mobarokhsn.com/microstock-studio/adobe-stock-tracker" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🔍</span><span>Adobe Stock Tracker</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
-          <div class="nav-ext-desc">কোনো কন্ট্রিবিউটরের পোর্টফোলিও ও ডাউনলোড সংখ্যা দেখে বেস্টসেলার খুঁজে বের করার ফ্রি টুল — নিজের ফ্রি Apify key লাগে।<span class="nav-ext-tag">বাইরের টুল</span></div>
         </div>
       </div>
       <a href="../promptify-pro-web-v2.9.0/index.html" class="tabbtn active" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
@@ -379,6 +377,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if(head) head.setAttribute('aria-expanded',collapsed?'false':'true');
   }
   window.toggleNavGroup=toggleNavGroup;
+  /* ── Nav group auto-open on load: the group holding the active tab opens
+     on arrival (e.g. after clicking a child link), so a child click never
+     leaves the menu collapsed. Only the group-head click toggles it.
+     Mirrors index.html showTab auto-open. ── */
+  var _activeInGroup=document.querySelector('.sidebar-nav .nav-group .tabbtn.active');
+  if(_activeInGroup){
+    var _g=_activeInGroup.closest('.nav-group');
+    if(_g && _g.classList.contains('collapsed')){
+      _g.classList.remove('collapsed');
+      var _h=_g.querySelector('.nav-group-head');
+      if(_h) _h.setAttribute('aria-expanded','true');
+    }
+  }
   var refreshBtn=document.getElementById('refreshBtn');
   if(refreshBtn){ refreshBtn.addEventListener('click',function(e){ e.preventDefault(); window.location.reload(); }); }
   function setSidebarState(collapsed){

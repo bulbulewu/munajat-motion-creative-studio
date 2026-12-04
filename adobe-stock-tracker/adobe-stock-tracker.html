@@ -195,9 +195,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div class="nav-sub">
           <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
           <a href="../stock-metadata-studio/stock-metadata-studio.html" class="tabbtn" style="text-decoration:none"><span>🌐</span><span>Stock Metadata Studio</span></a>
-          <div class="nav-ext-desc">ফাইলে IPTC/XMP মেটাডেটা বসানো ও কীওয়ার্ড তৈরির স্টুডিও।</div>
           <a href="adobe-stock-tracker.html" class="tabbtn active" style="text-decoration:none"><span>🔍</span><span>Adobe Stock Tracker</span></a>
-          <div class="nav-ext-desc">নিজের পোর্টফোলিওর ডাউনলোড ও আয় নিজে ট্র্যাক করুন — কোনো key লাগে না, সব তথ্য এই ব্রাউজারেই থাকে।</div>
         </div>
       </div>
       <a href="../index.html" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
@@ -224,17 +222,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   <!-- ── Main Content Area ── -->
   <main id="appMain" class="app-main-content">
 <div class="wrap">
-  <div class="topbar">
-    <span class="muted">Web v2.0 · ব্রাউজারেই চলে — কোনো সার্ভার লাগে না · তথ্য শুধু এই ব্রাউজারে থাকে</span>
-  </div>
-
   <h1>🔍 Adobe Stock Tracker</h1>
-  <p class="sub">নিজের Adobe Stock পোর্টফোলিওর ডাউনলোড ও আয় ট্র্যাক করুন — হাতে লিখে বা CSV দিয়ে। কোনো key, অ্যাকাউন্ট সংযোগ বা স্ক্র্যাপিং লাগে না।</p>
-
-  <div class="note">
-    <b>সৎ সীমা (Honest limits):</b> এই ট্র্যাকার Adobe থেকে কিছু আনে না — Adobe-র কোনো অফিশিয়াল ফ্রি API নেই, আর তাদের পাতা ব্রাউজার থেকে আনা যায় না (CORS বাধা দেয়)।
-    এখানে যা দেখবেন তা-ই শুধু যা <b>আপনি নিজে লিখেছেন</b> বা CSV দিয়ে এনেছেন। Adobe Contributor পোর্টাল থেকে মাসের শেষে ডাউনলোড/আয়ের সংখ্যা দেখে এখানে বসান — সেটাই আসল উপায়।
-  </div>
 
   <!-- ── Summary ── -->
   <div class="stat-grid" style="margin-top:14px">
@@ -486,6 +474,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if(head) head.setAttribute('aria-expanded',collapsed?'false':'true');
   }
   window.toggleNavGroup=toggleNavGroup;
+  /* ── Nav group auto-open on load: the group holding the active tab opens
+     on arrival (e.g. after clicking a child link), so a child click never
+     leaves the menu collapsed. Only the group-head click toggles it.
+     Mirrors index.html showTab auto-open. ── */
+  var _activeInGroup=document.querySelector('.sidebar-nav .nav-group .tabbtn.active');
+  if(_activeInGroup){
+    var _g=_activeInGroup.closest('.nav-group');
+    if(_g && _g.classList.contains('collapsed')){
+      _g.classList.remove('collapsed');
+      var _h=_g.querySelector('.nav-group-head');
+      if(_h) _h.setAttribute('aria-expanded','true');
+    }
+  }
   var refreshBtn=document.getElementById('refreshBtn');
   if(refreshBtn){ refreshBtn.addEventListener('click',function(e){ e.preventDefault(); window.location.reload(); }); }
   function setSidebarState(collapsed){
