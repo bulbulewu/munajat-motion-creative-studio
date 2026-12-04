@@ -83,9 +83,125 @@ h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:tex
 .mm-rv-done{transition:none;transform:none}
 @media (prefers-reduced-motion:reduce){.mm-bg-anim i{animation:none !important}.mm-rv,.mm-rv-in{opacity:1 !important;transform:none !important;transition:none !important}}
 </style>
+<style>
+/* -- Studio sidebar shell (same classes/styles as index.html) -- */
+:root{
+  --text:#e2e8f0; --text-muted:#94a3b8;
+  --card-bg:#1e293b; --card-border:#334155;
+  --input-bg:#0f172a; --accent:#2563eb; --accent-cyan:#38bdf8;
+  --sidebar-bg:rgba(14,18,36,0.88); --sidebar-border:rgba(255,255,255,0.08);
+}
+.badge{display:inline-block;background:#16a34a;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.off{background:#475569}
+.app-layout{display:flex;min-height:100vh;position:relative;z-index:1;background:transparent}
+.app-sidebar{width:260px;min-width:260px;max-width:260px;background:var(--sidebar-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid var(--sidebar-border);box-shadow:4px 0 30px rgba(0,0,0,0.35);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px;box-sizing:border-box;z-index:100;overflow-y:auto;transition:all 0.2s ease}
+.sidebar-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--card-border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.sidebar-brand h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-0.3px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.version-pill{font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;padding:2px 7px;border-radius:99px}
+.sidebar-status-box{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--input-bg);border:1px solid var(--card-border);padding:6px 10px;border-radius:8px}
+.sidebar-refresh-btn{background:transparent;color:var(--accent-cyan);font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-nav{display:flex;flex-direction:column;gap:5px;flex:1;margin:4px 0 0;padding:0}
+.sidebar-nav .tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text-muted);border:1px solid transparent;font-size:14px;font-weight:600;transition:all 0.15s ease;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.sidebar-nav .tabbtn:hover:not(.active){background:rgba(124,58,237,0.16);color:#f1f5f9;border-color:rgba(168,85,247,0.35);box-shadow:0 0 18px rgba(124,58,237,0.25);transform:translateX(3px)}
+.sidebar-nav .tabbtn.active{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#ffffff;border:1px solid rgba(255,255,255,0.2);box-shadow:0 0 25px rgba(124,58,237,0.5),0 4px 15px rgba(20,184,166,0.35);transform:translateX(4px)}
+.sidebar-footer{padding-top:12px;margin-top:auto;border-top:1px solid var(--card-border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px}
+.sidebar-hw-pill{display:flex;align-items:center;gap:6px;color:#38bdf8;font-weight:700}
+.app-main-content{flex:1;min-width:0;padding:16px 20px 40px;box-sizing:border-box;overflow-x:hidden}
+.sidebar-nav .nav-group{display:flex;flex-direction:column;gap:5px}
+.sidebar-nav .nav-sub{display:flex;flex-direction:column;gap:5px;margin-left:12px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.35)}
+.sidebar-nav .nav-group.collapsed .nav-sub{display:none}
+.sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub{display:flex}
+.sidebar-nav .nav-group-head .nav-caret{margin-left:auto;transition:transform 0.2s ease;font-size:11px;opacity:0.8}
+.sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret{transform:rotate(-90deg)}
+.sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head{background:rgba(124,58,237,0.18);color:#f1f5f9;border-color:rgba(168,85,247,0.35)}
+.sidebar-nav .nav-ext-desc{font-size:11.5px;line-height:1.5;color:var(--text-muted);padding:0 4px 2px 2px}
+.sidebar-nav .nav-ext-tag{display:inline-block;font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.35);border-radius:99px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.sidebar-nav .nav-ext-mark{margin-left:auto;font-size:12px;opacity:0.8}
+.sidebar-toggle-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#38bdf8;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center}
+.sidebar-toggle-btn:hover{background:rgba(56,189,248,0.2);border-color:#38bdf8;transform:scale(1.05)}
+.floating-sidebar-btn{position:fixed;top:18px;left:18px;z-index:9999;background:linear-gradient(135deg,#7c3aed,#0d9488);border:1px solid rgba(255,255,255,0.25);color:#ffffff;border-radius:10px;width:42px;height:42px;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.5);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);display:none;align-items:center;justify-content:center}
+.floating-sidebar-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,0.7)}
+body.sidebar-collapsed .app-sidebar{display:none !important}
+body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
+body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+@media (max-width:960px){
+  .app-layout{flex-direction:column}
+  .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
+  .sidebar-nav{flex-direction:row !important;flex-wrap:wrap !important}
+  .sidebar-nav .tabbtn{width:auto !important}
+}
+</style>
 </head>
 <body>
 <div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i><i class="mm-stars mm-stars-1"></i><i class="mm-stars mm-stars-2"></i><i class="mm-stars mm-stars-3"></i></div>
+<button type="button" id="btnExpandSidebar" class="floating-sidebar-btn" title="Show Sidebar / সাইডবার দেখান" onclick="document.body.classList.remove('sidebar-collapsed')">☰</button>
+<div class="app-layout">
+  <!-- ── Left Studio Sidebar Navigation (same shell as index.html) ── -->
+  <aside id="appSidebar" class="app-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:44px;height:44px;border-radius:12px">
+        <div>
+          <h2>Munajat Motion Video Studio</h2>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.0.0</span>
+          </div>
+        </div>
+      </div>
+      <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="modeBadge" class="badge off">Browser mode</span>
+          <a href="ai-video-maker.html" id="refreshBtn" class="sidebar-refresh-btn">⟳ Refresh</a>
+        </div>
+        <button type="button" id="btnCollapseSidebar" class="sidebar-toggle-btn" title="Hide Sidebar (Expand to Full Screen) / সাইডবার লুকান" onclick="document.body.classList.add('sidebar-collapsed')">◀</button>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
+      <div class="nav-group collapsed" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="false" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMasterHub" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></a>
+          <a href="../index.html" id="tabBtnTool" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Motion Creator</span></a>
+          <a href="../index.html" id="tabBtnTool2" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></a>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMetadata" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
+          <a href="https://stockmetadata.com/studio" target="_blank" rel="noopener" class="tabbtn nav-ext-link" style="text-decoration:none"><span>🌐</span><span>Stock Metadata Studio</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
+          <div class="nav-ext-desc">Adobe Stock-এর বিক্রি ও ডাউনলোড বিশ্লেষণ, কীওয়ার্ড তৈরি আর ফাইলে IPTC/XMP মেটাডেটা বসানোর ফ্রি টুল।<span class="nav-ext-tag">বাইরের টুল</span></div>
+          <a href="https://nextools.mobarokhsn.com/microstock-studio/adobe-stock-tracker" target="_blank" rel="noopener" class="tabbtn nav-ext-link" style="text-decoration:none"><span>🔍</span><span>Adobe Stock Tracker</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
+          <div class="nav-ext-desc">কোনো কন্ট্রিবিউটরের পোর্টফোলিও ও ডাউনলোড সংখ্যা দেখে বেস্টসেলার খুঁজে বের করার ফ্রি টুল — নিজের ফ্রি Apify key লাগে।<span class="nav-ext-tag">বাইরের টুল</span></div>
+        </div>
+      </div>
+      <a href="../index.html" id="tabBtnPromptify" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
+      <a href="../index.html" id="tabBtnEditor" class="tabbtn" style="text-decoration:none"><span>🎞</span> <span>Video Editor</span></a>
+      <a href="ai-video-maker.html" class="tabbtn active" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/scheduler.html" class="tabbtn" style="text-decoration:none"><span>📅</span> <span>Scheduler</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/drive-setup.html" class="tabbtn" style="text-decoration:none"><span>📁</span> <span>Drive সেটআপ</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../kothashilpi/kothashilpi.html" id="tabBtnKothashilpi" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Bangla TTS</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../index.html" id="tabBtnAiApi" class="tabbtn" style="text-decoration:none"><span>🔑</span> <span>AI API Settings</span></a>
+      <a href="../index.html" id="tabBtnSettings" class="tabbtn" style="text-decoration:none"><span>⚙</span> <span>Settings &amp; Themes</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-hw-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
+        <span>Cloud Web Edition (0% GPU)</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Free Web &amp; Mobile Motion Suite</div>
+    </div>
+  </aside>
+
+  <!-- ── Main Content Area ── -->
+  <main id="appMain" class="app-main-content">
 <div class="wrap">
   <div class="topbar">
     <a href="../index.html">← Studio হোমে ফিরুন (Back to Studio)</a>
@@ -540,6 +656,9 @@ h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:tex
     Pollinations-এর ফ্রি ছবি সবসময় একই চরিত্র রাখে না — নিশ্চিত চরিত্রের জন্য Flow import ব্যবহার করুন।
   </div>
 </div>
+
+  </main>
+</div><!-- /app-layout -->
 
 <script src="../js/tts.js"></script>
 <script>
@@ -4493,6 +4612,10 @@ h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:tex
     });
   }catch(e){}
 })();
+</script>
+<script>
+/* ── Sidebar shell (same as index.html): nav-group expand/collapse ── */
+function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}
 </script>
 </body>
 </html>
