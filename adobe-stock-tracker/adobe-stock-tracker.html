@@ -69,6 +69,13 @@
   .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
   code { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 1px 6px; font-size: 12.5px; }
   .empty { color: #94a3b8; font-size: 13px; padding: 10px 0; }
+  .fav-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 14px; }
+  .fav-btn.on { color: #f87171; border-color: #f87171; background: rgba(185,28,28,.18); }
+  .filter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 640px) { .filter-grid { grid-template-columns: 1fr; } }
+  .snap-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #1e293b; font-size: 13px; flex-wrap: wrap; }
+  .snap-row:last-child { border-bottom: none; }
+  .up { color: #34d399; } .down { color: #f87171; }
   .rank-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #1e293b; }
   .rank-row:last-child { border-bottom: none; }
   .rank-no { width: 26px; height: 26px; border-radius: 50%; background: #1e293b; color: #e2e8f0; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -234,6 +241,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div class="stat"><div class="num" id="statMonthEarn">$০.০০</div><div class="lbl">এই মাসের আয় (USD)</div><div class="sub2" id="statMonthEarnSub">—</div></div>
   </div>
 
+  <div class="note" style="margin-bottom:14px">💰 <b>আয়ের হিসাবও এখানেই:</b> শুধু ডাউনলোড সংখ্যা নয় — প্রতিটি ফাইলের আয় (USD) আলাদা করে লেখা যায়, মোট আয় ও গড় আয়/ডাউনলোড দেখা যায়, আর বেস্টসেলার আয় অনুযায়ীও সাজানো যায়।</div>
+
   <!-- ── Charts ── -->
   <div class="card">
     <h2>📊 সময়ের সঙ্গে ডাউনলোড ও আয়</h2>
@@ -295,6 +304,31 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <input type="text" id="fTags" placeholder="ঢাকা, রিকশা, শহর">
       </div>
     </div>
+    <div class="row3">
+      <div>
+        <label for="fType">ফাইলের ধরন</label>
+        <select id="fType">
+          <option value="">— বাছুন —</option>
+          <option>Photo</option>
+          <option>Vector</option>
+          <option>Video</option>
+          <option>Illustration</option>
+          <option>Template</option>
+          <option>3D</option>
+        </select>
+      </div>
+      <div>
+        <label for="fAi">AI দিয়ে তৈরি?</label>
+        <select id="fAi">
+          <option value="no">না</option>
+          <option value="yes">হ্যাঁ</option>
+        </select>
+      </div>
+      <div>
+        <label>&nbsp;</label>
+        <div class="muted" style="padding-top:10px">ধরন ও AI তথ্য দিয়ে নিচের টেবিলে ফিল্টার করা যাবে।</div>
+      </div>
+    </div>
     <div class="btnrow">
       <button type="button" class="btn" id="btnAddFile">➕ ফাইল যোগ করুন</button>
     </div>
@@ -343,6 +377,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div id="bestsellerList" style="margin-top:8px"></div>
   </div>
 
+  <!-- ── Trending niches (guide, not live data) ── -->
+  <div class="card">
+    <h2>🔥 ট্রেন্ডিং নিশ</h2>
+    <p class="muted" style="margin-top:0">কোন মাসে কোন ধরনের ছবির চাহিদা বেশি — মৌসুমি গাইড। এটি লাইভ তথ্য নয়; আসল চাহিদা নিজে যাচাই করুন।</p>
+    <div class="muted" id="trendNicheNow" style="margin-bottom:10px"></div>
+    <div class="btnrow" style="margin-top:0">
+      <a href="../stock-metadata-studio/stock-metadata-studio.html#trendCalendar" class="btn" style="text-decoration:none">📅 ট্রেন্ড ক্যালেন্ডার দেখুন (Studio)</a>
+    </div>
+  </div>
+
   <!-- ── Per-file stats ── -->
   <div class="card">
     <h2>📁 প্রতিটি ফাইলের হিসাব</h2>
@@ -361,10 +405,61 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         </select>
       </div>
     </div>
+    <div class="btnrow" style="margin-top:12px">
+      <span class="seg" id="favSeg">
+        <button type="button" data-fav="all" class="on">সব ফাইল</button>
+        <button type="button" data-fav="fav">❤️ পছন্দের</button>
+      </span>
+      <button type="button" class="btn ghost" id="btnClearFilters">✕ ফিল্টার মুছুন</button>
+      <span class="muted" id="filterCount" style="align-self:center"></span>
+    </div>
+    <div class="filter-grid" style="margin-top:12px">
+      <div>
+        <label for="fltType">ফাইলের ধরন</label>
+        <select id="fltType">
+          <option value="">সব ধরন</option>
+          <option>Photo</option>
+          <option>Vector</option>
+          <option>Video</option>
+          <option>Illustration</option>
+          <option>Template</option>
+          <option>3D</option>
+        </select>
+      </div>
+      <div>
+        <label for="fltAi">AI কনটেন্ট</label>
+        <select id="fltAi">
+          <option value="">সব</option>
+          <option value="yes">হ্যাঁ (AI)</option>
+          <option value="no">না</option>
+        </select>
+      </div>
+      <div>
+        <label for="fltCat">ক্যাটাগরি</label>
+        <select id="fltCat">
+          <option value="">সব ক্যাটাগরি</option>
+        </select>
+      </div>
+      <div>
+        <label for="fltMinDl">কমপক্ষে ডাউনলোড</label>
+        <input type="number" id="fltMinDl" min="0" step="1" placeholder="যেমন: 5">
+      </div>
+      <div>
+        <label for="fltMaxDl">সর্বোচ্চ ডাউনলোড</label>
+        <input type="number" id="fltMaxDl" min="0" step="1" placeholder="যেমন: 100">
+      </div>
+      <div>
+        <label>তারিখ — যোগ করার তারিখ (থেকে / পর্যন্ত)</label>
+        <div class="row" style="gap:8px">
+          <input type="date" id="fltFrom">
+          <input type="date" id="fltTo">
+        </div>
+      </div>
+    </div>
     <div style="overflow-x:auto">
       <table id="fileTable">
         <thead>
-          <tr><th>ফাইল</th><th>ক্যাটাগরি / ট্যাগ</th><th class="num">ডাউনলোড</th><th class="num">আয় ($)</th><th class="num">গড় / ডাউনলোড</th><th>সবশেষ রেকর্ড</th><th></th></tr>
+          <tr><th>ফাইল</th><th>ক্যাটাগরি / ট্যাগ / ধরন</th><th class="num">ডাউনলোড</th><th class="num">আয় ($)</th><th class="num">গড় / ডাউনলোড</th><th>সবশেষ রেকর্ড</th><th></th></tr>
         </thead>
         <tbody id="fileTableBody"></tbody>
       </table>
@@ -384,6 +479,17 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </table>
     </div>
     <div class="empty" id="monthTableEmpty">এখনো কোনো রেকর্ড নেই।</div>
+  </div>
+
+  <!-- ── Snapshots ── -->
+  <div class="card">
+    <h2>📸 পোর্টফোলিও স্ন্যাপশট</h2>
+    <p class="muted" style="margin-top:0">আজকের মোট হিসাব (ফাইল, ডাউনলোড, আয়) তারিখসহ সংরক্ষণ করুন — পরে আগের স্ন্যাপশটের সঙ্গে তুলনা দেখা যাবে। সংখ্যা আপনার নিজের লেখা, Adobe থেকে আনা নয়।</p>
+    <div class="btnrow" style="margin-top:0">
+      <button type="button" class="btn" id="btnSaveSnapshot">📸 স্ন্যাপশট সংরক্ষণ</button>
+    </div>
+    <div class="status" id="snapStatus"></div>
+    <div id="snapshotList" style="margin-top:8px"></div>
   </div>
 
   <!-- ── CSV import ── -->
@@ -529,15 +635,30 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var m = parseInt(p[1], 10);
     return (BN_MONTHS[m - 1] || p[1]) + ' ' + p[0];
   }
+  function timeStr() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  /* পুরনো ফাইলে fileType না থাকলে ক্যাটাগরি থেকে অনুমান (ছবি→Photo ইত্যাদি) */
+  var CAT_TO_TYPE = { 'ছবি': 'Photo', 'ভেক্টর': 'Vector', 'ভিডিও': 'Video', 'ইলাস্ট্রেশন': 'Illustration', 'টেমপ্লেট': 'Template' };
+  function fileTypeOf(f) { return f.fileType || CAT_TO_TYPE[f.category || ''] || ''; }
+  /* এই মাসের ট্রেন্ডিং নিশ (মৌসুমি গাইড — লাইভ তথ্য নয়) */
+  var TREND_NOW = ['নতুন বছর, ফিটনেস, শীত', 'ভ্যালেন্টাইনস ডে, ভালোবাসা, শীতের শেষ', 'বসন্ত, ফুল, নারী দিবস',
+    'ঈদ / রমজান মৌসুম, বসন্তের ছুটি, পহেলা বৈশাখ', 'গ্রীষ্ম, ভ্রমণ, মা দিবস, বিয়ের মৌসুম',
+    'বিয়ে, গ্র্যাজুয়েশন, গ্রীষ্মের ছুটি, বাবা দিবস', 'গ্রীষ্মের ছুটি, সমুদ্র, আইসক্রিম',
+    'ব্যাক-টু-স্কুল, শিক্ষার্থী, গ্রীষ্মের শেষ', 'শরৎ, ব্যবসা, শিক্ষা', 'হ্যালোইন, শরৎ, দীপাবলি',
+    'ব্ল্যাক ফ্রাইডে, কেনাকাটা, ছাড়', 'ক্রিসমাস, শীত, নতুন বছর'];
+  var favOnly = false;
 
   /* ── Data ── */
-  function emptyData() { return { version: 1, files: [], entries: [] }; }
+  function emptyData() { return { version: 1, files: [], entries: [], snapshots: [] }; }
   function load() {
     try {
       var raw = localStorage.getItem(LS_KEY);
       if (!raw) return emptyData();
       var d = JSON.parse(raw);
       if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) return emptyData();
+      if (!Array.isArray(d.snapshots)) d.snapshots = [];
       return d;
     } catch (e) { return emptyData(); }
   }
@@ -655,9 +776,27 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     });
   }
 
+  function refreshCatFilter() {
+    var sel = $('fltCat');
+    if (!sel) return;
+    var cur = sel.value;
+    var cats = [];
+    data.files.forEach(function (f) { if (f.category && cats.indexOf(f.category) < 0) cats.push(f.category); });
+    cats.sort(function (a, b) { return a.localeCompare(b, 'bn'); });
+    sel.innerHTML = '<option value="">সব ক্যাটাগরি</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+    if (cur) sel.value = cur;
+  }
+
   function renderFileTable() {
     var q = ($('fileSearch').value || '').trim().toLowerCase();
     var sort = $('fileSort').value;
+    var fType = $('fltType') ? $('fltType').value : '';
+    var fAi = $('fltAi') ? $('fltAi').value : '';
+    var fCat = $('fltCat') ? $('fltCat').value : '';
+    var fMin = $('fltMinDl') ? parseInt($('fltMinDl').value, 10) : NaN;
+    var fMax = $('fltMaxDl') ? parseInt($('fltMaxDl').value, 10) : NaN;
+    var fFrom = $('fltFrom') ? $('fltFrom').value : '';
+    var fTo = $('fltTo') ? $('fltTo').value : '';
     var rows = data.files.map(function (f) {
       var s = fileStats(f.id);
       return { file: f, downloads: s.downloads, earnings: s.earnings, last: s.last };
@@ -668,12 +807,23 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         return hay.indexOf(q) !== -1;
       });
     }
+    if (favOnly) rows = rows.filter(function (r) { return r.file.fav === true; });
+    if (fType) rows = rows.filter(function (r) { return fileTypeOf(r.file) === fType; });
+    if (fAi === 'yes') rows = rows.filter(function (r) { return r.file.ai === true; });
+    if (fAi === 'no') rows = rows.filter(function (r) { return r.file.ai !== true; });
+    if (fCat) rows = rows.filter(function (r) { return (r.file.category || '') === fCat; });
+    if (!isNaN(fMin)) rows = rows.filter(function (r) { return r.downloads >= fMin; });
+    if (!isNaN(fMax)) rows = rows.filter(function (r) { return r.downloads <= fMax; });
+    if (fFrom) rows = rows.filter(function (r) { return (r.file.dateAdded || '') >= fFrom; });
+    if (fTo) rows = rows.filter(function (r) { return (r.file.dateAdded || '') <= fTo; });
     rows.sort(function (a, b) {
       if (sort === 'earnings') return b.earnings - a.earnings;
       if (sort === 'recent') return (b.file.dateAdded || '') < (a.file.dateAdded || '') ? -1 : 1;
       if (sort === 'title') return a.file.title.localeCompare(b.file.title, 'bn');
       return b.downloads - a.downloads;
     });
+    var fc = $('filterCount');
+    if (fc) fc.textContent = rows.length === data.files.length ? '' : ('দেখাচ্ছে: ' + rows.length + 'টি (মোট ' + data.files.length + 'টি)');
     var tb = $('fileTableBody');
     tb.innerHTML = '';
     $('fileTableEmpty').style.display = rows.length ? 'none' : '';
@@ -684,17 +834,28 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var titleCell = '<b></b>' + (f.url ? ' <a href="' + esc(f.url) + '" target="_blank" rel="noopener" title="Adobe Stock-এ খুলুন">↗</a>' : '') +
         '<br><span class="muted">' + esc(f.dateAdded || '') + '</span>';
       var tagHtml = (f.tags || []).map(function (t) { return '<span class="tag"></span>'; }).join('');
+      var typeLine = fileTypeOf(f) ? esc(fileTypeOf(f)) : '—';
       tr.innerHTML = '<td>' + titleCell + '</td>' +
-        '<td>' + esc(f.category || '—') + '<br>' + tagHtml + '</td>' +
+        '<td>' + esc(f.category || '—') + '<br>' + tagHtml +
+        '<br><span class="muted">' + typeLine + ' · AI: ' + (f.ai === true ? 'হ্যাঁ' : 'না') + '</span></td>' +
         '<td class="num">' + num(r.downloads) + '</td>' +
         '<td class="num">' + money(r.earnings) + '</td>' +
         '<td class="num">' + (r.downloads ? money(r.earnings / r.downloads) : '—') + '</td>' +
         '<td>' + (r.last ? esc(r.last) : '<span class="muted">—</span>') + '</td>' +
-        '<td><button type="button" class="icon-btn" data-del="' + f.id + '">মুছুন</button></td>';
+        '<td style="white-space:nowrap"><button type="button" class="fav-btn' + (f.fav === true ? ' on' : '') + '" data-fav="' + f.id + '" title="পছন্দের করুন/সরান">' + (f.fav === true ? '❤️' : '🤍') + '</button> ' +
+        '<button type="button" class="icon-btn" data-del="' + f.id + '">মুছুন</button></td>';
       tr.querySelector('b').textContent = f.title;
       var tagSpans = tr.querySelectorAll('.tag');
       (f.tags || []).forEach(function (t, i) { if (tagSpans[i]) tagSpans[i].textContent = t; });
       tb.appendChild(tr);
+    });
+    tb.querySelectorAll('[data-fav]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-fav');
+        data.files.forEach(function (x) { if (x.id === id) x.fav = x.fav !== true; });
+        save(data);
+        renderFileTable();
+      });
     });
     tb.querySelectorAll('[data-del]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -708,6 +869,34 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         save(data);
         renderAll();
       });
+    });
+  }
+
+  function renderSnapshots() {
+    var box = $('snapshotList');
+    if (!box) return;
+    var snaps = (data.snapshots || []).slice().reverse();
+    if (!snaps.length) {
+      box.innerHTML = '<div class="empty">এখনো কোনো স্ন্যাপশট নেই — উপরের বোতামে আজকের হিসাব সংরক্ষণ করুন।</div>';
+      return;
+    }
+    box.innerHTML = '';
+    snaps.forEach(function (s, i) {
+      /* snaps নতুন→পুরনো সাজানো; আগের (পুরনো) স্ন্যাপশট = পরের আইটেম */
+      var prev = snaps[i + 1] || null;
+      var div = document.createElement('div');
+      div.className = 'snap-row';
+      var delta = '';
+      if (prev) {
+        var dDl = s.downloads - prev.downloads;
+        var dEr = Math.round((s.earnings - prev.earnings) * 100) / 100;
+        var dFl = s.files - prev.files;
+        delta = '<span class="muted">আগের তুলনায়: ডাউনলোড <b class="' + (dDl >= 0 ? 'up' : 'down') + '">' + (dDl >= 0 ? '+' : '') + dDl + '</b> · আয় <b class="' + (dEr >= 0 ? 'up' : 'down') + '">' + (dEr >= 0 ? '+' : '') + money(dEr) + '</b> · ফাইল <b class="' + (dFl >= 0 ? 'up' : 'down') + '">' + (dFl >= 0 ? '+' : '') + dFl + '</b></span>';
+      } else {
+        delta = '<span class="muted">প্রথম স্ন্যাপশট</span>';
+      }
+      div.innerHTML = '<span><b>' + esc(s.date || '') + '</b> — ' + num(s.files) + 'টি ফাইল · ' + num(s.downloads) + ' ডাউনলোড · ' + money(s.earnings) + '</span>' + delta;
+      box.appendChild(div);
     });
   }
 
@@ -838,9 +1027,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     renderStats();
     renderFileSelect();
     renderBestsellers();
+    refreshCatFilter();
     renderFileTable();
     renderMonthTable();
     renderCharts();
+    renderSnapshots();
   }
 
   /* ── Add file ── */
@@ -850,13 +1041,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var date = $('fDate').value || todayStr();
     var cat = $('fCategory').value;
     var tags = $('fTags').value.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    var fileType = $('fType').value;
+    var ai = $('fAi').value === 'yes';
     if (!title) { setStatus($('addFileStatus'), 'ফাইলের শিরোনাম দিন।', 'err'); return; }
     if (url && !/^https?:\/\//i.test(url)) { setStatus($('addFileStatus'), 'URL https:// দিয়ে শুরু হতে হবে।', 'err'); return; }
     var dup = data.files.some(function (f) { return f.title.toLowerCase() === title.toLowerCase(); });
     if (dup) { setStatus($('addFileStatus'), 'এই শিরোনামের ফাইল আগেই আছে — শিরোনাম বদলে আবার চেষ্টা করুন।', 'err'); return; }
-    data.files.push({ id: uid(), title: title, url: url, dateAdded: date, category: cat, tags: tags });
+    data.files.push({ id: uid(), title: title, url: url, dateAdded: date, category: cat, tags: tags, fileType: fileType, ai: ai, fav: false });
     save(data);
-    $('fTitle').value = ''; $('fUrl').value = ''; $('fTags').value = ''; $('fCategory').value = '';
+    $('fTitle').value = ''; $('fUrl').value = ''; $('fTags').value = ''; $('fCategory').value = ''; $('fType').value = ''; $('fAi').value = 'no';
     setStatus($('addFileStatus'), 'ফাইল যোগ হয়েছে: ' + title, 'ok');
     renderAll();
   });
@@ -887,9 +1080,38 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     renderAll();
   });
 
-  /* ── Search / sort / chart toggles ── */
+  /* ── Search / sort / filters / chart toggles ── */
   $('fileSearch').addEventListener('input', renderFileTable);
   $('fileSort').addEventListener('change', renderFileTable);
+  ['fltType', 'fltAi', 'fltCat', 'fltMinDl', 'fltMaxDl', 'fltFrom', 'fltTo'].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener(el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input', renderFileTable);
+  });
+  document.querySelectorAll('#favSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#favSeg button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      favOnly = b.getAttribute('data-fav') === 'fav';
+      renderFileTable();
+    });
+  });
+  $('btnClearFilters').addEventListener('click', function () {
+    $('fileSearch').value = '';
+    ['fltType', 'fltAi', 'fltCat'].forEach(function (id) { $(id).value = ''; });
+    ['fltMinDl', 'fltMaxDl', 'fltFrom', 'fltTo'].forEach(function (id) { $(id).value = ''; });
+    favOnly = false;
+    document.querySelectorAll('#favSeg button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-fav') === 'all'); });
+    renderFileTable();
+  });
+  /* ── Snapshots ── */
+  $('btnSaveSnapshot').addEventListener('click', function () {
+    var t = totals();
+    if (!data.snapshots) data.snapshots = [];
+    data.snapshots.push({ date: todayStr() + ' ' + timeStr(), files: t.files, downloads: t.downloads, earnings: t.earnings });
+    save(data);
+    renderSnapshots();
+    setStatus($('snapStatus'), 'স্ন্যাপশট সংরক্ষিত হয়েছে: ' + t.files + 'টি ফাইল · ' + t.downloads + ' ডাউনলোড · ' + money(t.earnings) + '।', 'ok');
+  });
   document.querySelectorAll('#rankSeg button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('#rankSeg button').forEach(function (x) { x.classList.remove('on'); });
@@ -970,7 +1192,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           problems.push('লাইন ' + (r + 1) + ': "' + title + '" ফাইলটি নেই (অটো-তৈরি বন্ধ আছে)');
           continue;
         }
-        file = { id: uid(), title: title, url: '', dateAdded: date, category: '', tags: [] };
+        file = { id: uid(), title: title, url: '', dateAdded: date, category: '', tags: [], fileType: '', ai: false, fav: false };
         data.files.push(file);
         created++;
       }
@@ -1086,7 +1308,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   /* ── Init ── */
   $('fDate').value = todayStr();
   $('logDate').value = todayStr();
+  (function () {
+    var el = $('trendNicheNow');
+    if (el) {
+      var m = new Date().getMonth();
+      el.textContent = 'এই মাসে (' + BN_MONTHS[m] + '): ' + TREND_NOW[m] + ' — বিস্তারিত ক্যালেন্ডারে দেখুন।';
+    }
+  })();
   renderAll();
+  /* টেস্টের জন্য অভ্যন্তরীণ অবস্থা প্রকাশ করা (UI-তে কিছু দেখায় না) */
+  window.__tracker = { data: function () { return data; }, renderAll: renderAll, load: load, save: save };
 })();
 </script>
 </body>

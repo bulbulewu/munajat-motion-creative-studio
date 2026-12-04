@@ -49,6 +49,9 @@ body{max-width:none !important;margin:0 !important;padding:0 !important;min-heig
 body.sidebar-collapsed .app-sidebar{display:none !important}
 body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
 body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+/* ── Framed embed (index.html-এর Promptify ট্যাবে iframe-এ খুললে): নিজের সাইডবার লুকান — বাইরের মূল সাইডবারই থাকবে; standalone (Open Fullscreen) খুললে সাইডবার দেখাবে ── */
+body.framed-embed .app-sidebar, body.framed-embed #btnExpandSidebar{display:none !important}
+body.framed-embed .app-main-content{padding-left:20px !important;padding-right:20px !important;max-width:100% !important;width:100% !important}
 @media (max-width:960px){
   .app-layout{flex-direction:column}
   .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
@@ -369,6 +372,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 /* ── Shared Studio sidebar (main Studio page-এর মতো) ── */
 (function(){
   'use strict';
+  /* ── Framed embed: index.html-এর Promptify ট্যাবে iframe-এ খুললে নিজের সাইডবার লুকান,
+     যাতে দুটো সাইডবার না দেখায়। Standalone (Open Fullscreen) খুললে সাইডবার থাকবেই। ── */
+  try{ if(window.self!==window.top){ document.body.classList.add('framed-embed'); } }catch(e){ document.body.classList.add('framed-embed'); }
   function toggleNavGroup(id){
     var g=document.getElementById(id);
     if(!g) return;

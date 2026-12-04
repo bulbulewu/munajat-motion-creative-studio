@@ -128,6 +128,21 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 select.slim{width:auto;min-width:180px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .toolbar .spacer{flex:1}
+.buyer-tag{display:inline-block;font-size:10.5px;font-weight:700;color:#fcd34d;background:rgba(120,53,15,.55);border:1px solid rgba(251,191,36,.5);border-radius:99px;padding:1px 7px;margin-left:2px;vertical-align:1px}
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.trend-month{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:12px}
+.trend-month.hl{border-color:#f59e0b;box-shadow:0 0 0 1px #f59e0b}
+.trend-month h3{margin:0 0 4px;font-size:14.5px;color:#f8fafc}
+.trend-month .gold{color:#fbbf24;font-size:12.5px;font-weight:700}
+.trend-month ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#cbd5e1}
+.trend-month .niche-en{color:#94a3b8;font-size:12px}
+.api-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.api-result{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:10px}
+.api-result img{width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid #334155}
+.api-result .t{font-weight:700;font-size:13px;color:#f1f5f9;margin-top:6px}
+.api-result .m{font-size:12px;color:#94a3b8}
+.api-kw{display:inline-block;background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:99px;padding:1px 8px;margin:2px 3px 2px 0;font-size:11.5px;cursor:pointer}
+.api-kw:hover{border-color:#14b8a6;color:#5eead4}
 @media (max-width:640px){ .file-card{flex-direction:column} .file-thumb{width:100%;height:180px} }
 </style>
 </head>
@@ -243,6 +258,7 @@ select.slim{width:auto;min-width:180px}
       <button type="button" class="btn green" id="btnCsvShutter">📑 Shutterstock CSV</button>
       <button type="button" class="btn green" id="btnCsvFreepik">📑 Freepik CSV</button>
       <button type="button" class="btn green" id="btnCsvMaster">📑 Master (সব মার্কেটপ্লেস) CSV</button>
+      <button type="button" class="btn green" id="btnCsvMagnific">📑 Magnific CSV</button>
       <button type="button" class="btn ghost" id="btnCopyAll">📋 সব মেটাডেটা কপি</button>
       <button type="button" class="btn ghost" id="btnDownloadAllXmp">⬇ সব XMP সাইডকার (ZIP নয়, একে একে)</button>
       <span class="spacer"></span>
@@ -268,6 +284,61 @@ select.slim{width:auto;min-width:180px}
       <button type="button" class="btn red" id="btnDeleteProject">🗑 মুছুন</button>
     </div>
     <div class="muted" id="projectStatus" style="margin-top:8px"></div>
+  </div>
+
+  <!-- Trend calendar -->
+  <div class="card" id="trendCalendar">
+    <h2>📅 ট্রেন্ড ক্যালেন্ডার — কোন মাসে কী চলে</h2>
+    <p class="muted" style="margin-top:0">মাইক্রোস্টকের মৌসুমি চাহিদার গাইড — এটি লাইভ তথ্য নয়, সাধারণ মৌসুমি ধারা মাত্র। আসল চাহিদা Adobe Stock-এ নিজে যাচাই করে আপলোড করুন। ইসলামি তারিখ (ঈদ/রমজান) প্রতি বছর ~১০–১১ দিন এগিয়ে আসে — সেই বছরের হিজরি ক্যালেন্ডার দেখে নিন।</p>
+    <div class="toolbar">
+      <label for="trendMonthPick" style="margin:0">মাস বাছুন:</label>
+      <select id="trendMonthPick" class="slim"></select>
+      <button type="button" class="btn ghost" id="btnTrendAll">সব মাস দেখান</button>
+    </div>
+    <div class="trend-grid" id="trendGrid"></div>
+  </div>
+
+  <!-- Adobe Stock API search (official, BYOK) -->
+  <div class="card" id="adobeApiSearch">
+    <h2>৪. Adobe Stock মার্কেট সার্চ — অফিসিয়াল API (নিজের key)</h2>
+    <p class="muted" style="margin-top:0">Adobe-র অফিসিয়াল Stock Search API দিয়ে পাবলিক ক্যাটালগে কীওয়ার্ড খুঁজুন — সেরা ফলগুলোর টাইটেল, কীওয়ার্ড ও ক্যাটাগরি দেখে নিজের ছবির কীওয়ার্ড সাজান। <b>সৎ কথা:</b> (১) key ফ্রি — Adobe Developer Console থেকে নিতে হয়; (২) Adobe বলে Stock API অফিসিয়ালি Enterprise/Affiliate-দের জন্য, অন্যরা আবেদন করবে — ফ্রি key দিয়ে সার্চ পরীক্ষা করা যায়, তবে Adobe key না মানলে এখানে সেই বার্তাই দেখাবে; (৩) ফল “সবচেয়ে বেশি ডাউনলোড” ক্রমে সাজানো যায়, কিন্তু Adobe আসল ডাউনলোড সংখ্যা দেয় না — এখানে কোনো সংখ্যা অনুমান করে বসানো হয় না; (৪) আপনার নিজের ফাইলের ডাউনলোড/আয় এখানে আসে না — সেগুলো Tracker-এ নিজে লিখতে হয়।</p>
+    <div class="toolbar">
+      <input type="password" id="adobeApiKey" placeholder="Adobe API key (Client ID) — শুধু এই ব্রাউজারে থাকে" style="flex:1;min-width:220px">
+      <button type="button" class="btn ghost" id="btnSaveAdobeKey">💾 Key সংরক্ষণ</button>
+      <button type="button" class="btn red" id="btnClearAdobeKey">🗑 Key মুছুন</button>
+      <a class="btn ghost" href="https://developer.adobe.com/console" target="_blank" rel="noopener" style="text-decoration:none">🔑 API Key নিন (Adobe Developer Console)</a>
+    </div>
+    <div class="muted" id="adobeKeyStatus" style="margin-top:8px"></div>
+    <div class="toolbar" style="margin-top:12px">
+      <input type="text" id="adobeSearchWords" placeholder="কীওয়ার্ড — যেমন: sunset river bangladesh" style="flex:1;min-width:200px">
+      <select id="adobeSearchType" class="slim">
+        <option value="">সব ধরন</option>
+        <option value="photo">Photo</option>
+        <option value="illustration">Illustration</option>
+        <option value="vector">Vector</option>
+        <option value="video">Video</option>
+        <option value="template">Template</option>
+        <option value="3d">3D</option>
+      </select>
+      <select id="adobeSearchOrder" class="slim">
+        <option value="nb_downloads">সবচেয়ে বেশি ডাউনলোড (ক্রম)</option>
+        <option value="relevance">প্রাসঙ্গিকতা</option>
+        <option value="creation">নতুন আগে</option>
+        <option value="featured">ফিচার্ড</option>
+      </select>
+      <select id="adobeSearchLimit" class="slim">
+        <option value="12">১২টি ফল</option>
+        <option value="20">২০টি ফল</option>
+        <option value="32">৩২টি ফল</option>
+      </select>
+    </div>
+    <div class="toolbar" style="margin-top:10px">
+      <input type="text" id="adobeCreatorId" placeholder="Creator ID (ঐচ্ছিক — নিজের পাবলিক পোর্টফোলিও দেখতে)" style="flex:1;min-width:200px">
+      <button type="button" class="btn" id="btnAdobeSearch">🔍 Adobe-তে খুঁজুন</button>
+    </div>
+    <div class="muted" id="adobeSearchStatus" style="margin-top:8px"></div>
+    <div id="adobeTopKeywords" style="margin-top:10px"></div>
+    <div class="api-results" id="adobeResults"></div>
   </div>
 
   <div class="note warn">
@@ -326,6 +397,13 @@ var STYLES = [
 /* ট্রেডমার্ক / নিষিদ্ধ শব্দ — QC সতর্কবার্তার জন্য (ছোট তালিকা, সতর্কতা মাত্র) */
 var BANNED_WORDS = ['adobe','photoshop','shutterstock','getty','istock','dreamstime','nike','adidas','coca-cola','coke','pepsi','samsung','iphone','google','facebook','instagram','disney','marvel','mcdonald','kfc','bmw','toyota','sony','canon','nikon','microsoft','windows'];
 var FILENAME_STOP = ['img','image','photo','dsc','dscn','px','pic','file','screenshot','whatsapp','fb','untitled','copy','final','edited','export','jpeg','jpg','png','raw'];
+/* ক্রেতা-অভিপ্রায় (buyer-intent) শব্দ — ব্যবসা/বিজ্ঞাপন/মার্কেটিং কাজে কেনা হয়, বাণিজ্যিক চাহিদা বেশি */
+var BUYER_INTENT = ['business','marketing','advertising','advertisement','background','template','mockup','banner','presentation','promotion','sale','sales','discount','corporate','branding','brand','commercial','product','ecommerce','e-commerce','shopping','retail','finance','investment','office','meeting','teamwork','startup','entrepreneur','success','growth','strategy','seo','digital','website','web','brochure','flyer','poster','billboard','social','campaign','offer','deal','shop','store','online','advert','ads','copy','space','workspace','professional','planning','money','banking'];
+function isBuyerIntent(kw){
+  var words=String(kw||'').toLowerCase().split(/[^a-z]+/);
+  for(var i=0;i<words.length;i++) if(BUYER_INTENT.indexOf(words[i])>=0) return true;
+  return false;
+}
 
 var files = []; /* {id, file, name, type, size, url, width, height, title, description, keywords[], category, styleTags[]} */
 var savedMetaByName = {}; /* প্রজেক্ট লোডের পর নাম-মিলে মেটাডেটা ফেরত */
@@ -445,9 +523,10 @@ function renderList(){
       + '<label>ক্যাটাগরি (Adobe Stock)</label>'
       + '<select data-field="category" data-id="'+f.id+'">'+categoryOptions(f.category)+'</select>'
       + '<div style="margin-top:10px"><b style="font-size:13px">✨ কীওয়ার্ড সাজেশন — ক্যাটাগরি:</b><br>'
-      + CATEGORIES.map(function(c){ return '<span class="chip" data-suggest="cat" data-id="'+f.id+'" data-cat="'+esc(c.en)+'">'+esc(c.bn)+'</span>'; }).join('')
+      + CATEGORIES.map(function(c){ return '<span class="chip" data-suggest="cat" data-id="'+f.id+'" data-cat="'+esc(c.en)+'">'+esc(c.bn)+'</span>'+(c.kw.some(isBuyerIntent)?' <span class="buyer-tag">🛒 ক্রেতা-অভিপ্রায়</span>':''); }).join('')
       + '<br><b style="font-size:13px">স্টাইল:</b><br>'
-      + STYLES.map(function(s){ return '<span class="chip" data-suggest="style" data-id="'+f.id+'" data-kw="'+esc(s.kw.join('|'))+'">'+esc(s.bn)+'</span>'; }).join('')
+      + STYLES.map(function(s){ return '<span class="chip" data-suggest="style" data-id="'+f.id+'" data-kw="'+esc(s.kw.join('|'))+'">'+esc(s.bn)+'</span>'+(s.kw.some(isBuyerIntent)?' <span class="buyer-tag">🛒 ক্রেতা-অভিপ্রায়</span>':''); }).join('')
+      + '<div class="muted" style="margin-top:6px">🛒 = ক্রেতা-অভিপ্রায় শব্দ — ব্যবসা, বিজ্ঞাপন, মার্কেটিং বা ওয়েবসাইটের কাজে কেনা হয়, বাণিজ্যিক চাহিদা বেশি।</div>'
       + '<br><button type="button" class="btn ghost" data-act="suggest-file" data-id="'+f.id+'" style="margin-top:8px;padding:7px 14px;font-size:13px">✨ ফাইলের নাম থেকে সাজেশন যোগ করুন</button> '
       + '<button type="button" class="btn ghost" data-act="gemini-file" data-id="'+f.id+'" style="margin-top:8px;padding:7px 14px;font-size:13px">🤖 Gemini দিয়ে তৈরি করুন</button>'
       + '</div>'
@@ -592,6 +671,12 @@ function shutterCsvRows(){
 function freepikCsvRows(){
   return [['Filename','Title','Description','Keywords']].concat(files.map(function(f){
     return [f.name, f.title, f.description||'', f.keywords.join(', ')];
+  }));
+}
+/* Magnific: Adobe-র মতোই ফিল্ড ম্যাপিং (Filename, Title, Keywords, Category) */
+function magnificCsvRows(){
+  return [['Filename','Title','Keywords','Category']].concat(files.map(function(f){
+    return [f.name, f.title, f.keywords.join(', '), f.category||''];
   }));
 }
 function masterCsvRows(){
@@ -900,6 +985,7 @@ $('btnCsvAdobe').addEventListener('click', function(){ exportCsv(adobeCsvRows(),
 $('btnCsvShutter').addEventListener('click', function(){ exportCsv(shutterCsvRows(), 'shutterstock-metadata.csv'); });
 $('btnCsvFreepik').addEventListener('click', function(){ exportCsv(freepikCsvRows(), 'freepik-metadata.csv'); });
 $('btnCsvMaster').addEventListener('click', function(){ exportCsv(masterCsvRows(), 'stock-metadata-master.csv'); });
+$('btnCsvMagnific').addEventListener('click', function(){ exportCsv(magnificCsvRows(), 'magnific-metadata.csv'); });
 $('btnCopyAll').addEventListener('click', function(){
   if(!files.length){ toast('আগে ছবি আপলোড করুন।'); return; }
   copyText(files.map(fileMetaText).join('\n\n---\n\n'), 'সব ফাইলের ('+bn(files.length)+'টি) মেটাডেটা কপি হয়েছে।');
@@ -955,13 +1041,151 @@ var btnExpand=$('btnExpandSidebar');
 if(btnExpand){ btnExpand.addEventListener('click',function(e){ e.preventDefault(); setSidebarState(false); }); }
 try{ if(localStorage.getItem('munajat_sidebar_collapsed')==='true'){ document.body.classList.add('sidebar-collapsed'); } }catch(e){}
 
+/* ---------- ট্রেন্ড ক্যালেন্ডার (মৌসুমি গাইড — লাইভ তথ্য নয়) ---------- */
+var BN_MONTH_NAMES = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+var TREND_MONTHS = [
+  { niches:[['নতুন বছর','new year, fireworks, celebration, resolutions'],['ফিটনেস ও ডায়েট','fitness, gym, healthy food, diet, workout'],['শীত','winter, snow, cold weather, cozy']] },
+  { niches:[['ভ্যালেন্টাইনস ডে','valentine, love, couple, heart, romantic'],['শীতের শেষ','winter, cozy, hot drink, fireplace'],['ভালোবাসা ও পরিবার','family love, couple, togetherness']] },
+  { niches:[['বসন্ত','spring, flowers, blossom, fresh, garden'],['নারী দিবস','womens day, woman, empowerment, female'],['রঙের উৎসব','holi, colors, festival, powder']] },
+  { niches:[['ঈদ / রমজান মৌসুম','eid, ramadan, iftar, mosque, islamic'],['পহেলা বৈশাখ','pohela boishakh, bengali new year, traditional'],['বসন্তের ছুটি','spring break, travel, picnic, outdoor']] },
+  { niches:[['গ্রীষ্ম ও ভ্রমণ','summer, travel, beach, vacation'],['মা দিবস','mothers day, mother, family, love'],['বিয়ের মৌসুম','wedding, bride, ceremony, flowers']] },
+  { niches:[['বিয়ে ও গ্র্যাজুয়েশন','wedding, graduation, ceremony, party'],['গ্রীষ্মের ছুটি','summer holiday, kids, outdoor, fun'],['বাবা দিবস','fathers day, father, family']] },
+  { niches:[['গ্রীষ্মের ছুটি','summer vacation, beach, sea, ice cream'],['প্রকৃতি ও অ্যাডভেঞ্চার','adventure, hiking, nature, camping'],['তাজা ফল','fruits, mango, summer fruits, fresh']] },
+  { niches:[['ব্যাক-টু-স্কুল','back to school, student, books, classroom'],['গ্রীষ্মের শেষ','late summer, sunset, golden hour'],['শিক্ষা','education, study, learning, school']] },
+  { niches:[['শরৎ','autumn, fall, leaves, golden'],['ব্যবসা','business, office, meeting, teamwork'],['শিক্ষা ও পড়াশোনা','education, study, books, student']] },
+  { niches:[['হ্যালোইন ও শরৎ','halloween, pumpkin, autumn leaves, spooky'],['দীপাবলি / আলোর উৎসব','diwali, lights, festival, diya'],['শরতের প্রকৃতি','autumn nature, fall colors, forest']] },
+  { niches:[['ব্ল্যাক ফ্রাইডে / কেনাকাটা','black friday, shopping, sale, discount, ecommerce'],['থ্যাংকসগিভিং','thanksgiving, family dinner, gratitude'],['শীতের প্রস্তুতি','winter preparation, warm clothes, cozy home']] },
+  { niches:[['ক্রিসমাস','christmas, winter, snow, gift, santa'],['শীত','winter, snow, cold, fireplace'],['নতুন বছর','new year eve, party, celebration, fireworks']] }
+];
+function renderTrend(){
+  var pick=$('trendMonthPick');
+  var sel=pick?pick.value:'all';
+  var now=new Date().getMonth();
+  var grid=$('trendGrid');
+  if(!grid) return;
+  var html='';
+  TREND_MONTHS.forEach(function(m, i){
+    if(sel!=='all' && +sel!==i) return;
+    var up=(i-2+12)%12; /* গোল্ডেন উইন্ডো: ট্রেন্ডের ~৬০ দিন আগে */
+    html+='<div class="trend-month'+(i===now?' hl':'')+'">'
+      + '<h3>'+bn(i+1)+'. '+BN_MONTH_NAMES[i]+(i===now?' · <span style="color:#fbbf24">এই মাস</span>':'')+'</h3>'
+      + '<div class="gold">⭐ গোল্ডেন আপলোড উইন্ডো: '+BN_MONTH_NAMES[up]+' মাসে আপলোড করুন (ট্রেন্ডের ~৬০ দিন আগে)</div>'
+      + '<ul>'
+      + m.niches.map(function(n){ return '<li><b>'+esc(n[0])+'</b> <span class="niche-en">— '+esc(n[1])+'</span></li>'; }).join('')
+      + '</ul></div>';
+  });
+  grid.innerHTML=html || '<p class="muted">কোনো মাস বাছা হয়নি।</p>';
+}
+function initTrend(){
+  var pick=$('trendMonthPick');
+  if(!pick) return;
+  pick.innerHTML='<option value="all">— সব মাস —</option>'+BN_MONTH_NAMES.map(function(n,i){ return '<option value="'+i+'">'+n+'</option>'; }).join('');
+  pick.addEventListener('change', renderTrend);
+  var all=$('btnTrendAll');
+  if(all) all.addEventListener('click', function(){ pick.value='all'; renderTrend(); });
+  renderTrend();
+}
+
+/* ---------- Adobe Stock API সার্চ (অফিসিয়াল, BYOK) ----------
+   এন্ডপয়েন্ট: GET https://stock.adobe.io/Rest/Media/1/Search/Files
+   হেডার: x-api-key (ফ্রি, Adobe Developer Console) + x-Product।
+   দেয়: টাইটেল, কীওয়ার্ড, ক্যাটাগরি, creator, থাম্বনেইল, nb_downloads ক্রমে সাজানো।
+   দেয় না: আসল ডাউনলোড সংখ্যা (result_columns-এ nb_downloads ফিল্ডই নেই),
+   নিজের ফাইলের ডাউনলোড/আয় (সেগুলো Tracker-এ ম্যানুয়াল)। */
+var ADOBE_KEY_NAME='munajat-adobe-api-key';
+var ADOBE_API_URL='https://stock.adobe.io/Rest/Media/1/Search/Files';
+function getAdobeKey(){ try{ return localStorage.getItem(ADOBE_KEY_NAME)||''; }catch(e){ return ''; } }
+function refreshAdobeKeyStatus(){
+  var el=$('adobeKeyStatus'); if(!el) return;
+  el.textContent = getAdobeKey() ? '✓ Adobe API key সংরক্ষিত আছে (শুধু এই ব্রাউজারে থাকে — সার্চের সময় শুধু Adobe-র API-তে যায়)।' : 'Adobe API key সংরক্ষিত নেই — উপরে key বসিয়ে সংরক্ষণ করুন, অথবা “API Key নিন” থেকে Adobe Developer Console-এ ফ্রি key বানান।';
+}
+function adobeSearch(){
+  var key=getAdobeKey();
+  var statusEl=$('adobeSearchStatus'), resBox=$('adobeResults'), topBox=$('adobeTopKeywords');
+  if(!key){ statusEl.textContent='আগে Adobe API key সংরক্ষণ করুন।'; return; }
+  var words=$('adobeSearchWords').value.trim();
+  var creator=$('adobeCreatorId').value.trim();
+  if(!words && !creator){ statusEl.textContent='কীওয়ার্ড লিখুন, অথবা Creator ID দিন।'; return; }
+  var type=$('adobeSearchType').value;
+  var order=$('adobeSearchOrder').value;
+  var limit=$('adobeSearchLimit').value;
+  var q=new URLSearchParams();
+  q.set('locale','en_US');
+  if(words) q.set('search_parameters[words]', words);
+  if(creator) q.set('search_parameters[creator_id]', creator);
+  q.set('search_parameters[limit]', limit);
+  q.set('search_parameters[order]', order);
+  q.set('search_parameters[filters][premium]','all');
+  if(type) q.set('search_parameters[filters][content_type:'+type+']','1');
+  ['id','title','creator_name','creator_id','category','keywords','content_type','thumbnail_240_url','thumbnail_url','details_url','premium_level_id','is_gentech'].forEach(function(c){ q.append('result_columns[]', c); });
+  statusEl.textContent='Adobe Stock-এ খোঁজা হচ্ছে…';
+  resBox.innerHTML=''; topBox.innerHTML='';
+  fetch(ADOBE_API_URL+'?'+q.toString(), { headers:{ 'x-api-key':key, 'x-Product':'MunajatMotionStudio/1.0' } })
+    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, status:r.status, json:j}; }).catch(function(){ return {ok:r.ok, status:r.status, json:{}}; }); })
+    .then(function(out){
+      var j=out.json||{};
+      if(!out.ok || j.error){
+        var msg='Adobe সার্চ হয়নি (HTTP '+out.status+')';
+        if(j.error){ msg+=': '+(j.error.message||JSON.stringify(j.error)); }
+        if(out.status===403||out.status===401) msg+=' — key ভুল/মেয়াদোত্তীর্ণ হতে পারে, অথবা Adobe এই key-তে Search API খোলেনি (Enterprise/Affiliate ছাড়া আবেদন লাগে)।';
+        statusEl.textContent=msg;
+        return;
+      }
+      var filesArr=j.files||[];
+      statusEl.textContent='মোট '+bn(j.nb_results||0)+'টি ফল পাওয়া গেছে — প্রথম '+bn(filesArr.length)+'টি দেখানো হচ্ছে (সবচেয়ে বেশি ডাউনলোডের ক্রমে সাজানো; আসল ডাউনলোড সংখ্যা Adobe দেয় না)।';
+      if(!filesArr.length){ resBox.innerHTML='<p class="muted">কোনো ফল পাওয়া যায়নি — অন্য কীওয়ার্ড দিয়ে চেষ্টা করুন।</p>'; return; }
+      var counts={};
+      filesArr.forEach(function(f){ (f.keywords||[]).forEach(function(k){ k=String(k).toLowerCase().trim(); if(k) counts[k]=(counts[k]||0)+1; }); });
+      var top=Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; }).slice(0,15);
+      if(top.length){
+        topBox.innerHTML='<b style="font-size:13px">🔑 এই ফলগুলোতে বারবার আসা কীওয়ার্ড (ক্লিক করলে কপি হবে):</b><br>'
+          + top.map(function(k){ return '<span class="api-kw" data-copy-kw="'+esc(k)+'">'+esc(k)+' ('+bn(counts[k])+')</span>'; }).join('');
+      }
+      resBox.innerHTML=filesArr.map(function(f){
+        var cat=f.category ? (typeof f.category==='object' ? f.category.name : f.category) : '—';
+        var kws=(f.keywords||[]).slice(0,12);
+        return '<div class="api-result">'
+          + ((f.thumbnail_240_url||f.thumbnail_url) ? '<img src="'+esc(f.thumbnail_240_url||f.thumbnail_url)+'" alt="" loading="lazy">' : '')
+          + '<div class="t">'+esc(f.title||'(শিরোনাম নেই)')+'</div>'
+          + '<div class="m">'+esc(f.creator_name||'')+' · '+esc(cat)+' · '+esc(f.content_type||'')+(f.is_gentech?' · AI':'')+'</div>'
+          + '<div>'+kws.map(function(k){ return '<span class="api-kw" data-copy-kw="'+esc(k)+'">'+esc(k)+'</span>'; }).join('')+'</div>'
+          + '<div class="btnrow" style="margin-top:8px"><button type="button" class="btn ghost" data-copy-all="'+esc((f.keywords||[]).join(', '))+'" style="padding:5px 12px;font-size:12px">📋 সব কীওয়ার্ড কপি</button> '
+          + (f.details_url?'<a href="'+esc(f.details_url)+'" target="_blank" rel="noopener" style="font-size:12.5px">Adobe-তে দেখুন ↗</a>':'')+'</div>'
+          + '</div>';
+      }).join('');
+    })
+    .catch(function(err){
+      statusEl.textContent='Adobe-তে সংযোগ হয়নি: '+(err&&err.message?err.message:'নেটওয়ার্ক/CORS বাধা')+' — ব্রাউজার থেকে Adobe-র API সরাসরি ডাকতে না পারলে এটাই দেখায়; key ঠিক থাকলে curl দিয়ে পরীক্ষা করা যায়। কোনো অনুমান করা সংখ্যা দেখানো হয়নি।';
+    });
+}
+
 /* ---------- শুরু ---------- */
 refreshGeminiNote();
 refreshProjectSelect();
 updateStats();
+initTrend();
+refreshAdobeKeyStatus();
+$('btnSaveAdobeKey').addEventListener('click', function(){
+  var v=$('adobeApiKey').value.trim();
+  if(!v){ $('adobeKeyStatus').textContent='আগে key লিখুন।'; return; }
+  try{ localStorage.setItem(ADOBE_KEY_NAME, v); }catch(e){}
+  $('adobeApiKey').value='';
+  refreshAdobeKeyStatus();
+});
+$('btnClearAdobeKey').addEventListener('click', function(){ try{ localStorage.removeItem(ADOBE_KEY_NAME); }catch(e){} refreshAdobeKeyStatus(); });
+$('btnAdobeSearch').addEventListener('click', adobeSearch);
+$('adobeSearchWords').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); adobeSearch(); } });
+document.addEventListener('click', function(e){
+  var kwEl=e.target.closest?e.target.closest('[data-copy-kw]'):null;
+  if(kwEl){ copyText(kwEl.getAttribute('data-copy-kw'), 'কীওয়ার্ড কপি হয়েছে: '+kwEl.getAttribute('data-copy-kw')); return; }
+  var allEl=e.target.closest?e.target.closest('[data-copy-all]'):null;
+  if(allEl){ copyText(allEl.getAttribute('data-copy-all'), 'সব কীওয়ার্ড কপি হয়েছে।'); }
+});
 /* টেস্টের জন্য অভ্যন্তরীণ ফাংশন প্রকাশ করা (UI-তে কিছু দেখায় না) */
 window.SMS = { addFiles:addFiles, files:function(){ return files; }, embedJpeg:embedJpeg, embedPng:embedPng,
   verifyEmbedded:verifyEmbedded, buildXmp:buildXmp, adobeCsvRows:adobeCsvRows, masterCsvRows:masterCsvRows,
+  magnificCsvRows:magnificCsvRows, isBuyerIntent:isBuyerIntent, TREND_MONTHS:TREND_MONTHS, renderTrend:renderTrend,
+  getAdobeKey:getAdobeKey, adobeSearch:adobeSearch, ADOBE_API_URL:ADOBE_API_URL,
   getGeminiKey:getGeminiKey, parseKeywords:parseKeywords, qcStatus:qcStatus, renderList:renderList };
 })();
 </script>
