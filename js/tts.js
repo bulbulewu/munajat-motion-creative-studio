@@ -227,7 +227,13 @@
     return raw.filter(function (e) {
       return e && typeof e.id === 'string' && e.id && typeof e.key === 'string' && e.key.trim();
     }).map(function (e) {
-      return { id: e.id, label: (typeof e.label === 'string' && e.label.trim()) ? e.label.trim() : 'Key', key: e.key.trim() };
+      var out = { id: e.id, label: (typeof e.label === 'string' && e.label.trim()) ? e.label.trim() : 'Key', key: e.key.trim() };
+      /* key-check outcome (Phase 17) — carried through so the dropdown
+         can show a ✅ / ⚠️ badge */
+      if (typeof e.lastChecked === 'number') out.lastChecked = e.lastChecked;
+      if (typeof e.checkOk === 'boolean') out.checkOk = e.checkOk;
+      if (typeof e.checkStatus === 'number') out.checkStatus = e.checkStatus;
+      return out;
     });
   }
   function _writeKeyList(engine, list) {
@@ -340,6 +346,72 @@
     if (k.length <= 8) return '••••••••';
     return k.slice(0, 3) + '…' + k.slice(-4);
   }
+
+  /* ---------- automatic key failover (Phase 17) ----------
+     When the active key fails with 401 (wrong/expired), 402 (credits
+     finished) or 429 (rate limit), the next saved key is tried
+     automatically — active key first, then the others in list order.
+     ONLY 401/402/429 fail over; any other error (400, 403, 500,
+     network failure) surfaces immediately, with no further tries.
+     When a fallback key succeeds it becomes the new active key
+     (persisted), and the result carries usedKeyLabel / fellBackFrom
+     so the page can show a note. If ALL keys fail, the error carries
+     the last message plus a per-key summary by LABEL only — key
+     values never appear in any message. */
+  function _failoverStatus(s) { return s === 401 || s === 402 || s === 429; }
+  function _httpError(msg, status) {
+    var e = new Error(msg);
+    if (status) e.status = status;
+    return e;
+  }
+  function _orderedKeyCandidates(engine, preferredKey) {
+    var list = getKeyEntries(engine);
+    var out = [];
+    var seen = {};
+    var pref = (preferredKey || '').trim();
+    if (pref.length >= 10) {
+      var m = null;
+      for (var i = 0; i < list.length; i++) if (list[i].key === pref) { m = list[i]; break; }
+      if (m) { out.push(m); seen[m.id] = 1; }
+      else out.push({ id: '', label: 'বর্তমান key', key: pref });
+    }
+    list.forEach(function (e) { if (!seen[e.id]) { seen[e.id] = 1; out.push(e); } });
+    return out;
+  }
+  function _withKeyFailover(engine, preferredKey, attempt, noKeyMsg) {
+    var candidates = _orderedKeyCandidates(engine, preferredKey);
+    if (!candidates.length) return Promise.reject(new Error(noKeyMsg));
+    var attempts = [];
+    function fail(i, err) {
+      var status = (err && typeof err.status === 'number') ? err.status : 0;
+      attempts.push({ label: candidates[i].label, status: status, message: (err && err.message) || String(err) });
+      if (_failoverStatus(status) && i + 1 < candidates.length) return tryAt(i + 1);
+      if (_failoverStatus(status) && attempts.length > 1) {
+        var summary = attempts.map(function (a) { return "'" + a.label + "' " + (a.status || ''); }).join(', ');
+        var e2 = _httpError(attempts[attempts.length - 1].message + ' — ' + attempts.length + 'টি key-ই ব্যর্থ: ' + summary, status);
+        e2.failoverAttempts = attempts;
+        throw e2;
+      }
+      err.failoverAttempts = attempts;
+      throw err;
+    }
+    function tryAt(i) {
+      return attempt(candidates[i]).then(function (res) {
+        if (i > 0) {
+          if (candidates[i].id) setActiveKeyId(engine, candidates[i].id);
+          if (res && typeof res === 'object') {
+            try { res.usedKeyLabel = candidates[i].label; res.fellBackFrom = candidates[0].label; res.fellBack = true; } catch (e) {}
+          }
+        }
+        return res;
+      }, function (err) { return fail(i, err); });
+    }
+    return tryAt(0);
+  }
+  function failoverNote(res) {
+    if (!res || !res.fellBack) return '';
+    return 'অটো-বদল: "' + res.fellBackFrom + '" key কাজ করেনি — "' + res.usedKeyLabel + '" দিয়ে বানানো হয়েছে।';
+  }
   /* Per-engine get/set — get returns the ACTIVE key (list first, old
      single key as fallback); set updates the ACTIVE entry's key (or the
      old single key when no list exists yet). Every existing caller
@@ -371,6 +443,11 @@
   function getElevenKey() { return getActiveKey('elevenlabs'); }
   function setElevenKey(k) { _setActiveKeyValue('elevenlabs', k); }
   function elevenLabsVoices(apiKey) {
+    /* auto-failover (Phase 17): tries the saved keys in order */
+    return _withKeyFailover('elevenlabs', apiKey, function (entry) { return _elevenLabsVoicesWithKey(entry.key); },
+      'ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _elevenLabsVoicesWithKey(apiKey) {
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -382,7 +459,7 @@
           var msg = 'ElevenLabs ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
           if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
           else { try { var j = JSON.parse(t); if (j.detail && j.detail.message) msg += ': ' + j.detail.message; } catch (e) {} }
-          throw new Error(msg);
+          throw _httpError(msg, r.status);
         });
       }
       return r.json();
@@ -396,7 +473,14 @@
   }
   function elevenLabsTtsMp3(opts) {
     /* opts: { text, voiceId, apiKey, speed (0.7–1.2), stability,
-               similarity, onProgress } — MP3 frames concatenate like Edge. */
+               similarity, onProgress } — MP3 frames concatenate like Edge.
+       auto-failover (Phase 17): tries the saved keys in order. */
+    return _withKeyFailover('elevenlabs', opts.apiKey, function (entry) {
+      var o = {}; for (var k in opts) o[k] = opts[k]; o.apiKey = entry.key;
+      return _elevenLabsTtsMp3WithKey(o);
+    }, 'ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _elevenLabsTtsMp3WithKey(opts) {
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -428,7 +512,7 @@
               else if (r.status === 402) msg += ' — ফ্রি ক্রেডিট (১০,০০০/মাস) শেষ। আগামী মাসে আবার পাবেন, অথবা Starter নিন।';
               else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
               else { try { var j = JSON.parse(t); if (j.detail && j.detail.message) msg += ': ' + j.detail.message; } catch (e) {} }
-              throw new Error(msg);
+              throw _httpError(msg, r.status);
             });
           }
           return r.blob();
@@ -463,6 +547,11 @@
     };
   }
   function cartesiaVoices(apiKey) {
+    /* auto-failover (Phase 17): tries the saved keys in order */
+    return _withKeyFailover('cartesia', apiKey, function (entry) { return _cartesiaVoicesWithKey(entry.key); },
+      'Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _cartesiaVoicesWithKey(apiKey) {
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -476,7 +565,7 @@
               else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
               else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
               else if (t) msg += ': ' + t.slice(0, 200);
-              throw new Error(msg);
+              throw _httpError(msg, r.status);
             });
           }
           return r.json();
@@ -496,7 +585,14 @@
   }
   function cartesiaTtsMp3(opts) {
     /* opts: { text, voiceId, apiKey, speed (0.6–1.5), onProgress } —
-       MP3 chunks concatenate like ElevenLabs. */
+       MP3 chunks concatenate like ElevenLabs.
+       auto-failover (Phase 17): tries the saved keys in order. */
+    return _withKeyFailover('cartesia', opts.apiKey, function (entry) {
+      var o = {}; for (var k in opts) o[k] = opts[k]; o.apiKey = entry.key;
+      return _cartesiaTtsMp3WithKey(o);
+    }, 'Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _cartesiaTtsMp3WithKey(opts) {
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -527,7 +623,7 @@
               else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
               else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
               else if (t) msg += ': ' + t.slice(0, 200);
-              throw new Error(msg);
+              throw _httpError(msg, r.status);
             });
           }
           return r.blob();
@@ -562,6 +658,11 @@
   function getFishKey() { return getActiveKey('fish'); }
   function setFishKey(k) { _setActiveKeyValue('fish', k); }
   function fishVoices(apiKey) {
+    /* auto-failover (Phase 17): tries the saved keys in order */
+    return _withKeyFailover('fish', apiKey, function (entry) { return _fishVoicesWithKey(entry.key); },
+      'Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _fishVoicesWithKey(apiKey) {
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -577,7 +678,7 @@
             else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
             else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
             else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
-            throw new Error(msg);
+            throw _httpError(msg, r.status);
           });
         }
         return r.json();
@@ -617,7 +718,14 @@
     });
   }
   function fishTtsMp3(opts) {
-    /* opts: { text, voiceId, apiKey, onProgress } — MP3 128 kbps, bn. */
+    /* opts: { text, voiceId, apiKey, onProgress } — MP3 128 kbps, bn.
+       auto-failover (Phase 17): tries the saved keys in order. */
+    return _withKeyFailover('fish', opts.apiKey, function (entry) {
+      var o = {}; for (var k in opts) o[k] = opts[k]; o.apiKey = entry.key;
+      return _fishTtsMp3WithKey(o);
+    }, 'Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _fishTtsMp3WithKey(opts) {
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -651,7 +759,7 @@
               else if (r.status === 402) msg += ' — ক্রেডিট শেষ (s3-pro-free ফ্রি সীমা)।';
               else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
               else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
-              throw new Error(msg);
+              throw _httpError(msg, r.status);
             });
           }
           return r.blob();
@@ -659,6 +767,64 @@
       }).then(function (blob) { results.push(blob); });
     });
     return chain.then(function () { return new Blob(results, { type: 'audio/mpeg' }); });
+  }
+
+  /* ---------- key check (Phase 17) ----------
+     Cheap READ-ONLY validation — never a TTS generation, so no credits
+     are burned. ElevenLabs: GET /v1/user; Fish: GET /model?page_size=1;
+     Cartesia: GET /voices?limit=1; Gemini: GET /v1beta/models?key=...
+     checkApiKey() resolves { ok, status, message } (it never rejects
+     for HTTP errors — the page shows the honest result inline).
+     recordKeyCheckResult() stores lastChecked + checkOk on the saved
+     entry so the dropdown can show a ✅ / ⚠️ badge. Saving is never
+     blocked by a failed check — the key is saved anyway with a
+     "যাচাই ব্যর্থ" badge. */
+  function _checkMessage(status) {
+    if (status === 200) return '✅ Key কাজ করছে';
+    if (status === 400) return 'key ভুল বা মেয়াদ শেষ।';
+    if (status === 401) return 'key ভুল বা মেয়াদ শেষ।';
+    if (status === 402) return 'ক্রেডিট শেষ।';
+    if (status === 403) return 'key-র অনুমতি নেই — API সক্রিয় আছে কি না দেখুন।';
+    if (status === 429) return 'বেশি অনুরোধ হচ্ছে — একটু পরে আবার চেষ্টা করুন।';
+    if (status === 0) return 'নেটওয়ার্ক সমস্যা — ইন্টারনেট যাচাই করুন।';
+    return 'যাচাই ব্যর্থ (' + status + ')।';
+  }
+  function checkApiKey(engine, key) {
+    var k = (key || '').trim();
+    if (k.length < 10) return Promise.resolve({ ok: false, status: 0, message: 'সঠিক key দিন (অন্তত ১০ অক্ষর)।' });
+    var url, headers;
+    if (engine === 'elevenlabs') { url = ELEVEN_BASE + '/user'; headers = { 'xi-api-key': k }; }
+    else if (engine === 'fish') { url = FISH_BASE + '/model?page_size=1'; headers = { 'Authorization': 'Bearer ' + k }; }
+    else if (engine === 'cartesia') { url = CARTESIA_BASE + '/voices?limit=1'; headers = cartesiaHeaders(k); }
+    else if (engine === 'gemini') { url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k); headers = {}; }
+    else return Promise.resolve({ ok: false, status: 0, message: 'অজানা ইঞ্জিন।' });
+    return fetch(url, { headers: headers }).then(function (r) {
+      return { ok: r.ok, status: r.status, message: r.ok ? '✅ Key কাজ করছে' : _checkMessage(r.status) };
+    }, function () {
+      return { ok: false, status: 0, message: _checkMessage(0) };
+    });
+  }
+  function recordKeyCheckResult(engine, key, result) {
+    var k = (key || '').trim();
+    if (!k) return false;
+    var list = _readKeyList(engine);
+    var found = false;
+    list.forEach(function (e) {
+      if (e.key === k) {
+        e.lastChecked = Date.now();
+        e.checkOk = !!(result && result.ok);
+        e.checkStatus = (result && result.status) || 0;
+        found = true;
+      }
+    });
+    if (found) _writeKeyList(engine, list);
+    return found;
+  }
+  function checkBadgeFor(entry) {
+    if (!entry) return '';
+    if (entry.checkOk === true) return ' ✅';
+    if (entry.checkOk === false) return ' ⚠️';
+    return '';
   }
 
   /* ---------- small helpers ---------- */
@@ -1218,7 +1384,14 @@
        v3.0: languageCode 'bn-BD' (Bengali–Bangladesh, GA) is sent so the
        model does not guess the language; each request is counted locally
        because the free tier is only ~10/day — the caller shows the
-       counter before the user starts a 12-scene video. */
+       counter before the user starts a 12-scene video.
+       auto-failover (Phase 17): tries the saved keys in order. */
+    return _withKeyFailover('gemini', opts.apiKey, function (entry) {
+      var o = {}; for (var k in opts) o[k] = opts[k]; o.apiKey = entry.key;
+      return _geminiTtsWavWithKey(o);
+    }, 'Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _geminiTtsWavWithKey(opts) {
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -1248,7 +1421,7 @@
               var msg = 'Gemini TTS ব্যর্থ (' + r.status + ')';
               if (r.status === 429) msg += ' — ফ্রি দৈনিক সীমা (~১০টি অনুরোধ/দিন) শেষ হতে পারে। আগামীকাল আবার চেষ্টা করুন, অথবা ElevenLabs / Edge ভয়েস ব্যবহার করুন।';
               else { try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {} }
-              throw new Error(msg + ' — key / কোটা যাচাই করুন।');
+              throw _httpError(msg + ' — key / কোটা যাচাই করুন।', r.status);
             });
           }
           return r.json();
@@ -1273,7 +1446,14 @@
        voiceB, apiKey }. Narration lines starting with "A:" / "B:" (or
        "১:" / "২:") become Speaker 1 / Speaker 2; lines without a prefix
        are Speaker 1. ONE request for the whole scene (the free tier is
-       ~10/day — dialogue is one scene = one request, like single voice). */
+       ~10/day — dialogue is one scene = one request, like single voice).
+       auto-failover (Phase 17): tries the saved keys in order. */
+    return _withKeyFailover('gemini', opts.apiKey, function (entry) {
+      var o = {}; for (var k in opts) o[k] = opts[k]; o.apiKey = entry.key;
+      return _geminiTtsDialogueWavWithKey(o);
+    }, 'Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।');
+  }
+  function _geminiTtsDialogueWavWithKey(opts) {
     if (!opts.apiKey || opts.apiKey.trim().length < 10) {
       return Promise.reject(new Error('Gemini key দেওয়া হয়নি। আপনার নিজের Gemini API key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
@@ -1312,7 +1492,7 @@
           var msg = 'Gemini সংলাপ ব্যর্থ (' + r.status + ')';
           if (r.status === 429) msg += ' — ফ্রি দৈনিক সীমা (~১০টি/দিন) শেষ হতে পারে।';
           else { try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {} }
-          throw new Error(msg);
+          throw _httpError(msg, r.status);
         });
       }
       return r.json();
@@ -1581,6 +1761,15 @@
     getActiveKey: getActiveKey,
     addKeyEntry: addKeyEntry,
     deleteKeyEntry: deleteKeyEntry,
-    maskApiKey: maskApiKey
+    maskApiKey: maskApiKey,
+    /* automatic key failover + key check (Phase 17): failoverNote()
+       builds the Bangla note for a result that used a fallback key;
+       checkApiKey() is a cheap read-only validation (no TTS, no
+       credits burned); recordKeyCheckResult() stores the outcome on
+       the saved entry so the dropdown can show a ✅ / ⚠️ badge */
+    failoverNote: failoverNote,
+    checkApiKey: checkApiKey,
+    recordKeyCheckResult: recordKeyCheckResult,
+    checkBadgeFor: checkBadgeFor
   };
 })(window);

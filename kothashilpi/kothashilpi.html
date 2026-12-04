@@ -264,8 +264,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px">
         <select id="geminiKeySel" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnCheckGeminiKey">🔍 যাচাই করুন</button>
         <button type="button" class="btn ghost" id="btnDelGeminiKey">🗑 মুছুন</button>
       </div>
+      <div class="muted" id="geminiKeyCheck"></div>
       <div class="muted"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔑 API Key নিন — Google AI Studio</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
       <div class="muted" id="keyState"></div>
     </div>
@@ -289,8 +291,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px">
         <select id="elevenKeySel" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnCheckElevenKey">🔍 যাচাই করুন</button>
         <button type="button" class="btn ghost" id="btnDelElevenKey">🗑 মুছুন</button>
       </div>
+      <div class="muted" id="elevenKeyCheck"></div>
       <div class="muted"><a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">🔑 API Key নিন — ElevenLabs (Dashboard → Developers → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক লাইসেন্স নেই। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
       <div class="muted" id="elevenKeyState"></div>
     </div>
@@ -314,8 +318,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px">
         <select id="cartesiaKeySel" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnCheckCartesiaKey">🔍 যাচাই করুন</button>
         <button type="button" class="btn ghost" id="btnDelCartesiaKey">🗑 মুছুন</button>
       </div>
+      <div class="muted" id="cartesiaKeyCheck"></div>
       <div class="muted"><a href="https://play.cartesia.ai/" target="_blank" rel="noopener">🔑 API Key নিন — Cartesia (Playground → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি ক্রেডিট দিয়ে শুরু। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
       <div class="muted" id="cartesiaKeyState"></div>
     </div>
@@ -339,8 +345,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div style="display:flex; gap:8px; margin-top:8px">
         <select id="fishKeySel" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnCheckFishKey">🔍 যাচাই করুন</button>
         <button type="button" class="btn ghost" id="btnDelFishKey">🗑 মুছুন</button>
       </div>
+      <div class="muted" id="fishKeyCheck"></div>
       <div class="muted"><a href="https://fish.audio/app/api-keys/" target="_blank" rel="noopener">🔑 API Key নিন — Fish Audio (Dashboard → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি s3-pro-free মডেলে চলে। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
       <div class="muted" id="fishKeyState"></div>
     </div>
@@ -461,7 +469,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       list.forEach(function (e) {
         var o = document.createElement('option');
         o.value = e.id;
-        o.textContent = e.label + ' (' + TTS.maskApiKey(e.key) + ')';
+        o.textContent = e.label + ' (' + TTS.maskApiKey(e.key) + ')' + TTS.checkBadgeFor(e);
         if (e.id === active) o.selected = true;
         sel.appendChild(o);
       });
@@ -476,7 +484,41 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     refreshKeySel('cartesia', $('cartesiaKeySel'), $('cartesiaKeyState'));
     refreshKeySel('fish', $('fishKeySel'), $('fishKeyState'));
   }
-  function wireKeyBox(engine, keyInputId, labelInputId, selId, saveBtnId, delBtnId, engineBn) {
+  /* auto-failover note (Phase 17): if a result used a fallback key,
+     refresh the key dropdown (the active key moved) and return the
+     Bangla note to append to the status line */
+  function foNote(res) {
+    if (!res || !res.fellBack) return '';
+    refreshKeyState();
+    return ' — ' + TTS.failoverNote(res);
+  }
+  /* key check (Phase 17): "🔍 যাচাই করুন" — checks the typed key if
+     there is one, otherwise the selected saved key. Cheap read-only
+     call (no TTS, no credits). The outcome is recorded on the saved
+     entry so the dropdown shows a ✅ / ⚠️ badge. */
+  function runKeyCheck(engine, keyInputId, checkElId, engineBn) {
+    var typed = $(keyInputId).value.trim();
+    var key = typed;
+    if (!key) {
+      var list = TTS.getKeyEntries(engine);
+      var aid = TTS.getActiveKeyId(engine);
+      var cur = null;
+      list.forEach(function (e) { if (e.id === aid) cur = e; });
+      if (!cur && list.length) cur = list[0];
+      if (!cur) { setStatus(engineBn + ' যাচাই করার মতো কোনো key নেই — উপরে key লিখুন।', 'err'); return; }
+      key = cur.key;
+    }
+    var el = $(checkElId);
+    if (el) el.textContent = 'যাচাই করা হচ্ছে…';
+    setStatus(engineBn + ' key যাচাই করা হচ্ছে…', 'busy');
+    TTS.checkApiKey(engine, key).then(function (res) {
+      TTS.recordKeyCheckResult(engine, key, res);
+      refreshKeyState();
+      if (el) el.textContent = res.ok ? '✅ Key কাজ করছে' : '⚠️ যাচাই ব্যর্থ: ' + res.message;
+      setStatus(res.ok ? engineBn + ' key কাজ করছে ✅' : '⚠️ ' + engineBn + ' key যাচাই ব্যর্থ: ' + res.message, res.ok ? 'ok' : 'err');
+    });
+  }
+  function wireKeyBox(engine, keyInputId, labelInputId, selId, saveBtnId, delBtnId, engineBn, checkBtnId, checkElId) {
     $(saveBtnId).addEventListener('click', function () {
       var key = $(keyInputId).value.trim();
       if (!key) { setStatus(engineBn + ' key লিখুন — key-র ঘরে পেস্ট করুন।', 'err'); return; }
@@ -485,7 +527,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       $(keyInputId).value = '';
       $(labelInputId).value = '';
       refreshKeyState();
-      setStatus(engineBn + ' key যোগ হয়েছে — "' + r.entry.label + '" এখন সক্রিয় (শুধু এই ব্রাউজারে)।', 'ok');
+      setStatus(engineBn + ' key যোগ হয়েছে — "' + r.entry.label + '" এখন সক্রিয় (শুধু এই ব্রাউজারে)। যাচাই করা হচ্ছে…', 'ok');
+      /* save is never blocked by a failed check — the key stays saved
+         with a ⚠️ badge and an unmissable warning */
+      TTS.checkApiKey(engine, key).then(function (res) {
+        TTS.recordKeyCheckResult(engine, key, res);
+        refreshKeyState();
+        var el = $(checkElId);
+        if (el) el.textContent = res.ok ? '✅ Key কাজ করছে' : '⚠️ যাচাই ব্যর্থ: ' + res.message;
+        if (res.ok) setStatus(engineBn + ' key যোগ হয়েছে — "' + r.entry.label + '" এখন সক্রিয়। ✅ যাচাই হয়েছে — key কাজ করছে।', 'ok');
+        else setStatus('⚠️ "' + r.entry.label + '" key সংরক্ষণ হয়েছে, কিন্তু যাচাই ব্যর্থ (' + res.message + ') — তবুও তালিকায় আছে, ড্রপডাউনে ⚠️ দেখাবে। key ঠিক আছে কি না যাচাই করে নিন।', 'err');
+      });
+    });
+    if (checkBtnId) $(checkBtnId).addEventListener('click', function () {
+      runKeyCheck(engine, keyInputId, checkElId, engineBn);
     });
     $(selId).addEventListener('change', function () {
       if (!$(selId).value) return;
@@ -552,10 +607,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   $('ttsText').addEventListener('input', function () {
     $('charCount').textContent = $('ttsText').value.length + ' অক্ষর';
   });
-  wireKeyBox('gemini', 'geminiKey', 'geminiKeyLabel', 'geminiKeySel', 'btnSaveKey', 'btnDelGeminiKey', 'Gemini');
-  wireKeyBox('elevenlabs', 'elevenKey', 'elevenKeyLabel', 'elevenKeySel', 'btnSaveElevenKey', 'btnDelElevenKey', 'ElevenLabs');
-  wireKeyBox('cartesia', 'cartesiaKey', 'cartesiaKeyLabel', 'cartesiaKeySel', 'btnSaveCartesiaKey', 'btnDelCartesiaKey', 'Cartesia');
-  wireKeyBox('fish', 'fishKey', 'fishKeyLabel', 'fishKeySel', 'btnSaveFishKey', 'btnDelFishKey', 'Fish Audio');
+  wireKeyBox('gemini', 'geminiKey', 'geminiKeyLabel', 'geminiKeySel', 'btnSaveKey', 'btnDelGeminiKey', 'Gemini', 'btnCheckGeminiKey', 'geminiKeyCheck');
+  wireKeyBox('elevenlabs', 'elevenKey', 'elevenKeyLabel', 'elevenKeySel', 'btnSaveElevenKey', 'btnDelElevenKey', 'ElevenLabs', 'btnCheckElevenKey', 'elevenKeyCheck');
+  wireKeyBox('cartesia', 'cartesiaKey', 'cartesiaKeyLabel', 'cartesiaKeySel', 'btnSaveCartesiaKey', 'btnDelCartesiaKey', 'Cartesia', 'btnCheckCartesiaKey', 'cartesiaKeyCheck');
+  wireKeyBox('fish', 'fishKey', 'fishKeyLabel', 'fishKeySel', 'btnSaveFishKey', 'btnDelFishKey', 'Fish Audio', 'btnCheckFishKey', 'fishKeyCheck');
   $('btnLoadElevenVoices').addEventListener('click', function () {
     var key = TTS.getElevenKey() || $('elevenKey').value.trim();
     if (!key) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
@@ -569,7 +624,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         o.value = v.id; o.textContent = v.label;
         sel.appendChild(o);
       });
-      setStatus(voices.length + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+      setStatus(voices.length + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন।' + foNote(voices), 'ok');
     }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
   $('btnLoadCartesiaVoices').addEventListener('click', function () {
@@ -585,7 +640,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         o.value = v.id; o.textContent = v.label;
         sel.appendChild(o);
       });
-      setStatus(voices.length + 'টি Cartesia ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+      setStatus(voices.length + 'টি Cartesia ভয়েস পাওয়া গেছে — শুনে বাছুন।' + foNote(voices), 'ok');
     }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
   $('btnLoadFishVoices').addEventListener('click', function () {
@@ -602,7 +657,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         sel.appendChild(o);
       });
       var ownN = voices.filter(function (v) { return v.source === 'own'; }).length;
-      setStatus(voices.length + 'টি Fish Audio ভয়েস পাওয়া গেছে (নিজের ' + ownN + 'টি, পাবলিক ' + (voices.length - ownN) + 'টি) — শুনে বাছুন।', 'ok');
+      setStatus(voices.length + 'টি Fish Audio ভয়েস পাওয়া গেছে (নিজের ' + ownN + 'টি, পাবলিক ' + (voices.length - ownN) + 'টি) — শুনে বাছুন।' + foNote(voices), 'ok');
     }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
   $('btnPreviewEleven').addEventListener('click', function () {
@@ -613,7 +668,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     setStatus('ElevenLabs ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
     TTS.elevenLabsTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
       .then(function (blob) {
-        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।' + foNote(blob), 'ok');
       })
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
@@ -626,7 +681,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     setStatus('Cartesia ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
     TTS.cartesiaTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
       .then(function (blob) {
-        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।' + foNote(blob), 'ok');
       })
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
@@ -638,7 +693,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     setStatus('Fish Audio ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
     TTS.fishTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
       .then(function (blob) {
-        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।' + foNote(blob), 'ok');
       })
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
@@ -725,7 +780,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         onProgress: function (i, n) { setStatus('ElevenLabs TTS… অংশ ' + i + '/' + n, 'busy'); }
       }).then(function (blob) {
         if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
-          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।' + foNote(blob), 'ok');
         } else {
           setStatus('ElevenLabs খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
         }
@@ -748,7 +803,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         onProgress: function (i, n) { setStatus('Cartesia TTS… অংশ ' + i + '/' + n, 'busy'); }
       }).then(function (blob) {
         if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
-          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।' + foNote(blob), 'ok');
         } else {
           setStatus('Cartesia খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
         }
@@ -770,7 +825,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         onProgress: function (i, n) { setStatus('Fish Audio TTS… অংশ ' + i + '/' + n, 'busy'); }
       }).then(function (blob) {
         if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
-          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।' + foNote(blob), 'ok');
         } else {
           setStatus('Fish Audio খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
         }
@@ -789,7 +844,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       onProgress: function (i, n) { setStatus('Gemini TTS… অংশ ' + i + '/' + n, 'busy'); }
     }).then(function (blob) {
       showAudio(blob, 'audio/wav', 'kothashilpi-' + Date.now() + '.wav');
-      setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+      setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।' + foNote(blob), 'ok');
     }).catch(function (err) {
       setStatus(err.message || String(err), 'err');
     }).finally(function () { btn.disabled = false; });
