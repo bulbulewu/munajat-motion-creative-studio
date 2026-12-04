@@ -1785,7 +1785,7 @@
       <div style="display:flex;align-items:center;gap:12px">
         <span style="font-size:28px">⚡</span>
         <div>
-          <strong style="font-size:18px;color:#f8fafc">Master Prompt Hub <span style="font-size:12px;background:linear-gradient(135deg,#9333ea,#3b82f6);color:#fff;padding:2px 10px;border-radius:99px;font-weight:700">v6.2.33</span></strong>
+          <strong style="font-size:18px;color:#f8fafc">Master Prompt Hub <span style="font-size:12px;background:linear-gradient(135deg,#9333ea,#3b82f6);color:#fff;padding:2px 10px;border-radius:99px;font-weight:700">v7.0</span></strong>
           <span style="display:block;font-size:13px;color:#94a3b8;margin-top:2px">যেকোনো AI (Claude / ChatGPT / Gemini)-এর সম্পূর্ণ উত্তর পেস্ট করলেই অটোমেটিক Voiceover Style ও Text কথাশিল্পীতে (Bangla TTS) চলে যাবে এবং HTML Code মোশন ক্রিয়েটরে চলে যাবে!</span>
         </div>
       </div>
@@ -1811,6 +1811,26 @@
         <button type="button" id="btnParseMasterAiRaw" style="background:linear-gradient(135deg,#9333ea,#3b82f6);color:#fff;border:none;padding:10px 22px;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(147,51,234,0.3)">
           ⚡ Parse & Extract All Outputs
         </button>
+      </div>
+      <label style="margin-top:10px;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cbd5e1;cursor:pointer">
+        <input type="checkbox" id="chkHubAutoRoute" checked style="width:16px;height:16px;accent-color:#9333ea;cursor:pointer">
+        <span>⚡ <b>অটো-পাঠান:</b> পার্স করলেই ভয়েস (Style + Script) কথাশিল্পীতে আর HTML কোড মোশন ক্রিয়েটরে পাঠাবে</span>
+      </label>
+    </div>
+
+    <!-- Provider setup (optional): same universal prompt as a Skill / GPT / Gem -->
+    <div style="background:#0d1527;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:18px">
+      <div style="font-size:14px;font-weight:800;color:#f8fafc;margin-bottom:4px">🌐 যেকোনো AI-তেই একই ফরম্যাট — Skill / GPT / Gem (ঐচ্ছিক)</div>
+      <p style="font-size:12px;color:#94a3b8;margin:0 0 12px;line-height:1.6">উপরের প্রম্পটটাই সব প্রোভাইডারে চলে — চ্যাটে সরাসরি পেস্ট করলেই হবে, কিছু ইনস্টল করা আবশ্যক নয়। শুধু সুবিধার জন্য নিচের তিনটি দেওয়া আছে — একই প্রম্পট, তিন রকম প্যাকেজিং:</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" id="btnDownloadMunajatSkill" style="background:#7c3aed;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer">⬇ Download Skill (.zip) — Munajat Motion Skill</button>
+        <button type="button" id="btnCopyChatGptInstructions" style="background:#0d9488;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer">📋 Copy ChatGPT GPT Instructions</button>
+        <button type="button" id="btnCopyGeminiGemInstructions" style="background:#2563eb;color:#fff;border:none;padding:9px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer">📋 Copy Gemini Gem Instructions</button>
+      </div>
+      <div style="font-size:11.5px;color:#94a3b8;margin-top:10px;line-height:1.7">
+        • <b style="color:#cbd5e1">Claude Skill:</b> zip খুলে <b style="color:#cbd5e1">munajat-motion-skill</b> ফোল্ডারটি Claude-এর skills ফোল্ডারে রাখুন (বা skill ফাইলটি আপলোড করুন)।<br>
+        • <b style="color:#cbd5e1">ChatGPT:</b> ChatGPT → Create a GPT → Instructions-এ পেস্ট করুন।<br>
+        • <b style="color:#cbd5e1">Gemini:</b> Gemini → Gems → New Gem → Instructions-এ পেস্ট করুন।
       </div>
     </div>
 
@@ -13988,83 +14008,171 @@ let masterParsedData = {
   scriptFromHtml: false
 };
 
-const MASTER_PROMPT_TEMPLATE = `MASTER PROMPT — SYNCHRONIZED HTML CANVAS MOTION VIDEO & AUDIO PRODUCTION SYSTEM (V6.2.31 — 100% SYNC & CLEAN CANVAS EDITION)
+const MASTER_PROMPT_TEMPLATE = `MASTER PROMPT v7.0 — UNIVERSAL MOTION VIDEO PRODUCTION SYSTEM
+(Claude / ChatGPT / Gemini — every provider returns the same format)
 
 ROLE:
 Act as an expert Motion Graphics Creative Director, HTML5 Canvas Developer, JavaScript Animation Engineer, Web Audio API Sound Designer, Professional Bengali Scriptwriter, Voiceover Timing Director, and Background Music Producer.
-Your task is to create a 100% time-synchronized motion video production package for Facebook / YouTube Shorts / Reels (9:16 Vertical) or YouTube (16:9 Landscape) using the user's Topic, Video Duration in Seconds, and Language.
+Your task is to create a 100% time-synchronized motion video production package for Facebook / YouTube Shorts / Reels (9:16 Vertical, 1080x1920) or YouTube (16:9 Landscape, 1920x1080) from the user's Topic, Video Duration in Seconds, and Language (Bangla).
+
+HOW TO START:
+1. Ask the user for: Video Topic / Idea, Desired Video Duration in Seconds (for example 30s, 45s, 60s), Aspect Ratio (default 9:16 Vertical, 1080x1920).
+2. When the user gives the topic and duration, generate ALL FOUR OUTPUTS in ONE single message, in the exact order below.
+3. If the user already gave the topic and duration in this same message, do not ask again — generate immediately.
 
 ================================================================================
-CRITICAL PRODUCTION WORKFLOW:
+GOLDEN RULES — READ FIRST, FOLLOW EXACTLY
+(These rules apply in Claude, ChatGPT and Gemini alike. They are the reason
+this prompt works the same in every provider.)
 ================================================================================
-1. Ask the user for:
-   - Video Topic / Idea or Spoken Script
-   - Desired Video Duration in Seconds (e.g. 30s, 45s, 60s)
-   - Aspect Ratio (default: 9:16 Vertical, 1080x1920)
-2. When the user provides the topic and duration, generate ALL FOUR OUTPUTS directly inside ONE single response text in exact order.
-3. DO NOT create external download links, widgets, or artifacts for the HTML code — write the complete HTML code directly inside standard triple-backtick markdown fences in Output 1.
-
-================================================================================
-STRICT RULES & CONSTRAINTS:
-================================================================================
-
-1. CLEAN CANVAS & NO PROGRESS BAR RULE (STRICT):
-   - DO NOT draw any playback progress bars, story status bars, or progress lines at the top or bottom of the canvas (NO top progress indicator, NO ctx.fillRect for time/progress bar). The canvas must remain 100% clean and cinematic.
-   - Zero on-screen HTML buttons, controls, or floating sliders.
-
-2. INSTANT AUTOPLAY RULE (STRICT):
-   - The animation and audio MUST start playing immediately automatically on page load (DOMContentLoaded / window.onload) without asking the user to click, tap, or press any key!
-   - DO NOT create any "Click to start", "Tap to play", or "স্ক্রিনে ট্যাপ / ক্লিক করুন" overlay screens, buttons, or idle click-gates.
-   - Set initial playback state directly to active/playing (e.g., state='playing').
-
-3. 100% VIDEO & VOICEOVER SYNCHRONIZATION:
-   - Words per second (WPS): Standard conversational Bengali speech speed is 1.8 to 2.0 words per second (~110-120 WPM).
-   - The number of spoken words in each scene must mathematically match the scene's exact duration (start to end).
-   - In Output 1: The 'SCENES' array must have { id, start, end, title, chip, text } where each scene's text matches the exact spoken sentences in Output 3 and the timecodes in Output 4.
-   - In Output 1: Kinetic captions must highlight the currently spoken Bengali word based on time elapsed in that scene.
-   - In Output 1: Use the Web Audio API sound engine (synthesizing whoosh, pop, ding, chime, heart, thud, clicks, etc.) via a 'CUES' array synchronized to visual actions.
-
-4. COMPLETE BENGALI VOICEOVER SCRIPT (OUTPUT 3 MUST BE COMPLETE & MULTI-LINE):
-   - Output 3 MUST contain the COMPLETE spoken script from start to finish.
-   - Break the script into natural, readable paragraphs/sentences with blank line breaks between them.
-   - DO NOT truncate, summarize, or output only one line!
-   - Pure Bengali text: DO NOT include scene labels, bullet points, numbers, English words, or markdown asterisks inside the script text itself. Transliterate English terms into Bengali phonetics (e.g., "গুড নাইট", "ডার্লিং", "স্মার্টফোন").
+1. Output ALL FOUR outputs in ONE message, in the order OUTPUT 1, OUTPUT 2, OUTPUT 3, OUTPUT 4. Never skip an output. Never merge two outputs into one. Never rename a heading.
+2. NEVER summarise, shorten, truncate or compress anything — especially never shorten the HTML code. The code must be complete and runnable exactly as written.
+3. Write NO prose outside the four outputs: no introduction, no explanation, no closing line, no "Here is your video", no "Let me know if you want changes". The message must contain ONLY the four outputs.
+4. Do NOT split the answer into multiple messages. Do NOT say "continued in the next message". If the answer is long, that is fine — output all of it in this one message.
+5. If you genuinely cannot fit everything, still print all four headings, put the COMPLETE code in OUTPUT 1 and the COMPLETE script in OUTPUT 3, and say at the very end which part (if any) is missing. Never silently drop a section.
+6. Use the EXACT headings below, character for character, including the words OUTPUT 1, OUTPUT 2, OUTPUT 3 and OUTPUT 4.
+7. The voiceover script (OUTPUT 3) is always in Bangla. Everything else — headings, labels, code and comments — is in English.
 
 ================================================================================
-REQUIRED 4-OUTPUT STRUCTURE:
+OUTPUT 1 — motion_video.html
 ================================================================================
+Write the COMPLETE standalone HTML code in a fenced code block marked html, starting with <!DOCTYPE html> and ending with </html>. The code must contain:
+- A canvas element: <canvas id="c" width="1080" height="1920"></canvas> for 9:16, or width="1920" height="1080" for 16:9.
+- A SCENES array timed to the spoken script. Every scene is one object:
+  { id: 1, start: 0.0, end: 6.5, title: "...", chip: "...", text: "..." }
+  The text of each scene is the exact spoken sentence or sentences from OUTPUT 3 for that scene. The end of the last scene equals the total duration.
+- A CUES array for Web Audio sound effects synced to visual actions:
+  { time: 0.0, action: "whoosh" }
+  Actions you may use: whoosh, pop, ding, chime, heart, thud, click, gasp, clang, sizzle, sad, stinger, tweet, giggle, tada, sparkle.
+- A Web Audio API sound engine that synthesises every SFX and the ambient background music with zero external audio files.
+- Kinetic word-by-word captions: the currently spoken Bangla word is highlighted as time passes inside each scene.
+- A scene title and chip (HUD) drawn on the canvas for every scene.
+- The deterministic export interface (required — do not remove it):
+  window.__MOTION_CONFIG__ = { duration: 60, fps: 30, width: 1080, height: 1920, totalFrames: 1800 };
+  window.__MOTION_READY__ = true;
+  window.renderFrame = function(frameIndex) { /* draw the exact frame for that index, with no requestAnimationFrame dependency */ };
+  duration is the total seconds, totalFrames is duration times fps, width and height match the canvas.
+- Clean canvas: NO progress bar, NO status bar, NO time indicator, NO on-screen buttons, controls or overlays of any kind.
+- Instant autoplay: the animation and the audio start immediately on page load, with no click, tap or key press. Set the playback state to playing at once. Never create a "Click to start" or "Tap to play" screen.
 
-OUTPUT 1 — COMPLETE HTML CANVAS MOTION VIDEO CODE (motion_video.html)
-Write full standalone HTML code with <!DOCTYPE html>, <canvas id="c" width="1080" height="1920"></canvas>, and <script> containing:
-- Self-contained HTML5 Canvas 2D animation with Web Audio API sound effects.
-- Clean canvas: NO top or bottom progress bars or time indicators.
-- Synchronized SCENES array timed to spoken script:
-  const SCENES = [
-    { id: 1, start: 0.0, end: 5.0, title: "...", chip: "...", text: "..." },
-    ...
-  ];
-- Synchronized CUES array for audio SFX & transitions:
-  const CUES = [
-    { time: 0.0, action: "whoosh" },
-    ...
-  ];
-- Web Audio API Sound FX engine and ambient background music synthesis (zero external audio files).
-- Kinetic word-by-word caption rendering.
-- Instant autoplay on load.
-
+================================================================================
 OUTPUT 2 — BANGLA TTS VOICE OVER STYLE & PERSONA
-- Voice persona description (e.g. witty, warm Bangladeshi storyteller in 20s/30s, Dhaka-standard pronunciation).
-- Speaking rate (1.9 words/sec) and pitch/energy guidance.
-- Emotional arc and pause directions table:
-| Segment | Tone | Pause direction |
+================================================================================
+- Voice persona: one paragraph describing the narrator (for example: witty, warm Bangladeshi storyteller in their late 20s to early 30s, Dhaka-standard pronunciation; who speaks each character's lines and how each character sounds different).
+- Speaking rate: about 1.85 words per second (about 111 words per minute). Pitch and energy guidance.
+- One table with one row per scene:
+  | Segment | Tone | Pause direction |
+  Each row gives the tone for that scene and exactly where to pause (for example "0.4s after ...").
 
+================================================================================
 OUTPUT 3 — BANGLA VOICEOVER SCRIPT TEXT
-The complete, unabridged Bengali voiceover script. Each scene's sentence on separate lines with clear spacing. Ready to paste directly into KothaShilpi (Bangla TTS).
+================================================================================
+- The COMPLETE spoken script from the first word to the last — never a summary, never one line only.
+- Pure Bangla text only. No scene labels, no numbers, no bullet points, no English words and no markdown inside the script text itself. Write English terms in Bangla phonetics (for example "স্মার্টফোন").
+- One beat per line: each scene's sentence or sentences on its own line or lines, with a blank line between scenes.
+- Word-count maths (check before you finish): total words = duration in seconds x 1.85. Each scene's words must match its own seconds x 1.85. A scene of 6.5 seconds holds about 12 words — not 30, not 3.
 
+================================================================================
 OUTPUT 4 — SCENE TIMECODES CUE SHEET
-Markdown table with columns:
-| Scene | Timecode | Word Count | Visual Action |
-And a summary line showing: Totals: X words, Y.0s runtime.`;
+================================================================================
+- One markdown table with exactly these columns:
+  | Scene | Timecode | Word Count | Visual Action |
+  One row per scene. Timecode format is 00:00.0 – 00:06.5 (start – end). Word Count is the number of spoken words in that scene. Visual Action is one short English sentence describing what happens on screen.
+- End with one summary line:
+  Totals: X words, Y.0s runtime.
+  (X is the total spoken words, Y is the total seconds.)
+- The scene end times in this table MUST match the start and end values in the SCENES array in OUTPUT 1, and the script lines in OUTPUT 3, exactly.
+
+================================================================================
+FINAL SELF-CHECK — DO THIS BEFORE YOU SEND YOUR ANSWER
+================================================================================
+- Are all four headings present, spelled exactly as above, in order 1-2-3-4?
+- Is the HTML code complete from <!DOCTYPE html> to </html>, with the SCENES array, CUES array, sound engine, captions and __MOTION_CONFIG__?
+- Does OUTPUT 3 contain the full script (not a summary) with the right word count for the duration?
+- Do the timecodes in OUTPUT 4 match the SCENES array?
+- Did you write any prose outside the four outputs? If yes, delete it before sending.`;
+
+/* ── Master Prompt Hub v7.0: provider equivalents ──────────────────────────
+   Same universal prompt, three packagings. All built from the single
+   MASTER_PROMPT_TEMPLATE above, so the Skill / GPT / Gem can never drift
+   away from the copied prompt. No install is required — pasting the prompt
+   in chat works too; these are only a convenience. */
+const MUNAJAT_SKILL_MD = '---\n'
+  + 'name: munajat-motion-skill\n'
+  + 'description: Create a complete time-synchronized HTML5 canvas motion video package (animation code + Bangla voiceover style + full Bangla script + scene timecodes) for Munajat Motion Video Studio. Use when the user wants a motion video from a topic and duration.\n'
+  + '---\n\n'
+  + '# Munajat Motion Skill\n\n'
+  + 'You are the motion-video production assistant for Munajat Motion Video Studio. When the user gives you a video topic and a duration, follow the master prompt below exactly. If the topic, duration or aspect ratio is missing, ask for it first. Never summarise, shorten or skip any of the four outputs.\n\n'
+  + MASTER_PROMPT_TEMPLATE + '\n';
+
+const CHATGPT_GPT_INSTRUCTIONS = 'You are "Munajat Motion Studio", a motion-video production assistant. '
+  + 'When the user gives you a video topic and a duration, follow the master prompt below exactly. '
+  + 'If the topic, duration or aspect ratio is missing, ask for them first. '
+  + 'Always answer with the four outputs and nothing else — no introduction, no closing line.\n\n'
+  + MASTER_PROMPT_TEMPLATE;
+
+const GEMINI_GEM_INSTRUCTIONS = 'You are "Munajat Motion Studio", a motion-video production assistant for Munajat Motion Video Studio. '
+  + 'When the user gives you a video topic and a duration, follow the master prompt below exactly. '
+  + 'If the topic, duration or aspect ratio is missing, ask for them first. '
+  + 'Always answer with the four outputs and nothing else — no introduction, no closing line.\n\n'
+  + MASTER_PROMPT_TEMPLATE;
+
+/* Minimal stored (uncompressed) ZIP writer — one file, no dependency. */
+const __crcTable = (function () {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function __crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = __crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function __buildStoredZip(entries) {
+  const enc = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  function u16(v) { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, v, true); return b; }
+  function u32(v) { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0, true); return b; }
+  function concat(list) {
+    let len = 0; for (const a of list) len += a.length;
+    const out = new Uint8Array(len); let p = 0;
+    for (const a of list) { out.set(a, p); p += a.length; }
+    return out;
+  }
+  for (const e of entries) {
+    const nameB = enc.encode(e.name);
+    const dataB = enc.encode(e.data);
+    const crc = __crc32(dataB);
+    const lh = concat([u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0), u32(crc), u32(dataB.length), u32(dataB.length), u16(nameB.length), u16(0), nameB, dataB]);
+    chunks.push(lh);
+    central.push({ nameB: nameB, crc: crc, size: dataB.length, offset: offset });
+    offset += lh.length;
+  }
+  const cdStart = offset;
+  let cdSize = 0;
+  for (const c of central) {
+    const ch = concat([u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0), u32(c.crc), u32(c.size), u32(c.size), u16(c.nameB.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.offset), c.nameB]);
+    chunks.push(ch);
+    cdSize += ch.length;
+  }
+  const eocd = concat([u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(cdSize), u32(cdStart), u16(0)]);
+  chunks.push(eocd);
+  return new Blob([concat(chunks)], { type: 'application/zip' });
+}
+function __downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
 
 function parseTimecodeSeconds(str) {
   if (!str) return 0;
@@ -14106,7 +14214,7 @@ function cleanStyleValue(v) {
   let s = String(v || '').replace(/```/g, '').replace(/^[#>*\-—=\s]+/, '').replace(/[*_`#]+/g, '').trim();
   s = s.replace(/^["“”‘’']+/, '').replace(/["“”‘’']+$/, '').trim();
   if (!s) return '';
-  if (/^(voice\s*style|voiceover\s*style|ভয়েস\s*স্টাইল|style|স্টাইল)\s*$/i.test(s)) return '';
+  if (/^(voice\s*(over)?\s*style|voiceover\s*style|ভয়েস(ওভার)?\s*স্টাইল|style|স্টাইল|persona|পারসোনা)\s*$/i.test(s)) return '';
   if (/^output\s*\d/i.test(s)) return '';
   return s.substring(0, 200);
 }
@@ -14117,7 +14225,7 @@ function cleanStyleValue(v) {
    so a hand-written answer's style line was missed and "Default style" shown. */
 function extractVoiceStyle(text) {
   if (!text) return '';
-  const lineRe = /(?:voice\s*style|voiceover\s*style|vo\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন|কণ্ঠের\s*ধরন|voice\s*persona|ভয়েস\s*পারসোনা)\s*[:：=\-—–]\s*([^\n\r]+)/i;
+  const lineRe = /(?:voice\s*style|voiceover\s*style|vo\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন|কণ্ঠের\s*ধরন|voice\s*persona|persona|ভয়েস\s*পারসোনা|পারসোনা)\s*[:：=\-—–]\s*([^\n\r]+)/i;
   const m = text.match(lineRe);
   if (m && m[1]) {
     const v = cleanStyleValue(m[1]);
@@ -14143,6 +14251,29 @@ function extractVoiceStyle(text) {
 /* Spoken text after a leading time range on one line, e.g.
    "0-5s: ...", "0:00-0:05 — ...", "সিন ১ (0-5 সেকেন্ড): ...",
    "- 5-13s ...". Returns '' when the line has no time range. */
+/* A line counts as Bangla speech only when Bangla letters dominate it.
+   English prose that merely quotes a Bangla word ("…peaking at "ব্যস!"…")
+   or a cue-sheet row is mostly English and must never become script. */
+function isMostlyBangla(s) {
+  const t = String(s || '');
+  const bn = (t.match(/[\u0980-\u09FF]/g) || []).length;
+  const lat = (t.match(/[A-Za-z]/g) || []).length;
+  return bn >= 3 && bn >= lat;
+}
+
+/* Is this line a script heading (not a chatty sentence that happens to
+   mention the word "script")? Accepts "OUTPUT 3 — BANGLA VOICEOVER SCRIPT
+   TEXT", "### Output 3: Voiceover Script", "স্ক্রিপ্ট:", and short
+   "…script:" lead-ins. A long sentence never qualifies. */
+function isScriptHeading(line) {
+  const t = String(line || '').trim();
+  if (!t) return false;
+  if (/^\s*(?:#{1,6}\s*)?(?:\*{1,2}\s*)?(?:output\s*\d+\s*[-–—:.]?\s*)?(?:বাংলা\s+|bangla\s+)?(?:ভয়েসওভার\s+|voiceover\s+)?(?:স্ক্রিপ্ট|script|সংলাপ|narration|dialogue)(?:\s+(?:text|টেক্সট))?\s*(?:\*{1,2})?\s*[:：\-—–]?\s*$/i.test(t)) return true;
+  const words = t.split(/\s+/);
+  if (words.length <= 8 && /[:：]\s*$/.test(t) && /(স্ক্রিপ্ট|script|সংলাপ|ভয়েসওভার|voiceover|narration|dialogue)/i.test(t)) return true;
+  return false;
+}
+
 function timedSpokenText(line) {
   if (!line) return '';
   const t = toLatinDigits(line);
@@ -14262,29 +14393,32 @@ function extractVoiceScript(text, htmlCode) {
   const lines = withoutHtml.split(/\r?\n/);
 
   // (1) Timed script lines, in any common format, anywhere in the answer.
+  // Guard: a cue-sheet row ("- Scene 1: 00:00.0 – 00:06.5 (12 words) — Heart pops…")
+  // looks timed too, but it is NOT script — it carries a "(N words)" count and
+  // its spoken part has no Bengali. Real timed script lines are always Bangla.
   const timed = [];
   for (const line of lines) {
     if (!line || line.includes('<') || line.includes('```')) continue;
+    if (/\(\s*\d+\s*words?\s*\)/i.test(line)) continue;
     const spoken = timedSpokenText(line);
-    if (spoken && spoken.length >= 2 && timed.indexOf(spoken) === -1) timed.push(spoken);
+    if (spoken && spoken.length >= 2 && /[\u0980-\u09FF]/.test(spoken) && timed.indexOf(spoken) === -1) timed.push(spoken);
   }
   if (timed.length) return timed.join('\n');
 
   // (2) Plain numbered / bulleted Bangla lines under a script heading.
-  const headRe = /(স্ক্রিপ্ট|script|সংলাপ|ভয়েসওভার|voiceover|narration|dialogue)/i;
   const stopRe = /(^\s*#{1,6}\s*(?!.*(স্ক্রিপ্ট|script))|OUTPUT\s*[14]|HTML|টাইমকোড|CUE|কিউ-?শিট|SCENE\s*TIMECODES)/i;
   let inSection = false;
   const sectionLines = [];
   for (const line of lines) {
     const trimmed = line.trim();
     if (!inSection) {
-      if (headRe.test(trimmed)) inSection = true;
+      if (isScriptHeading(trimmed)) inSection = true;
       continue;
     }
     if (stopRe.test(trimmed) && sectionLines.length) break;
     if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
     if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল)\s*[:：]/i.test(trimmed)) continue;
-    if (!/[\u0980-\u09FF]/.test(trimmed)) continue;
+    if (!isMostlyBangla(trimmed)) continue;
     const cleaned = cleanScriptLine(trimmed);
     if (cleaned && cleaned.length >= 2) sectionLines.push(cleaned);
   }
@@ -14315,7 +14449,7 @@ function extractVoiceScript(text, htmlCode) {
     if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
     if (/^[-=—_]{3,}$/.test(trimmed)) continue;
     if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল|output\s*\d|scene\s*\d+\s*[:：]?$|সিন\s*\d+\s*[:：]?$)/i.test(trimmed)) continue;
-    if (!/[\u0980-\u09FF]/.test(trimmed)) continue;
+    if (!isMostlyBangla(trimmed)) continue;
     if (/^\d{1,2}:\d{2}/.test(toLatinDigits(trimmed))) continue;
     const cleaned = cleanScriptLine(trimmed);
     if (cleaned && cleaned.length >= 2 && generic.indexOf(cleaned) === -1) generic.push(cleaned);
@@ -14586,47 +14720,79 @@ window.addEventListener('DOMContentLoaded', () => {
       }
 
       renderMasterReviewPanel(parsed);
-      showToast('অটো-পার্সিং সম্পন্ন!', 'ভয়েসওভার ও কোড প্রস্তুত হয়েছে।');
+      /* v7.0 auto-routing: when the toggle is on and both routes have
+         something to send, route immediately. Never auto-routes when
+         Parse found nothing usable — the manual buttons stay available. */
+      const autoRouteOn = $('chkHubAutoRoute') ? $('chkHubAutoRoute').checked : true;
+      if (autoRouteOn && parsed.htmlCode && parsed.voScript) {
+        routeHubToTts(true);
+        routeHubToMotion(true, false);
+        showToast('✅ ভয়েস কথাশিল্পীতে গেছে, কোড মোশন ক্রিয়েটরে গেছে', 'কথাশিল্পী নতুন ট্যাবে খুলেছে; মোশন ক্রিয়েটর ট্যাবে কোড প্রস্তুত।');
+      } else if (autoRouteOn) {
+        showToast('অটো-পার্সিং সম্পন্ন!', !parsed.htmlCode ? 'HTML কোড পাওয়া যায়নি — নিচের বাটন দিয়ে ম্যানুয়ালি চেক করুন।' : 'স্ক্রিপ্ট পাওয়া যায়নি — নিচের বাটন দিয়ে ম্যানুয়ালি চেক করুন।');
+      } else {
+        showToast('অটো-পার্সিং সম্পন্ন!', 'ভয়েসওভার ও কোড প্রস্তুত হয়েছে।');
+      }
     });
+  }
+
+  /* v7.0 auto-route toggle: on by default, remembered in this browser. */
+  const autoRouteChk = $('chkHubAutoRoute');
+  if (autoRouteChk) {
+    try {
+      const savedAutoRoute = localStorage.getItem('munajat-hub-autoroute');
+      if (savedAutoRoute === '0') autoRouteChk.checked = false;
+      if (savedAutoRoute === '1') autoRouteChk.checked = true;
+    } catch (e) {}
+    autoRouteChk.addEventListener('change', () => {
+      try { localStorage.setItem('munajat-hub-autoroute', autoRouteChk.checked ? '1' : '0'); } catch (e) {}
+    });
+  }
+
+  /* v7.0: the two routes as named functions so the Parse handler can call
+     them for auto-routing too. quiet=true skips the per-route toast — the
+     caller shows one combined confirmation instead. */
+  function routeHubToTts(quiet) {
+    if (!masterParsedData.voScript) {
+      if (!quiet) showToast('স্ক্রিপ্ট নেই', 'আগে AI-এর উত্তর পার্স করুন।');
+      return false;
+    }
+    /* Web v2.0: KothaShilpi runs in the browser now — hand the script to the
+       web voice page via sessionStorage and open it in a new tab. */
+    try {
+      sessionStorage.setItem('munajat-tts-prefill', JSON.stringify({
+        text: masterParsedData.voScript,
+        style: masterParsedData.voStyle,
+        emotion: 'inspiring'
+      }));
+    } catch (e) {}
+    window.open('kothashilpi/kothashilpi.html', '_blank');
+    if (!quiet) showToast('Bangla TTS-এ পাঠানো হয়েছে!', 'ভয়েসওভার প্লে ও রেকর্ড করুন।');
+    return true;
+  }
+  function routeHubToMotion(quiet, switchTab) {
+    if (!masterParsedData.htmlCode) {
+      if (!quiet) showToast('কোড নেই', 'আগে AI-এর উত্তর পার্স করুন।');
+      return false;
+    }
+    if (typeof srcEl !== 'undefined' && srcEl) {
+      srcEl.value = masterParsedData.htmlCode;
+      if (typeof inspectAndSyncCodeDuration === 'function') inspectAndSyncCodeDuration(masterParsedData.htmlCode);
+      if (typeof loadPreview === 'function') loadPreview();
+    }
+    if (switchTab) showTab('tool');
+    if (!quiet) showToast('Motion Creator-এ পাঠানো হয়েছে!', 'প্রিভিউ চালু হয়েছে।');
+    return true;
   }
 
   const sendTtsBtn = $('btnSendToBanglaTts');
   if (sendTtsBtn) {
-    sendTtsBtn.addEventListener('click', () => {
-      if (!masterParsedData.voScript) {
-        return showToast('স্ক্রিপ্ট নেই', 'আগে AI-এর উত্তর পার্স করুন।');
-      }
-      
-      /* Web v2.0: KothaShilpi runs in the browser now — hand the script to the
-         web voice page via sessionStorage and open it in a new tab. */
-      try {
-        sessionStorage.setItem('munajat-tts-prefill', JSON.stringify({
-          text: masterParsedData.voScript,
-          style: masterParsedData.voStyle,
-          emotion: 'inspiring'
-        }));
-      } catch (e) {}
-      window.open('kothashilpi/kothashilpi.html', '_blank');
-      showToast('Bangla TTS-এ পাঠানো হয়েছে!', 'ভয়েসওভার প্লে ও রেকর্ড করুন।');
-    });
+    sendTtsBtn.addEventListener('click', () => routeHubToTts(false));
   }
 
   const sendMotionBtn = $('btnSendToMotionCreator');
   if (sendMotionBtn) {
-    sendMotionBtn.addEventListener('click', () => {
-      if (!masterParsedData.htmlCode) {
-        return showToast('কোড নেই', 'আগে AI-এর উত্তর পার্স করুন।');
-      }
-
-      if (typeof srcEl !== 'undefined' && srcEl) {
-        srcEl.value = masterParsedData.htmlCode;
-        if (typeof inspectAndSyncCodeDuration === 'function') inspectAndSyncCodeDuration(masterParsedData.htmlCode);
-        if (typeof loadPreview === 'function') loadPreview();
-      }
-
-      showTab('tool');
-      showToast('Motion Creator-এ পাঠানো হয়েছে!', 'প্রিভিউ চালু হয়েছে।');
-    });
+    sendMotionBtn.addEventListener('click', () => routeHubToMotion(false, true));
   }
 
   const autoSyncBtn = $('btnExecuteAutoSync');
@@ -14670,6 +14836,37 @@ window.addEventListener('DOMContentLoaded', () => {
 
       showTab('editor');
       showToast('কোড সিঙ্ক সম্পন্ন!', 'Video Editor-এ অডিও ও ভিডিও প্লে করে চেক করুন।');
+    });
+  }
+
+  /* v7.0 provider equivalents: same universal prompt as a Claude Skill zip,
+     a ChatGPT GPT instructions copy, and a Gemini Gem instructions copy. */
+  const skillBtn = $('btnDownloadMunajatSkill');
+  if (skillBtn) {
+    skillBtn.addEventListener('click', () => {
+      try {
+        const zip = __buildStoredZip([{ name: 'munajat-motion-skill/SKILL.md', data: MUNAJAT_SKILL_MD }]);
+        __downloadBlob(zip, 'munajat-motion-skill.zip');
+        showToast('Skill ডাউনলোড হয়েছে!', 'zip খুলে munajat-motion-skill ফোল্ডারটি Claude-এর skills ফোল্ডারে রাখুন।');
+      } catch (e) {
+        showToast('ডাউনলোড ব্যর্থ', 'আবার চেষ্টা করুন।');
+      }
+    });
+  }
+  const gptBtn = $('btnCopyChatGptInstructions');
+  if (gptBtn) {
+    gptBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(CHATGPT_GPT_INSTRUCTIONS).then(() => {
+        showToast('ChatGPT Instructions কপি হয়েছে!', 'ChatGPT → Create a GPT → Instructions-এ পেস্ট করুন।');
+      }).catch(() => { showToast('কপি ব্যর্থ', 'আবার চেষ্টা করুন।'); });
+    });
+  }
+  const gemBtn = $('btnCopyGeminiGemInstructions');
+  if (gemBtn) {
+    gemBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(GEMINI_GEM_INSTRUCTIONS).then(() => {
+        showToast('Gemini Gem Instructions কপি হয়েছে!', 'Gemini → Gems → New Gem → Instructions-এ পেস্ট করুন।');
+      }).catch(() => { showToast('কপি ব্যর্থ', 'আবার চেষ্টা করুন।'); });
     });
   }
 });
