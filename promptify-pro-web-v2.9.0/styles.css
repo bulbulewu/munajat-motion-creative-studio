@@ -9,9 +9,10 @@ body {
   width: 100%;
   max-width: 820px;
   min-width: 300px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 18px;
-  background: transparent !important;
+  background: radial-gradient(circle at 50% 25%, #130e26 0%, #080612 100%) !important;
   color: #e8e8f0;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: 14px;
