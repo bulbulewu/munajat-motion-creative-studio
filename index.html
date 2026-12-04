@@ -1872,8 +1872,8 @@
     <!-- Sidebar Menu Options (Attached Image 1) -->
     <nav class="sidebar-nav tabs">
       <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
-      <div class="nav-group" id="navGroupMotion">
-        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="true" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+      <div class="nav-group collapsed" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="false" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
         <div class="nav-sub">
           <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></button>
           <button type="button" id="tabBtnTool" class="tabbtn active" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
@@ -1881,8 +1881,8 @@
         </div>
       </div>
       <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
-      <div class="nav-group" id="navGroupAdobeStock">
-        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="true" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
         <div class="nav-sub">
           <button type="button" id="tabBtnMetadata" class="tabbtn" onclick="showTab('metadata');document.querySelectorAll('.sidebar-nav .tabbtn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');"><span>📊</span><span>Stock Metadata Center</span></button>
           <a href="https://stockmetadata.com/studio" target="_blank" rel="noopener" class="tabbtn nav-ext-link"><span>🌐</span><span>Stock Metadata Studio</span><span class="nav-ext-mark" aria-hidden="true">↗</span></a>
@@ -9311,6 +9311,18 @@ for(let i=0;i<30;i++){g.fillStyle='rgba(255,255,255,'+(.1+.7*Math.pow(Math.sin(T
 requestAnimationFrame(f)}requestAnimationFrame(f);
 <\/script></body></html>`;
 
+/* ── Nav groups start COLLAPSED in the markup (class="nav-group collapsed").
+   showTab() auto-opens the active tab's group — but NOT during the initial
+   page load, or the Motion Studio group (home of the default Motion Creator
+   tab) would spring open again and defeat the collapsed default. This flag
+   stays true through the initial render and is cleared once the page has
+   loaded (with a 1.5s fallback so a slow resource can't keep it latched);
+   every showTab() after that — user clicks, "Send to Motion Creator", Hub
+   auto-route — auto-opens the group as before. ── */
+var _navSuppressAutoOpenOnLoad = true;
+window.addEventListener('load', function () { _navSuppressAutoOpenOnLoad = false; });
+setTimeout(function () { _navSuppressAutoOpenOnLoad = false; }, 1500);
+
 function showTab(which) {
       const isMasterHub = which === 'masterhub';
       const isTool = which === 'tool';
@@ -9345,11 +9357,13 @@ function showTab(which) {
       if ($('tabBtnSettings')) $('tabBtnSettings').className = 'tabbtn' + (isSettings ? ' active' : '');
 
       /* ── Nav groups auto-open when one of their tabs becomes active (e.g.
-         "Send to Motion Creator" from another tab). A manual collapse still
+         "Send to Motion Creator" from another tab). Suppressed during the
+         initial load only (see _navSuppressAutoOpenOnLoad above) so both
+         groups stay collapsed on first render. A manual collapse still
          wins until the next tab switch — the CSS :has() rule above no longer
          overrides .collapsed, so the header click can actually collapse. ── */
       var _activeInGroup = document.querySelector('.sidebar-nav .nav-group .tabbtn.active');
-      if (_activeInGroup) {
+      if (_activeInGroup && !_navSuppressAutoOpenOnLoad) {
         var _g = _activeInGroup.closest('.nav-group');
         if (_g && _g.classList.contains('collapsed')) {
           _g.classList.remove('collapsed');
