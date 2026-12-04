@@ -2,7 +2,7 @@
    Munajat Motion Video Studio — Web v3.0 shared voice library (js/tts.js)
    Written fresh for the public web version. No server needed.
 
-   Four engines, all running in the visitor's own browser:
+   Six engines, all running in the visitor's own browser:
    1. Edge TTS (FREE, no key) — Microsoft Edge Read Aloud voices over a
       WebSocket, the same voices/protocol as the desktop app's free
       fallback (bn-BD-NabanitaNeural / bn-BD-PradeepNeural). Returns a
@@ -18,15 +18,31 @@
       (~10 min), Bengali among 90+ languages (no named Bengali voice —
       audition from the voice list). Free = no commercial licence,
       attribution required. Returns MP3. CORS verified.
-   4. Browser voices (FREE, playback only) — the browser's built-in
+   4. Cartesia (BYOK, free tier) — sonic-3.6, Bengali 'bn', MP3 out
+      (128 kbps / 44.1 kHz). CORS verified 2026-12-04 by curl: the
+      OPTIONS preflight on /tts/bytes and /voices returns
+      Access-Control-Allow-Origin: *, so direct browser calls work —
+      the old "raw keys forbidden in browsers" note was wrong for the
+      API itself. The key lives ONLY in the visitor's own browser
+      (localStorage), same risk profile as the ElevenLabs BYOK above;
+      it is sent only to api.cartesia.ai. Desktop ALSO has a
+      server-side Cartesia path (/api/cartesia/*, key in app/voice/.env).
+   5. Fish Audio (BYOK, free tier) — s3-pro-free model (free developer
+      tier, sent as the `model` header), MP3 out (128 kbps). CORS
+      verified 2026-12-04 by curl: the OPTIONS preflight on /v1/tts
+      returns Access-Control-Allow-Origin: *, so direct browser calls
+      work — the old "CORS-blocked" note was wrong. The key lives ONLY
+      in the visitor's own browser (localStorage), same as ElevenLabs
+      BYOK; sent only to api.fish.audio. Voice list shows the user's
+      OWN workspace voices (GET /model?self=true); TTS is POST
+      /v1/tts with reference_id = the voice model ID.
+   6. Browser voices (FREE, playback only) — the browser's built-in
       speechSynthesis (on Windows this includes the same
       Microsoft Nabanita / Pradeep Bangla voices). Sound only, no file:
       the browser cannot capture speechSynthesis output as a file.
 
-   NOT added on purpose (see the research notes): Cartesia — its docs
-   forbid raw API keys in browsers (needs a server-minted token);
-   Fish Audio — CORS-blocked in browsers (needs a proxy). Azure Speech
-   F0 has true bn-BD voices but needs a card — a future option.
+   NOT added on purpose: Azure Speech F0 has true bn-BD voices but
+   needs a card — a future option.
 
    The only token-like string in this file is EDGE_TRUSTED_CLIENT_TOKEN:
    a fixed PUBLIC protocol constant published by the open-source
@@ -253,6 +269,196 @@
               else if (r.status === 402) msg += ' — ফ্রি ক্রেডিট (১০,০০০/মাস) শেষ। আগামী মাসে আবার পাবেন, অথবা Starter নিন।';
               else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
               else { try { var j = JSON.parse(t); if (j.detail && j.detail.message) msg += ': ' + j.detail.message; } catch (e) {} }
+              throw new Error(msg);
+            });
+          }
+          return r.blob();
+        });
+      }).then(function (blob) { results.push(blob); });
+    });
+    return chain.then(function () { return new Blob(results, { type: 'audio/mpeg' }); });
+  }
+
+  /* ---------- Cartesia (BYOK, direct browser calls — CORS-open) ----------
+     Model sonic-3.6, Bengali language 'bn', MP3 out (128 kbps /
+     44.1 kHz). Same endpoints/body as the desktop server
+     (app/voice/server.ts): base has NO /v1/ prefix, headers are
+     Bearer + X-Api-Key + Cartesia-Version 2026-08-14, voices are
+     GET /voices (Bengali first, then the full list), TTS is
+     POST /tts/bytes with { model_id, transcript, voice, language,
+     output_format, generation_config: { speed } }. CORS verified
+     2026-12-04 by curl (OPTIONS preflight on both endpoints returns
+     Access-Control-Allow-Origin: * with all four headers allowed).
+     Free tier: sign up at play.cartesia.ai — free credits on signup. */
+  var CARTESIA_BASE = 'https://api.cartesia.ai';
+  var CARTESIA_VERSION = '2026-08-14';
+  var CARTESIA_MODEL = 'sonic-3.6';
+  var CARTESIA_KEY = 'munajat-cartesia-key';
+  function getCartesiaKey() { try { return localStorage.getItem(CARTESIA_KEY) || ''; } catch (e) { return ''; } }
+  function setCartesiaKey(k) { try { localStorage.setItem(CARTESIA_KEY, k || ''); } catch (e) {} }
+  function cartesiaHeaders(apiKey) {
+    return {
+      'Authorization': 'Bearer ' + apiKey.trim(),
+      'X-Api-Key': apiKey.trim(),
+      'Cartesia-Version': CARTESIA_VERSION,
+      'Content-Type': 'application/json'
+    };
+  }
+  function cartesiaVoices(apiKey) {
+    if (!apiKey || apiKey.trim().length < 10) {
+      return Promise.reject(new Error('Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    function fetchPage(qs) {
+      return fetch(CARTESIA_BASE + '/voices' + qs, { headers: cartesiaHeaders(apiKey) })
+        .then(function (r) {
+          if (!r.ok) {
+            return r.text().then(function (t) {
+              var msg = 'Cartesia ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
+              if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+              else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
+              else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+              else if (t) msg += ': ' + t.slice(0, 200);
+              throw new Error(msg);
+            });
+          }
+          return r.json();
+        }).then(function (j) {
+          var list = (j && j.data) || [];
+          return list.filter(function (v) { return v && v.id; }).map(function (v) {
+            return { id: v.id, label: (v.name || v.id) + (v.language ? ' (' + v.language + ')' : ''), name: v.name || v.id };
+          });
+        });
+    }
+    /* Bengali-capable voices first; if none, fall back to the full list
+       (same as the desktop server). */
+    return fetchPage('?language=bn&limit=100').then(function (voices) {
+      if (voices.length) return voices;
+      return fetchPage('?limit=100');
+    });
+  }
+  function cartesiaTtsMp3(opts) {
+    /* opts: { text, voiceId, apiKey, speed (0.6–1.5), onProgress } —
+       MP3 chunks concatenate like ElevenLabs. */
+    if (!opts.apiKey || opts.apiKey.trim().length < 10) {
+      return Promise.reject(new Error('Cartesia key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    if (!opts.voiceId) return Promise.reject(new Error('Cartesia ভয়েস বাছা হয়নি — আগে ভয়েস তালিকা এনে একটি ভয়েস বাছুন।'));
+    var speed = (opts.speed != null && opts.speed >= 0.6 && opts.speed <= 1.5) ? opts.speed : 1;
+    var chunks = chunkText(opts.text || '', 3000);
+    var results = [];
+    var chain = Promise.resolve();
+    chunks.forEach(function (chunk, i) {
+      chain = chain.then(function () {
+        if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
+        return fetch(CARTESIA_BASE + '/tts/bytes', {
+          method: 'POST',
+          headers: cartesiaHeaders(opts.apiKey),
+          body: JSON.stringify({
+            model_id: CARTESIA_MODEL,
+            transcript: chunk,
+            voice: opts.voiceId,
+            language: 'bn',
+            output_format: { container: 'mp3', bit_rate: 128000, sample_rate: 44100 },
+            generation_config: { speed: speed }
+          })
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.text().then(function (t) {
+              var msg = 'Cartesia ব্যর্থ (' + r.status + ')';
+              if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+              else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
+              else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+              else if (t) msg += ': ' + t.slice(0, 200);
+              throw new Error(msg);
+            });
+          }
+          return r.blob();
+        });
+      }).then(function (blob) { results.push(blob); });
+    });
+    return chain.then(function () { return new Blob(results, { type: 'audio/mpeg' }); });
+  }
+
+  /* ---------- Fish Audio (BYOK, direct browser calls — CORS-open) ----------
+     TTS: POST /v1/tts, Bearer key, model via the `model` HEADER
+     (s3-pro-free = free developer tier; s3-pro = paid default — the
+     header is used so a free key works without a 402). Body:
+     { text, reference_id, format: 'mp3', language: 'bn',
+       latency: 'balanced', mp3_bitrate: 128 }.
+     Voice list: GET /model (NO /v1/ prefix — the official OpenAPI at
+     https://api.fish.audio/openapi.json lists it at /model), response
+     { total, items: [{ _id, title, languages }] }. The list fetches
+     the user's OWN workspace voices (self=true) — public-library
+     browsing is not built in. CORS verified 2026-12-04 by curl:
+     OPTIONS preflight on /v1/tts returns Access-Control-Allow-Origin: *
+     (authorization, content-type, model all allowed), so direct
+     browser calls work. Free tier: sign up at fish.audio. */
+  var FISH_BASE = 'https://api.fish.audio';
+  var FISH_MODEL = 's3-pro-free';
+  var FISH_KEY = 'munajat-fish-key';
+  function getFishKey() { try { return localStorage.getItem(FISH_KEY) || ''; } catch (e) { return ''; } }
+  function setFishKey(k) { try { localStorage.setItem(FISH_KEY, k || ''); } catch (e) {} }
+  function fishVoices(apiKey) {
+    if (!apiKey || apiKey.trim().length < 10) {
+      return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    return fetch(FISH_BASE + '/model?self=true&page_size=100', {
+      headers: { 'Authorization': 'Bearer ' + apiKey.trim() }
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = 'Fish Audio ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
+          if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+          else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
+          else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+          else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
+          throw new Error(msg);
+        });
+      }
+      return r.json();
+    }).then(function (j) {
+      var list = (j && j.items) || [];
+      return list.filter(function (m) { return m && m._id; }).map(function (m) {
+        var langs = (m.languages || []).join(', ');
+        return { id: m._id, label: (m.title || m._id) + (langs ? ' (' + langs + ')' : ''), name: m.title || m._id };
+      });
+    });
+  }
+  function fishTtsMp3(opts) {
+    /* opts: { text, voiceId, apiKey, onProgress } — MP3 128 kbps, bn. */
+    if (!opts.apiKey || opts.apiKey.trim().length < 10) {
+      return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
+    }
+    if (!opts.voiceId) return Promise.reject(new Error('Fish Audio ভয়েস বাছা হয়নি — আগে ভয়েস তালিকা এনে একটি ভয়েস বাছুন।'));
+    var chunks = chunkText(opts.text || '', 3000);
+    var results = [];
+    var chain = Promise.resolve();
+    chunks.forEach(function (chunk, i) {
+      chain = chain.then(function () {
+        if (opts.onProgress) opts.onProgress(i + 1, chunks.length);
+        return fetch(FISH_BASE + '/v1/tts', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + opts.apiKey.trim(),
+            'Content-Type': 'application/json',
+            'model': FISH_MODEL
+          },
+          body: JSON.stringify({
+            text: chunk,
+            reference_id: opts.voiceId,
+            format: 'mp3',
+            language: 'bn',
+            latency: 'balanced',
+            mp3_bitrate: 128
+          })
+        }).then(function (r) {
+          if (!r.ok) {
+            return r.text().then(function (t) {
+              var msg = 'Fish Audio ব্যর্থ (' + r.status + ')';
+              if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+              else if (r.status === 402) msg += ' — ক্রেডিট শেষ (s3-pro-free ফ্রি সীমা)।';
+              else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+              else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
               throw new Error(msg);
             });
           }
@@ -1150,6 +1356,14 @@
     elevenLabsTtsMp3: elevenLabsTtsMp3,
     getElevenKey: getElevenKey,
     setElevenKey: setElevenKey,
+    cartesiaVoices: cartesiaVoices,
+    cartesiaTtsMp3: cartesiaTtsMp3,
+    getCartesiaKey: getCartesiaKey,
+    setCartesiaKey: setCartesiaKey,
+    fishVoices: fishVoices,
+    fishTtsMp3: fishTtsMp3,
+    getFishKey: getFishKey,
+    setFishKey: setFishKey,
     listBrowserVoices: listBrowserVoices,
     speakWithBrowserVoice: speakWithBrowserVoice,
     pickBrowserVoice: pickBrowserVoice,

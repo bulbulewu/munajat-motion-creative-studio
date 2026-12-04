@@ -535,6 +535,8 @@
     var y = (b.yPct == null ? 25 : b.yPct) / 100 * h;
     var font = MC2.project.fontFamily || 'sans-serif';
     ctx.save();
+    if (typeof b.opacity === 'number') ctx.globalAlpha = Math.max(0, Math.min(1, b.opacity)); // gaps15 keyframes
+    if (typeof b.rotation === 'number') { ctx.translate(x, y); ctx.rotate(b.rotation * Math.PI / 180); ctx.translate(-x, -y); } // gaps15 keyframes (degrees)
     ctx.font = '600 13px ' + font;
     var tw = ctx.measureText(b.text).width;
     var bw = Math.min(w * 0.6, tw + 24), bh = 34;
@@ -566,13 +568,16 @@
   function drawEmojiItem(ctx, w, h, item, t, isExtra) {
     var x = (item.xPct == null ? 50 : item.xPct) / 100 * w;
     var y = (item.yPct == null ? 50 : item.yPct) / 100 * h;
-    var size = h * ((item.sizePct || 10) / 100);
+    var kfScale = (typeof item.scale === 'number' && item.scale > 0) ? item.scale : 1; // gaps15 keyframes: scale multiplier
+    var size = h * ((item.sizePct || 10) / 100) * kfScale;
     var motion = item.motion || 'none';
     var dy = 0, rot = 0;
     if (motion === 'float') dy = Math.sin(t * 2 + x) * 6;
     else if (motion === 'bounce') dy = -Math.abs(Math.sin(t * 3)) * 12;
     else if (motion === 'spin') rot = t * 1.5;
+    if (typeof item.rotation === 'number') rot += item.rotation * Math.PI / 180; // gaps15 keyframes (degrees)
     ctx.save();
+    if (typeof item.opacity === 'number') ctx.globalAlpha = Math.max(0, Math.min(1, item.opacity)); // gaps15 keyframes
     ctx.translate(x, y + dy);
     if (rot) ctx.rotate(rot);
     if (isExtra && item.kind === 'image' && item.content && String(item.content).indexOf('data:image') === 0) {

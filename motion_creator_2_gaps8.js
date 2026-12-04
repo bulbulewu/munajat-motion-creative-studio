@@ -363,6 +363,11 @@
     ctx.save();
     ctx.translate(x + anim.swayX, baseY + anim.dy);
     if (anim.rot) ctx.rotate(anim.rot);
+    /* Keyframes (gaps15): rotation / scale / opacity from scene.keyframes. */
+    if (typeof ch.rotation === 'number') ctx.rotate(ch.rotation * Math.PI / 180);
+    var kfScale = (typeof ch.scale === 'number' && ch.scale > 0) ? ch.scale : 1;
+    if (kfScale !== 1) ctx.scale(kfScale, kfScale);
+    if (typeof ch.opacity === 'number') ctx.globalAlpha = Math.max(0, Math.min(1, ch.opacity));
     // body (gaps4 geometry)
     ctx.fillStyle = shirt;
     if (typeof ctx.roundRect === 'function') { ctx.beginPath(); ctx.roundRect(-bodyW / 2, -figH, bodyW, figH * 0.72, 8); ctx.fill(); }

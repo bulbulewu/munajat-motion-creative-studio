@@ -209,7 +209,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     Edge-এ সংযোগ না হলে ব্রাউজার ভয়েসে <b>নিজে থেকেই</b> শোনানো হবে (শুধু শোনা যাবে, ফাইল হবে না)।
     <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না) — এটি সবচেয়ে নির্ভরযোগ্য বিকল্প।
     <br><b>ElevenLabs ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের ElevenLabs API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। নাম ধরে কোনো বাংলা ভয়েস নেই — তালিকা থেকে শুনে বাছতে হয়।
-    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs key ব্যবহার করুন।
+    <br><b>Cartesia ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Cartesia API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। মডেল sonic-3.6, বাংলা ('bn') ভয়েস আগে দেখায়। ফ্রি ক্রেডিট দিয়ে শুরু — key নিন play.cartesia.ai থেকে।
+    <br><b>Fish Audio ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Fish Audio API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি s3-pro-free মডেলে চলে। তালিকায় আপনার নিজের ভয়েসগুলো দেখাবে — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।
+    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs / Cartesia / Fish Audio key ব্যবহার করুন।
   </div>
 
   <div class="card">
@@ -237,6 +239,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <label><input type="radio" name="ttsEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
       <label><input type="radio" name="ttsEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
       <label><input type="radio" name="ttsEngine" value="elevenlabs"> ElevenLabs TTS — নিজের ফ্রি key (MP3)</label>
+      <label><input type="radio" name="ttsEngine" value="cartesia"> Cartesia TTS — নিজের ফ্রি key (MP3)</label>
+      <label><input type="radio" name="ttsEngine" value="fish"> Fish Audio TTS — নিজের ফ্রি key (MP3)</label>
       <label><input type="radio" name="ttsEngine" value="browser"> ব্রাউজার ভয়েস — শুধু শোনা (no file)</label>
     </div>
 
@@ -281,6 +285,46 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="muted" id="elevenKeyState"></div>
     </div>
 
+    <div id="cartesiaVoiceBox" hidden>
+      <label for="cartesiaVoice">Cartesia ভয়েস / Cartesia voice</label>
+      <div style="display:flex; gap:8px">
+        <select id="cartesiaVoice" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnLoadCartesiaVoices">ভয়েস তালিকা আনুন</button>
+        <button type="button" class="btn ghost" id="btnPreviewCartesia">▶ শুনুন</button>
+      </div>
+      <div class="muted">বাংলা ভয়েস আগে দেখাবে — তালিকা থেকে শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)। প্রিভিউতেও key লাগে।</div>
+    </div>
+
+    <div id="cartesiaKeyBox" hidden>
+      <label for="cartesiaKey">আপনার Cartesia API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="cartesiaKey" placeholder="sk_…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveCartesiaKey">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted"><a href="https://play.cartesia.ai/" target="_blank" rel="noopener">🔑 API Key নিন — Cartesia (Playground → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি ক্রেডিট দিয়ে শুরু।</div>
+      <div class="muted" id="cartesiaKeyState"></div>
+    </div>
+
+    <div id="fishVoiceBox" hidden>
+      <label for="fishVoice">Fish Audio ভয়েস / Fish Audio voice</label>
+      <div style="display:flex; gap:8px">
+        <select id="fishVoice" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnLoadFishVoices">ভয়েস তালিকা আনুন</button>
+        <button type="button" class="btn ghost" id="btnPreviewFish">▶ শুনুন</button>
+      </div>
+      <div class="muted">আপনার নিজের Fish Audio ভয়েসগুলো দেখাবে — তালিকা থেকে শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)। প্রিভিউতেও key লাগে।</div>
+    </div>
+
+    <div id="fishKeyBox" hidden>
+      <label for="fishKey">আপনার Fish Audio API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="fishKey" placeholder="…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveFishKey">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted"><a href="https://fish.audio/app/api-keys/" target="_blank" rel="noopener">🔑 API Key নিন — Fish Audio (Dashboard → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি s3-pro-free মডেলে চলে।</div>
+      <div class="muted" id="fishKeyState"></div>
+    </div>
+
     <div class="btnrow">
       <button type="button" class="btn" id="btnGenerate">▶ ভয়েস বানান (Generate Voice)</button>
       <button type="button" class="btn ghost" id="btnStopBrowser" hidden>■ থামান (Stop)</button>
@@ -292,8 +336,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn" id="btnFallbackBrowser">🔊 ব্রাউজার ভয়েসে আবার শুনুন</button>
         <button type="button" class="btn ghost" id="btnFallbackGemini">Gemini ভয়েসে চেষ্টা করুন</button>
         <button type="button" class="btn ghost" id="btnFallbackEleven">ElevenLabs ভয়েসে চেষ্টা করুন</button>
+        <button type="button" class="btn ghost" id="btnFallbackCartesia">Cartesia ভয়েসে চেষ্টা করুন</button>
+        <button type="button" class="btn ghost" id="btnFallbackFish">Fish Audio ভয়েসে চেষ্টা করুন</button>
       </div>
-      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini বা ElevenLabs ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
+      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini, ElevenLabs, Cartesia বা Fish Audio ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
     </div>
     <audio id="audioPlayer" controls hidden></audio>
     <div class="btnrow">
@@ -311,9 +357,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   <div class="note warn">
     <b>সৎ সীমা (Honest limits):</b> Edge TTS Microsoft-এর অফিশিয়াল ফ্রি সার্ভিস নয় — কোনো গ্যারান্টি নেই,
     মাঝে মাঝে ব্যস্ত থাকলে বা নেটওয়ার্কে আটকালে ত্রুটি দেখাতে পারে; তখন ব্রাউজার ভয়েসে নিজে থেকেই শোনানো হবে,
-    আর ফাইল লাগলে Gemini বা ElevenLabs চেষ্টা করুন। Gemini ভয়েসের জন্য আপনার নিজের key লাগবে
+    আর ফাইল লাগলে Gemini, ElevenLabs, Cartesia বা Fish Audio চেষ্টা করুন। Gemini ভয়েসের জন্য আপনার নিজের key লাগবে
     (Google-এর দাম অনুযায়ী চার্জ হতে পারে)। ElevenLabs ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট),
-    বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়।
+    বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। Cartesia ও Fish Audio-র
+    key-ও শুধু আপনার ব্রাউজারে থাকে — কোথাও পাঠানো হয় না; Cartesia ফ্রি ক্রেডিট দিয়ে শুরু, Fish Audio ফ্রি
+    s3-pro-free মডেলে চলে।
   </div>
 </div>
 </main>
@@ -367,6 +415,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('geminiKeyBox').hidden = e !== 'gemini';
     $('elevenVoiceBox').hidden = e !== 'elevenlabs';
     $('elevenKeyBox').hidden = e !== 'elevenlabs';
+    $('cartesiaVoiceBox').hidden = e !== 'cartesia';
+    $('cartesiaKeyBox').hidden = e !== 'cartesia';
+    $('fishVoiceBox').hidden = e !== 'fish';
+    $('fishKeyBox').hidden = e !== 'fish';
     $('browserVoiceBox').hidden = e !== 'browser';
     $('btnStopBrowser').hidden = e !== 'browser';
     if (e === 'browser') refreshBrowserVoices();
@@ -378,6 +430,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       : 'কোনো key সংরক্ষিত নেই।';
     var ek = $('elevenKeyState');
     if (ek) ek.textContent = TTS.getElevenKey()
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+    var ck = $('cartesiaKeyState');
+    if (ck) ck.textContent = TTS.getCartesiaKey()
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+    var fk = $('fishKeyState');
+    if (fk) fk.textContent = TTS.getFishKey()
       ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
       : 'কোনো key সংরক্ষিত নেই।';
   }
@@ -437,6 +497,18 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     refreshKeyState();
     setStatus('ElevenLabs key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
   });
+  $('btnSaveCartesiaKey').addEventListener('click', function () {
+    TTS.setCartesiaKey($('cartesiaKey').value.trim());
+    $('cartesiaKey').value = '';
+    refreshKeyState();
+    setStatus('Cartesia key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+  });
+  $('btnSaveFishKey').addEventListener('click', function () {
+    TTS.setFishKey($('fishKey').value.trim());
+    $('fishKey').value = '';
+    refreshKeyState();
+    setStatus('Fish Audio key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+  });
   $('btnLoadElevenVoices').addEventListener('click', function () {
     var key = TTS.getElevenKey() || $('elevenKey').value.trim();
     if (!key) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
@@ -453,6 +525,38 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       setStatus(voices.length + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
     }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
+  $('btnLoadCartesiaVoices').addEventListener('click', function () {
+    var key = TTS.getCartesiaKey() || $('cartesiaKey').value.trim();
+    if (!key) { setStatus('Cartesia key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    setStatus('Cartesia থেকে ভয়েস তালিকা আনা হচ্ছে…', 'busy');
+    TTS.cartesiaVoices(key).then(function (voices) {
+      var sel = $('cartesiaVoice');
+      sel.innerHTML = '';
+      if (!voices.length) { setStatus('কোনো ভয়েস পাওয়া যায়নি — key ঠিক আছে কি?', 'err'); return; }
+      voices.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v.id; o.textContent = v.label;
+        sel.appendChild(o);
+      });
+      setStatus(voices.length + 'টি Cartesia ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+    }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+  $('btnLoadFishVoices').addEventListener('click', function () {
+    var key = TTS.getFishKey() || $('fishKey').value.trim();
+    if (!key) { setStatus('Fish Audio key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    setStatus('Fish Audio থেকে ভয়েস তালিকা আনা হচ্ছে…', 'busy');
+    TTS.fishVoices(key).then(function (voices) {
+      var sel = $('fishVoice');
+      sel.innerHTML = '';
+      if (!voices.length) { setStatus('নিজের কোনো Fish Audio ভয়েস পাওয়া যায়নি — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।', 'err'); return; }
+      voices.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v.id; o.textContent = v.label;
+        sel.appendChild(o);
+      });
+      setStatus(voices.length + 'টি Fish Audio ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+    }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
   $('btnPreviewEleven').addEventListener('click', function () {
     var key = TTS.getElevenKey() || $('elevenKey').value.trim();
     if (!key) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
@@ -460,6 +564,31 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!vid) { setStatus('আগে "ভয়েস তালিকা আনুন" চাপুন।', 'err'); return; }
     setStatus('ElevenLabs ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
     TTS.elevenLabsTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
+      .then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+      })
+      .catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+
+  $('btnPreviewCartesia').addEventListener('click', function () {
+    var key = TTS.getCartesiaKey() || $('cartesiaKey').value.trim();
+    if (!key) { setStatus('Cartesia key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    var vid = $('cartesiaVoice').value;
+    if (!vid) { setStatus('আগে "ভয়েস তালিকা আনুন" চাপুন।', 'err'); return; }
+    setStatus('Cartesia ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
+    TTS.cartesiaTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
+      .then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+      })
+      .catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+  $('btnPreviewFish').addEventListener('click', function () {
+    var key = TTS.getFishKey() || $('fishKey').value.trim();
+    if (!key) { setStatus('Fish Audio key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    var vid = $('fishVoice').value;
+    if (!vid) { setStatus('আগে "ভয়েস তালিকা আনুন" চাপুন।', 'err'); return; }
+    setStatus('Fish Audio ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
+    TTS.fishTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
       .then(function (blob) {
         if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
       })
@@ -558,6 +687,51 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       return;
     }
 
+    /* cartesia */
+    if (e === 'cartesia') {
+      var ck = TTS.getCartesiaKey() || $('cartesiaKey').value.trim();
+      if (!ck) { setStatus('Cartesia key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
+      var cvid = $('cartesiaVoice').value;
+      if (!cvid) { setStatus('ভয়েস বাছা হয়নি — "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err'); btn.disabled = false; return; }
+      setStatus('Cartesia TTS-এ ভয়েস বানানো হচ্ছে… (ফ্রি)', 'busy');
+      TTS.cartesiaTtsMp3({
+        text: text, voiceId: cvid, apiKey: ck,
+        speed: 1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
+        onProgress: function (i, n) { setStatus('Cartesia TTS… অংশ ' + i + '/' + n, 'busy'); }
+      }).then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+        } else {
+          setStatus('Cartesia খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
+        }
+      }).catch(function (err) {
+        setStatus(err.message || String(err), 'err');
+      }).finally(function () { btn.disabled = false; });
+      return;
+    }
+
+    /* fish */
+    if (e === 'fish') {
+      var fk = TTS.getFishKey() || $('fishKey').value.trim();
+      if (!fk) { setStatus('Fish Audio key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
+      var fvid = $('fishVoice').value;
+      if (!fvid) { setStatus('ভয়েস বাছা হয়নি — "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err'); btn.disabled = false; return; }
+      setStatus('Fish Audio TTS-এ ভয়েস বানানো হচ্ছে… (ফ্রি)', 'busy');
+      TTS.fishTtsMp3({
+        text: text, voiceId: fvid, apiKey: fk,
+        onProgress: function (i, n) { setStatus('Fish Audio TTS… অংশ ' + i + '/' + n, 'busy'); }
+      }).then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+        } else {
+          setStatus('Fish Audio খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
+        }
+      }).catch(function (err) {
+        setStatus(err.message || String(err), 'err');
+      }).finally(function () { btn.disabled = false; });
+      return;
+    }
+
     /* gemini */
     var key = TTS.getGeminiKey() || $('geminiKey').value.trim();
     if (!key) { setStatus('Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
@@ -603,6 +777,32 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       $('elevenKey').focus();
     } else if (!$('elevenVoice').value) {
       setStatus('ElevenLabs ভয়েসের জন্য "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err');
+    } else {
+      $('btnGenerate').click();
+    }
+  });
+  $('btnFallbackCartesia').addEventListener('click', function () {
+    var r = document.querySelector('input[name="ttsEngine"][value="cartesia"]');
+    if (r) { r.checked = true; refreshEngineBoxes(); }
+    $('edgeFallback').hidden = true;
+    if (!TTS.getCartesiaKey() && !$('cartesiaKey').value.trim()) {
+      setStatus('Cartesia ভয়েসের জন্য উপরে key দিন, তারপর ভয়েস বানান চাপুন।', 'err');
+      $('cartesiaKey').focus();
+    } else if (!$('cartesiaVoice').value) {
+      setStatus('Cartesia ভয়েসের জন্য "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err');
+    } else {
+      $('btnGenerate').click();
+    }
+  });
+  $('btnFallbackFish').addEventListener('click', function () {
+    var r = document.querySelector('input[name="ttsEngine"][value="fish"]');
+    if (r) { r.checked = true; refreshEngineBoxes(); }
+    $('edgeFallback').hidden = true;
+    if (!TTS.getFishKey() && !$('fishKey').value.trim()) {
+      setStatus('Fish Audio ভয়েসের জন্য উপরে key দিন, তারপর ভয়েস বানান চাপুন।', 'err');
+      $('fishKey').focus();
+    } else if (!$('fishVoice').value) {
+      setStatus('Fish Audio ভয়েসের জন্য "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err');
     } else {
       $('btnGenerate').click();
     }
