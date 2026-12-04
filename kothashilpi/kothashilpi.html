@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>কথাশিল্পী — KothaShilpi Voice Studio (Web) — Munajat Motion Video Studio</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -60,7 +64,8 @@
     (নাবানিতা / প্রদীপ)। ভয়েস ফাইল (MP3) ডাউনলোড করা যায়, আর AI Video Maker-এ সরাসরি ব্যবহার করা যায়।
     Edge-এ সংযোগ না হলে ব্রাউজার ভয়েসে <b>নিজে থেকেই</b> শোনানো হবে (শুধু শোনা যাবে, ফাইল হবে না)।
     <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না) — এটি সবচেয়ে নির্ভরযোগ্য বিকল্প।
-    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini key ব্যবহার করুন।
+    <br><b>ElevenLabs ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের ElevenLabs API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। নাম ধরে কোনো বাংলা ভয়েস নেই — তালিকা থেকে শুনে বাছতে হয়।
+    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs key ব্যবহার করুন।
   </div>
 
   <div class="card">
@@ -87,6 +92,7 @@
     <div class="radio-row">
       <label><input type="radio" name="ttsEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
       <label><input type="radio" name="ttsEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
+      <label><input type="radio" name="ttsEngine" value="elevenlabs"> ElevenLabs TTS — নিজের ফ্রি key (MP3)</label>
       <label><input type="radio" name="ttsEngine" value="browser"> ব্রাউজার ভয়েস — শুধু শোনা (no file)</label>
     </div>
 
@@ -107,7 +113,28 @@
         <input type="password" id="geminiKey" placeholder="AIza…" autocomplete="off">
         <button type="button" class="btn ghost" id="btnSaveKey">সংরক্ষণ করুন</button>
       </div>
+      <div class="muted"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔑 API Key নিন — Google AI Studio</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ।</div>
       <div class="muted" id="keyState"></div>
+    </div>
+
+    <div id="elevenVoiceBox" hidden>
+      <label for="elevenVoice">ElevenLabs ভয়েস / ElevenLabs voice</label>
+      <div style="display:flex; gap:8px">
+        <select id="elevenVoice" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnLoadElevenVoices">ভয়েস তালিকা আনুন</button>
+        <button type="button" class="btn ghost" id="btnPreviewEleven">▶ শুনুন</button>
+      </div>
+      <div class="muted">নাম ধরে বাংলা ভয়েস নেই — তালিকা থেকে শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)। প্রিভিউতেও key লাগে।</div>
+    </div>
+
+    <div id="elevenKeyBox" hidden>
+      <label for="elevenKey">আপনার ElevenLabs API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="elevenKey" placeholder="sk_…" autocomplete="off">
+        <button type="button" class="btn ghost" id="btnSaveElevenKey">সংরক্ষণ করুন</button>
+      </div>
+      <div class="muted"><a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">🔑 API Key নিন — ElevenLabs (Dashboard → Developers → API Keys)</a> — সাইন আপ করুন, key বানান, এখানে পেস্ট করে সংরক্ষণ করুন। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক লাইসেন্স নেই।</div>
+      <div class="muted" id="elevenKeyState"></div>
     </div>
 
     <div class="btnrow">
@@ -120,8 +147,9 @@
       <div class="btnrow">
         <button type="button" class="btn" id="btnFallbackBrowser">🔊 ব্রাউজার ভয়েসে আবার শুনুন</button>
         <button type="button" class="btn ghost" id="btnFallbackGemini">Gemini ভয়েসে চেষ্টা করুন</button>
+        <button type="button" class="btn ghost" id="btnFallbackEleven">ElevenLabs ভয়েসে চেষ্টা করুন</button>
       </div>
-      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
+      <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini বা ElevenLabs ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
     </div>
     <audio id="audioPlayer" controls hidden></audio>
     <div class="btnrow">
@@ -137,9 +165,11 @@
   </div>
 
   <div class="note warn">
-    <b>সৎ সীমা (Honest limits):</b> Edge TTS Microsoft-এর ফ্রি সার্ভার — মাঝে মাঝে ব্যস্ত থাকলে বা নেটওয়ার্কে
-    আটকালে ত্রুটি দেখাতে পারে; তখন ব্রাউজার ভয়েসে নিজে থেকেই শোনানো হবে, আর ফাইল লাগলে Gemini চেষ্টা করুন।
-    Gemini ভয়েসের জন্য আপনার নিজের key লাগবে (Google-এর দাম অনুযায়ী চার্জ হতে পারে)।
+    <b>সৎ সীমা (Honest limits):</b> Edge TTS Microsoft-এর অফিশিয়াল ফ্রি সার্ভিস নয় — কোনো গ্যারান্টি নেই,
+    মাঝে মাঝে ব্যস্ত থাকলে বা নেটওয়ার্কে আটকালে ত্রুটি দেখাতে পারে; তখন ব্রাউজার ভয়েসে নিজে থেকেই শোনানো হবে,
+    আর ফাইল লাগলে Gemini বা ElevenLabs চেষ্টা করুন। Gemini ভয়েসের জন্য আপনার নিজের key লাগবে
+    (Google-এর দাম অনুযায়ী চার্জ হতে পারে)। ElevenLabs ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট),
+    বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়।
   </div>
 </div>
 
@@ -189,6 +219,8 @@
     var e = engine();
     $('geminiVoiceBox').hidden = e !== 'gemini';
     $('geminiKeyBox').hidden = e !== 'gemini';
+    $('elevenVoiceBox').hidden = e !== 'elevenlabs';
+    $('elevenKeyBox').hidden = e !== 'elevenlabs';
     $('browserVoiceBox').hidden = e !== 'browser';
     $('btnStopBrowser').hidden = e !== 'browser';
     if (e === 'browser') refreshBrowserVoices();
@@ -196,6 +228,10 @@
   }
   function refreshKeyState() {
     $('keyState').textContent = TTS.getGeminiKey()
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+    var ek = $('elevenKeyState');
+    if (ek) ek.textContent = TTS.getElevenKey()
       ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
       : 'কোনো key সংরক্ষিত নেই।';
   }
@@ -248,6 +284,40 @@
     $('geminiKey').value = '';
     refreshKeyState();
     setStatus('Key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+  });
+  $('btnSaveElevenKey').addEventListener('click', function () {
+    TTS.setElevenKey($('elevenKey').value.trim());
+    $('elevenKey').value = '';
+    refreshKeyState();
+    setStatus('ElevenLabs key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
+  });
+  $('btnLoadElevenVoices').addEventListener('click', function () {
+    var key = TTS.getElevenKey() || $('elevenKey').value.trim();
+    if (!key) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    setStatus('ElevenLabs থেকে ভয়েস তালিকা আনা হচ্ছে…', 'busy');
+    TTS.elevenLabsVoices(key).then(function (voices) {
+      var sel = $('elevenVoice');
+      sel.innerHTML = '';
+      if (!voices.length) { setStatus('কোনো ভয়েস পাওয়া যায়নি — key ঠিক আছে কি?', 'err'); return; }
+      voices.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v.id; o.textContent = v.label;
+        sel.appendChild(o);
+      });
+      setStatus(voices.length + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+    }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+  $('btnPreviewEleven').addEventListener('click', function () {
+    var key = TTS.getElevenKey() || $('elevenKey').value.trim();
+    if (!key) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); return; }
+    var vid = $('elevenVoice').value;
+    if (!vid) { setStatus('আগে "ভয়েস তালিকা আনুন" চাপুন।', 'err'); return; }
+    setStatus('ElevenLabs ভয়েসের নমুনা বানানো হচ্ছে…', 'busy');
+    TTS.elevenLabsTtsMp3({ text: 'আসসালামু আলাইকুম। আমি মুনাজাত মোশন ভিডিও স্টুডিও — বাংলায় গল্প বলছি।', voiceId: vid, apiKey: key })
+      .then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-preview.mp3')) setStatus('নমুনা শুনুন — ভালো লাগলে এই ভয়েস ব্যবহার করুন।', 'ok');
+      })
+      .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
 
   function showAudio(blob, mime, name) {
@@ -319,6 +389,29 @@
       return;
     }
 
+    /* elevenlabs */
+    if (e === 'elevenlabs') {
+      var ek = TTS.getElevenKey() || $('elevenKey').value.trim();
+      if (!ek) { setStatus('ElevenLabs key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
+      var vid = $('elevenVoice').value;
+      if (!vid) { setStatus('ভয়েস বাছা হয়নি — "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err'); btn.disabled = false; return; }
+      setStatus('ElevenLabs TTS-এ ভয়েস বানানো হচ্ছে… (ফ্রি)', 'busy');
+      TTS.elevenLabsTtsMp3({
+        text: text, voiceId: vid, apiKey: ek,
+        speed: 1 + (parseInt($('rateSlider').value, 10) || 0) / 100,
+        onProgress: function (i, n) { setStatus('ElevenLabs TTS… অংশ ' + i + '/' + n, 'busy'); }
+      }).then(function (blob) {
+        if (showAudio(blob, 'audio/mpeg', 'kothashilpi-' + Date.now() + '.mp3')) {
+          setStatus('ভয়েস তৈরি! নিচে শুনুন, ডাউনলোড করুন, অথবা AI Video Maker-এর জন্য সংরক্ষণ করুন।', 'ok');
+        } else {
+          setStatus('ElevenLabs খালি অডিও ফেরত দিয়েছে — আবার চেষ্টা করুন।', 'err');
+        }
+      }).catch(function (err) {
+        setStatus(err.message || String(err), 'err');
+      }).finally(function () { btn.disabled = false; });
+      return;
+    }
+
     /* gemini */
     var key = TTS.getGeminiKey() || $('geminiKey').value.trim();
     if (!key) { setStatus('Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।', 'err'); btn.disabled = false; return; }
@@ -354,6 +447,19 @@
           : 'বলা শেষ — এই ব্রাউজারে বাংলা ভয়েস নেই, তাই ইংরেজি ভয়েসে (' + info.voiceName + ') শোনানো হয়েছে। ফাইল লাগলে Gemini ভয়েস ব্যবহার করুন।', '');
       })
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
+  });
+  $('btnFallbackEleven').addEventListener('click', function () {
+    var r = document.querySelector('input[name="ttsEngine"][value="elevenlabs"]');
+    if (r) { r.checked = true; refreshEngineBoxes(); }
+    $('edgeFallback').hidden = true;
+    if (!TTS.getElevenKey() && !$('elevenKey').value.trim()) {
+      setStatus('ElevenLabs ভয়েসের জন্য উপরে key দিন, তারপর ভয়েস বানান চাপুন।', 'err');
+      $('elevenKey').focus();
+    } else if (!$('elevenVoice').value) {
+      setStatus('ElevenLabs ভয়েসের জন্য "ভয়েস তালিকা আনুন" চেপে একটি ভয়েস বাছুন।', 'err');
+    } else {
+      $('btnGenerate').click();
+    }
   });
   $('btnFallbackGemini').addEventListener('click', function () {
     var r = document.querySelector('input[name="ttsEngine"][value="gemini"]');
