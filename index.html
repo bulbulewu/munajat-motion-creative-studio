@@ -1625,7 +1625,7 @@
   .sidebar-nav .nav-group { display: flex; flex-direction: column; gap: 5px; }
   .sidebar-nav .nav-sub { display: flex; flex-direction: column; gap: 5px; margin-left: 12px; padding-left: 10px; border-left: 2px solid rgba(124, 58, 237, 0.35); }
   .sidebar-nav .nav-group.collapsed .nav-sub { display: none; }
-  .sidebar-nav .nav-group:has(.tabbtn.active) .nav-sub { display: flex; }
+  .sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub { display: flex; }
   .sidebar-nav .nav-group-head .nav-caret { margin-left: auto; transition: transform 0.2s ease; font-size: 11px; opacity: 0.8; }
   .sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret { transform: rotate(-90deg); }
   .sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head { background: rgba(124, 58, 237, 0.18); color: #f1f5f9; border-color: rgba(168, 85, 247, 0.35); }
@@ -9344,6 +9344,31 @@ function showTab(which) {
       if ($('tabBtnPrompt')) $('tabBtnPrompt').className = 'tabbtn' + (isPrompt ? ' active' : '');
       if ($('tabBtnSettings')) $('tabBtnSettings').className = 'tabbtn' + (isSettings ? ' active' : '');
 
+      /* ── Nav groups auto-open when one of their tabs becomes active (e.g.
+         "Send to Motion Creator" from another tab). A manual collapse still
+         wins until the next tab switch — the CSS :has() rule above no longer
+         overrides .collapsed, so the header click can actually collapse. ── */
+      var _activeInGroup = document.querySelector('.sidebar-nav .nav-group .tabbtn.active');
+      if (_activeInGroup) {
+        var _g = _activeInGroup.closest('.nav-group');
+        if (_g && _g.classList.contains('collapsed')) {
+          _g.classList.remove('collapsed');
+          var _h = _g.querySelector('.nav-group-head');
+          if (_h) _h.setAttribute('aria-expanded', 'true');
+        }
+      }
+
+      /* ── Scroll-reveal safety: a tab switch must never leave its card at
+         opacity 0. Tall cards (Settings is ~9,400px) can sit below the
+         observer's ratio threshold forever, so reveal the shown card now. ── */
+      ['masterHubCard', 'toolCard', 'tool2Card', 'metadataCard', 'promptifyCard', 'editorCard', 'kothashilpiCard', 'aiApiCard', 'promptCard', 'settingsCard'].forEach(function (_id) {
+        var _el = $(_id);
+        if (_el && getComputedStyle(_el).display !== 'none') {
+          _el.classList.add('mm-rv-in');
+          setTimeout(function () { _el.classList.add('mm-rv-done'); }, 750);
+        }
+      });
+
       if (isTool) {
         if (typeof fitPreview === 'function') fitPreview();
       } else {
@@ -11848,7 +11873,9 @@ initAppFontSize();
 
 /* ── Munajat redesign v3.1: scroll reveal (look-only) ──
    Sections fade + slide up as they ACTUALLY enter the viewport:
-   IntersectionObserver threshold 0.1, rootMargin "0px 0px -6% 0px".
+   IntersectionObserver threshold 0 (any visible pixel reveals — a ratio
+   threshold can never fire for a very tall card, e.g. Settings ~9,400px,
+   whose visible share stays below 0.1), rootMargin "0px 0px -6% 0px".
    The hidden starting state is added by JS only, so with JS off (or if
    this block throws) nothing is ever hidden. Keyboard focus reveals its
    card instantly; reduced-motion and no-IO browsers reveal everything. */
@@ -11870,7 +11897,7 @@ initAppFontSize();
           setTimeout(function(){ en.target.classList.add('mm-rv-done'); }, 750);
         }
       });
-    }, { threshold: 0.1, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: 0, rootMargin: '0px 0px -6% 0px' });
     els.forEach(function(el){ io.observe(el); });
     document.addEventListener('focusin', function(ev){
       var card = ev.target && ev.target.closest ? ev.target.closest('.mm-rv') : null;
