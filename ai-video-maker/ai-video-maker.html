@@ -105,6 +105,16 @@
           <option value="watercolor">Watercolor — জলরং</option>
           <option value="3d">3D render — থ্রিডি</option>
           <option value="flat">Flat illustration — ফ্ল্যাট ইলাস্ট্রেশন</option>
+          <option value="storybook">Storybook — শিশুতোষ গল্পের বই</option>
+          <option value="ghibli">Ghibli-like — স্বপ্নিল হাতে আঁকা অ্যানিমেশন</option>
+          <option value="cute">Cute Cartoon — মিষ্টি চিবি কার্টুন</option>
+          <option value="photoreal">Photorealistic — আসল ছবির মতো</option>
+          <option value="oil">Oil Painting — তেলরং ছবি</option>
+          <option value="clay">Clay — মাটির পুতুলের মতো</option>
+          <option value="comic">Comic — কমিক বই</option>
+          <option value="sketch">Sketch — পেনসিল স্কেচ</option>
+          <option value="pixel">Pixel Art — রেট্রো পিক্সেল</option>
+          <option value="night">Night Storybook — জাদুকরী রাতের গল্প</option>
         </select>
       </div>
       <div>
@@ -223,6 +233,21 @@
   <!-- 2. Script / scenes -->
   <div class="card">
     <h2>২. আইডিয়া / স্ক্রিপ্ট — Script → Scenes</h2>
+    <div class="note" style="margin-bottom:10px">
+      <b>✨ AI দিয়ে গল্প লিখুন</b> — বিষয় লিখুন (যেমন "সত্যবাদী রাফি"), দৃশ্যের সংখ্যা বাছুন, Gemini গল্প লিখে দৃশ্যে ভাগ করে দেবে।
+      <div class="row" style="margin-top:8px">
+        <div><label for="aiTopic">বিষয় / Topic</label><input type="text" id="aiTopic" placeholder="যেমন: সত্যবাদী রাফি"></div>
+        <div><label for="aiScenes">দৃশ্যের সংখ্যা / Scenes</label><select id="aiScenes"><option value="4">৪টি</option><option value="6" selected>৬টি</option><option value="8">৮টি</option><option value="12">১২টি</option></select></div>
+      </div>
+      <div class="btnrow"><button type="button" class="btn" id="btnAiStory">✨ AI দিয়ে গল্প লিখুন</button></div>
+      <div class="muted" id="aiStoryStatus"></div>
+      <div class="muted">Gemini key লাগে (উপরে ছবি/ভয়েসের key-ই ব্যবহার হয় — আলাদা key লাগে না)। একবারে ১ অনুরোধ। গল্প লেখা টেক্সট মডেল ব্যবহার করে — ভয়েসের দৈনিক সীমা (~১০) এটা খরচ করে না। গল্পটি পরিষ্কার পারিবারিক/ইসলামিক নৈতিক গল্প হবে — অশ্লীলতা/হিংসা/ভয় থাকবে না।</div>
+    </div>
+    <div class="note" style="margin-bottom:10px">
+      <b>📄 PDF বা স্ক্রিপ্ট আনুন</b> — PDF ফাইল থেকে লেখা তুলে দৃশ্যে ভাগ করা যাবে (ব্রাউজারেই পড়া হয়, কোথাও আপলোড হয় না)।
+      <div class="btnrow"><label class="btn ghost sm" style="cursor:pointer">📄 PDF ফাইল বাছুন<input type="file" id="pdfFile" accept=".pdf,application/pdf" hidden></label><span class="muted" id="pdfStatus"></span></div>
+      <div class="muted">PDF থেকে লেখা তোলা আনুমানিক — ভাঙা লাইন/শব্দ থাকতে পারে, দৃশ্য দেখে ঠিক করে নিন।</div>
+    </div>
     <label for="scriptText">আপনার আইডিয়া বা স্ক্রিপ্ট লিখুন (প্রতি লাইন = এক দৃশ্যের সংলাপ)</label>
     <textarea id="scriptText" placeholder="যেমন:&#10;রফিক চার্জার খুঁজছে, ঘরে তোলপাড়।&#10;শিউলি বলল, চার্জারটা আমার!&#10;টুনটুন হেসে বলল, দুজনেই ভুল!"></textarea>
     <div class="btnrow">
@@ -253,6 +278,27 @@
         <div class="btnrow">
           <button type="button" class="btn ghost sm" id="btnPreviewGemini">▶ এই ভয়েসে শুনুন (নমুনা)</button>
         </div>
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label for="geminiTagFilter">স্টাইল দিয়ে খুঁজুন / Filter by style</label>
+            <select id="geminiTagFilter">
+              <option value="">সব ভয়েস (৩০টি)</option>
+              <option value="story">📖 গল্প বলা (Storytelling)</option>
+              <option value="calm">🕌 শান্ত / ধর্মীয় (Religious · Calm)</option>
+              <option value="energetic">⚡ প্রাণবন্ত (Energetic)</option>
+              <option value="bedtime">🌙 ঘুমের গল্প (Bedtime)</option>
+              <option value="educational">🎓 শিক্ষামূলক (Educational)</option>
+              <option value="motivational">💪 অনুপ্রেরণামূলক (Motivational)</option>
+              <option value="playful">🎈 চঞ্চল (Playful)</option>
+            </select>
+          </div>
+          <div>
+            <label>অটো — টেমপ্লেট অনুযায়ী ভয়েস</label>
+            <div class="btnrow"><button type="button" class="btn ghost sm" id="btnAutoVoice">🎯 অটো — ভিডিওর ধরন অনুযায়ী ভয়েস বেছে নিন</button></div>
+            <div class="muted" id="autoVoiceNote"></div>
+          </div>
+        </div>
+        <div class="muted">স্টাইল ট্যাগ একটি নির্দেশিকা — ভয়েসের চরিত্র অনুযায়ী বসানো, আসল কণ্ঠ একই থাকে। টেমপ্লেট বদলালে অটো-ভয়েসের পছন্দও বদলায়।</div>
       </div>
       <div id="elevenVoiceBox2" hidden>
         <label for="elevenVoice2">ElevenLabs ভয়েস / ElevenLabs voice</label>
@@ -261,6 +307,10 @@
           <button type="button" class="btn ghost sm" id="btnLoadElevenVoices">🔄 ভয়েস তালিকা আনুন</button>
           <button type="button" class="btn ghost sm" id="btnPreviewEleven">▶ এই ভয়েসে শুনুন (নমুনা)</button>
         </div>
+      <div class="btnrow" style="margin-top:8px">
+        <input type="text" id="elevenTagFilter" placeholder="স্টাইল/নাম দিয়ে খুঁজুন — যেমন story, calm (নামে খোঁজা হয়)" style="flex:1">
+      </div>
+      <div class="muted">ElevenLabs-এ স্টাইল ট্যাগ নেই — নাম/বিবরণে লেখা শব্দ দিয়ে খোঁজা হয়।</div>
       </div>
     </div>
     <div id="elevenKeyBox2" hidden>
@@ -310,22 +360,60 @@
   <!-- 4. Music -->
   <div class="card">
     <h2>৪. ব্যাকগ্রাউন্ড মিউজিক / Music (ঐচ্ছিক)</h2>
-    <label for="musicLib">ফ্রি মিউজিক লাইব্রেরি / Free music library (কোনো key বা আপলোড লাগে না)</label>
+    <label for="musicLib">ফ্রি মিউজিক লাইব্রেরি / Free music library — ৪৩টি ট্র্যাক (কোনো key বা আপলোড লাগে না)</label>
     <select id="musicLib">
       <option value="" selected>কোনোটিই নয় — মিউজিক ছাড়া</option>
       <optgroup label="🕌 শান্ত / আধ্যাত্মিক (গল্প, ওয়াজ, ভক্তিমূলক — সেরা পছন্দ)">
         <option value="https://upload.wikimedia.org/wikipedia/commons/6/67/Kevin_MacLeod_-_01_-_Meditation_Impromptu_01.ogg">Meditation Impromptu 01 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
         <option value="https://upload.wikimedia.org/wikipedia/commons/e/e8/Kevin_MacLeod_-_02_-_Meditation_Impromptu_02.ogg">Meditation Impromptu 02 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
         <option value="https://upload.wikimedia.org/wikipedia/commons/1/17/Kevin_MacLeod_-_03_-_Meditation_Impromptu_03.ogg">Meditation Impromptu 03 — Kevin MacLeod (শান্ত পিয়ানো, ~৪ মিনিট)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/3/3c/Kevin_MacLeod_-_Calmant.ogg">Calmant — Kevin MacLeod (নরম প্রশান্ত পিয়ানো, ~৩:২৪)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/7/7e/Kevin_MacLeod_-_Winter_Reflections.ogg">Winter Reflections — Kevin MacLeod (শীতল, চিন্তামগ্ন, ~২:২২)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/4/43/Kevin_MacLeod_-_Clean_Soul.ogg">Clean Soul — Kevin MacLeod (পরিষ্কার, শান্ত, পবিত্র, ~৫:০৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/21/At_Rest_%28ISRC_USUAN1100748%29.mp3">At Rest — Kevin MacLeod (বিশ্রামময়, কোমল, ~৩:২৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/2a/Gymnopedie_No._1_%28ISRC_USUAN1100787%29.mp3">Gymnopédie No. 1 — Erik Satie, arr. Kevin MacLeod (বিখ্যাত ধীর পিয়ানো, ~৩:০৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/20/Gymnopedie_No._2_%28ISRC_USUAN1100786%29.mp3">Gymnopédie No. 2 — Erik Satie, arr. Kevin MacLeod (শান্ত, একটু হালকা, ~২:৩৯)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/9/95/Bittersweet_%28ISRC_USUAN1700004%29.mp3">Bittersweet — Kevin MacLeod (মিষ্টি-বিষণ্ণ, আবেগঘন, ~৩:২২)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/5/59/Kevin_MacLeod_-_Canon_in_D_Major.ogg">Canon in D Major — Pachelbel, arr. Kevin MacLeod (চিরন্তন শান্ত ক্লাসিক্যাল, ~৫:৫৬)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/0/0b/Kevin_MacLeod_-_Resignation.ogg">Resignation — Kevin MacLeod (ছোট, বিষণ্ণ-শান্ত, ~০:৫৪)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/e/e0/Kevin_MacLeod_-_Dream_Culture.ogg">Dream Culture — Kevin MacLeod (স্বপ্নিল, ধ্যানমগ্ন, ~৩:৩৪)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/7/7f/Kevin_MacLeod_-_Reaching_Out.ogg">Reaching Out — Kevin MacLeod (ছোট, আশাবাদী-শান্ত, ~১:০১)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/0/0d/Kevin_MacLeod_-_Unity.ogg">Unity — Kevin MacLeod (একাত্ম, শান্ত-উষ্ণ, ~৪:২৪)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/3/3a/Kevin_MacLeod_-_Snow_Drop.ogg">Snow Drop — Kevin MacLeod (কোমল, নরম, ~৪:৩৮)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/5/59/Kevin_MacLeod_-_Autumn_Day.ogg">Autumn Day — Kevin MacLeod (শান্ত, সোনালি, নস্টালজিক, ~৩:০৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/7/7a/Kevin_MacLeod_-_Gustav_Holst_Thaxted.oga">Thaxted — Gustav Holst, arr. Kevin MacLeod (গম্ভীর স্তোত্র-সুর, ~২:৩৩)</option>
+      </optgroup>
+      <optgroup label="🎬 সিনেমাটিক / নাটকীয় (অভিযান, রাজকীয়, টানটান গল্প)">
+        <option value="https://upload.wikimedia.org/wikipedia/commons/1/17/Kevin_MacLeod_-_Call_to_Adventure.ogg">Call to Adventure — Kevin MacLeod (বীরত্বপূর্ণ, যাত্রা শুরুর উত্তেজনা, ~৪:০৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/9/96/Kevin_MacLeod_-_Enchanted_Journey.ogg">Enchanted Journey — Kevin MacLeod (জাদুকরী, রহস্যময় অভিযান, ~৪:৩০)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/4/43/Kevin_MacLeod_-_Sovereign_Quarter.ogg">Sovereign Quarter — Kevin MacLeod (রাজকীয়, গম্ভীর, মহিমান্বিত, ~৪:৫১)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/4/45/Kevin_MacLeod_-_The_Endless.ogg">The Endless — Kevin MacLeod (বিশাল, ধীরে গড়ে ওঠা নাটকীয়তা, ~৩:৩০)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/1/1d/Kevin_MacLeod_-_Relent.ogg">Relent — Kevin MacLeod (টানটান, অবিরাম এগিয়ে চলা, ~২:৫৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/c/c7/Kevin_MacLeod_-_Ghost_Dance.ogg">Ghost Dance — Kevin MacLeod (রহস্যময়, একটু ভৌতিক, ~১:১৩)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/9/95/Kevin_MacLeod_-_Danse_Morialta.ogg">Danse Morialta — Kevin MacLeod (নাটকীয় নৃত্য-ছন্দ, উৎসবমুখর, ~৩:৫৬)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/23/Kevin_MacLeod_-_Windswept.ogg">Windswept — Kevin MacLeod (বাতাসের মতো বয়ে চলা, মহাকাব্যিক, ~৩:২৮)</option>
       </optgroup>
       <optgroup label="🎉 হালকা / মজার (বাচ্চাদের কার্টুন, মজার গল্প)">
         <option value="https://upload.wikimedia.org/wikipedia/commons/3/37/Kevin_MacLeod_-_Monkeys_Spinning_Monkeys.ogg">Monkeys Spinning Monkeys — Kevin MacLeod (মজার, ২:০৫)</option>
         <option value="https://upload.wikimedia.org/wikipedia/commons/5/58/Kevin_MacLeod_-_Carefree.ogg">Carefree — Kevin MacLeod (হালকা-খুশি, ৩:২৫)</option>
         <option value="https://upload.wikimedia.org/wikipedia/commons/2/2e/Life_of_Riley_%28ISRC_USUAN1400054%29.mp3">Life of Riley — Kevin MacLeod (প্রাণবন্ত, ৩:৫৫)</option>
         <option value="https://upload.wikimedia.org/wikipedia/commons/2/2c/The_Entertainer_-_1902_-_By_Scott_Joplin.ogg">The Entertainer — Scott Joplin, ১৯০২ (পাবলিক ডোমেইন, ৩:২০)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/2/27/Fluffing_a_Duck_%28ISRC_USUAN1100768%29.mp3">Fluffing a Duck — Kevin MacLeod (চঞ্চল, মজার, ~১:০৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/3/3d/Sneaky_Snitch_by_Kevin_MacLeod.ogg">Sneaky Snitch — Kevin MacLeod (দুষ্টুমি-ভরা, চুপিচুপি হাঁটার মজার সুর, ~২:১৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/f/fb/Scheming_Weasel_%28slower_version%29_%28ISRC_USUAN1100084%29.mp3">Scheming Weasel (slower) — Kevin MacLeod (চালাকি-ভরা, হাস্যকর, ~১:৫১)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/c/c0/Daily_Beetle_%28ISRC_USUAN1500025%29.mp3">Daily Beetle — Kevin MacLeod (প্রাণবন্ত, দৈনন্দিন মজার ছন্দ, ~৫:১৭)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/0/0c/Easy_Lemon_%28ISRC_USUAN1200076%29.mp3">Easy Lemon — Kevin MacLeod (হালকা, রোদেলা, সহজ-সরল আনন্দ, ~২:০৬)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/6/60/Local_Forecast_%28ISRC_USUAN1300010%29.mp3">Local Forecast — Kevin MacLeod (মিষ্টি, হালকা-ফুলকা, ~২:৪৫)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/6/6f/Porch_Swing_Days_-_slower_%28ISRC_USUAN1100715%29.mp3">Porch Swing Days (slower) — Kevin MacLeod (অলস দুপুরের দোলনা, নস্টালজিক-মজার, ~৩:৩৬)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/f/fb/Merry_Go_%28ISRC_USUAN1100731%29.mp3">Merry Go — Kevin MacLeod (মেরি-গো-রাউন্ডের মতো ঘূর্ণায়মান, ~২:০০)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/4/4c/Kevin_MacLeod_-_Cattails.mp3">Cattails — Kevin MacLeod (হালকা, প্রকৃতির মতো শান্ত-আনন্দ, ~২:৩৯)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/d/d7/Kevin_MacLeod_-_Early_Riser.ogg">Early Riser — Kevin MacLeod (সকালের সতেজ, উজ্জ্বল শুরু, ~২:৫৪)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/d/d4/Kevin_MacLeod_-_Parisian.ogg">Parisian — Kevin MacLeod (ছোট, ফরাসি ক্যাফে-স্টাইলের হালকা সুর, ~০:৪১)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/4/40/Kevin_MacLeod_-_Divertissement.ogg">Divertissement — Kevin MacLeod (ক্লাসিক্যাল-হালকা, বিনোদনমূলক, ~১:৩৬)</option>
+        <option value="https://upload.wikimedia.org/wikipedia/commons/e/e5/Kevin_MacLeod_-_Smoother_Move.ogg">Smoother Move — Kevin MacLeod (মসৃণ, ঝরঝরে, আত্মবিশ্বাসী হালকা ছন্দ, ~৪:৩৮)</option>
       </optgroup>
     </select>
-    <div class="muted">Wikimedia Commons থেকে আসে (সরাসরি লিংক, যাচাই করা)। Kevin MacLeod-এর গান CC-BY — ভিডিওর বিবরণে "Music: Kevin MacLeod (incompetech.com, CC-BY)" লিখতে হয়; The Entertainer পাবলিক ডোমেইন। <b>মেজাজ অনুযায়ী বাছুন:</b> গম্ভীর/ইসলামিক গল্পে শান্ত ট্র্যাক, মজার কার্টুনে হালকা ট্র্যাক — মজার গান গম্ভীর গল্পে মানায় না।</div>
+    <div class="muted">৪৩টি ফ্রি ট্র্যাক — Wikimedia Commons থেকে আসে (সরাসরি লিংক, সবগুলো যাচাই করা: HTTP 200 + CORS)। Kevin MacLeod-এর গান CC-BY 3.0 (Sneaky Snitch CC-BY 4.0) — ভিডিওর বিবরণে "Music: Kevin MacLeod (incompetech.com, CC-BY)" লিখতে হয়; The Entertainer পাবলিক ডোমেইন। <b>মেজাজ অনুযায়ী বাছুন:</b> গম্ভীর/ইসলামিক গল্পে শান্ত ট্র্যাক, মজার কার্টুনে হালকা ট্র্যাক, অভিযানে সিনেমাটিক ট্র্যাক — মজার গান গম্ভীর গল্পে মানায় না।</div>
     <label for="musicFile">অথবা নিজের মিউজিক ফাইল আপলোড করুন (MP3 / WAV)</label>
     <input type="file" id="musicFile" accept="audio/*">
     <div class="muted" id="musicName">কোনো মিউজিক বাছা হয়নি।</div>
@@ -365,6 +453,14 @@
       <label><input type="radio" name="captionStyle" value="heart"> HeartAtDawn — সোনালি পিল (উপরে) + নিচে সাদা লাইন</label>
       <label><input type="radio" name="captionStyle" value="yellow"> বড় হলুদ লেখা (কালো আউটলাইন)</label>
       <label><input type="radio" name="captionStyle" value="blackbar"> কালো বার — সাদা লেখা</label>
+      <label><input type="radio" name="captionStyle" value="pill"> পিল — গোল ডার্ক পিলে সোনালি শব্দ</label>
+      <label><input type="radio" name="captionStyle" value="outline"> আউটলাইন — শুধু রূপরেখা, চলমান শব্দ ভরা</label>
+      <label><input type="radio" name="captionStyle" value="typewriter"> টাইপরাইটার — অক্ষরে অক্ষরে লেখা</label>
+      <label><input type="radio" name="captionStyle" value="glow"> গ্লো — জ্বলজ্বলে হলুদ শব্দ</label>
+      <label><input type="radio" name="captionStyle" value="bounce"> বাউন্স — চলমান শব্দ লাফিয়ে ওঠে</label>
+      <label><input type="radio" name="captionStyle" value="fade"> ফেইড — আগের শব্দ ঝাপসা</label>
+      <label><input type="radio" name="captionStyle" value="underline"> আন্ডারলাইন — চলমান শব্দে হলুদ দাগ</label>
+      <label><input type="radio" name="captionStyle" value="sticker"> স্টিকার — শব্দে শব্দে স্টিকার</label>
     </div>
     <label style="display:flex; align-items:center; gap:6px; font-weight:600; margin-top:10px; cursor:pointer"><input type="checkbox" id="dualCaptionsChk"> দুই ভাষার ক্যাপশন (Bangla + English) — বাংলার নিচে ছোট ইংরেজি লাইন</label>
     <div class="muted">চালু থাকলে প্রতিটি দৃশ্যের ইংরেজি লাইন ভিডিওতে বাংলার নিচে দেখাবে। ইংরেজি না থাকলে সেই দৃশ্য বাংলা-শুধু দেখাবে — রেন্ডার থামবে না।</div>
@@ -385,6 +481,20 @@
     <video id="renderPreview" controls hidden></video>
     <div class="btnrow">
       <button type="button" class="btn green" id="btnDownloadVideo" hidden>⬇ ভিডিও ডাউনলোড করুন</button>
+      <button type="button" class="btn ghost" id="btnAddToScheduler" hidden>📅 Scheduler-এ যোগ করুন</button>
+    </div>
+    <div id="schedRow" hidden>
+      <div class="row">
+        <div>
+          <label for="schedPlatform">প্ল্যাটফর্ম / Platform</label>
+          <select id="schedPlatform"><option value="youtube">YouTube</option><option value="facebook">Facebook Page</option></select>
+        </div>
+        <div>
+          <label for="schedDateTime">প্রকাশের সময় / Publish time</label>
+          <input type="datetime-local" id="schedDateTime">
+        </div>
+      </div>
+      <div class="muted">অনুমোদন ছাড়া পাবলিশ হবে না (Scheduler-এ গিয়ে অনুমোদন দিতে হয়)। ভিডিও ফাইলটি ডাউনলোড করে Drive কিউ ফোল্ডারে রাখুন — Scheduler-এ filename না দিলে পাবলিশ হবে না। <a href="../scheduler/scheduler.html" target="_blank" rel="noopener">Scheduler খুলুন ↗</a></div>
     </div>
   </div>
 
@@ -410,13 +520,25 @@
 
   /* ================= state ================= */
   var ASPECTS = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] };
+  /* Videosly-parity: 16 visual styles (was 6). Each is only a prompt
+     modifier — original wording, no copied style names. */
   var STYLE_SUFFIX = {
     cartoon: ', colorful 2D cartoon style, flat colors, clean outlines, cheerful',
     cinematic: ', cinematic realistic photo, dramatic lighting, shallow depth of field',
     anime: ', anime style illustration, vibrant colors, expressive characters',
     watercolor: ', soft watercolor painting style, gentle brush strokes',
     '3d': ', high quality 3D render, Pixar style, soft studio lighting',
-    flat: ', flat vector illustration style, minimal shapes, bold colors'
+    flat: ', flat vector illustration style, minimal shapes, bold colors',
+    storybook: ', classic children storybook illustration, warm colors, soft textured paper feel, gentle storybook charm',
+    ghibli: ', whimsical hand-drawn animation film look, lush nature, soft light, dreamy storybook atmosphere',
+    cute: ', cute chibi cartoon style, big friendly eyes, soft rounded shapes, pastel colors, adorable',
+    photoreal: ', photorealistic image, natural light, true-to-life detail, real camera photo look',
+    oil: ', rich oil painting style, visible brush texture, warm classical colors',
+    clay: ', handmade claymation look, soft clay figures, warm studio light, tactile and playful',
+    comic: ', bold comic book style, strong outlines, halftone shading, dynamic and punchy',
+    sketch: ', pencil sketch illustration, fine line work, soft shading, paper texture',
+    pixel: ', retro pixel art style, crisp square pixels, bright 16-bit game colors',
+    night: ', magical night storybook scene, deep blue tones, glowing moonlight and lanterns, stars'
   };
   var MOTIONS = [
     ['zoom-in', 'Zoom In'], ['zoom-out', 'Zoom Out'], ['pan-left', 'Pan Left'],
@@ -515,7 +637,10 @@
     { id: 'ding', label: 'Ding 🔔 (Door Bell — Wikimedia Commons, CC0-ধরনের ফ্রি ফাইল)', url: 'https://upload.wikimedia.org/wikipedia/commons/3/34/Sound_Effect_-_Door_Bell.ogg' },
     { id: 'heartbeat', label: 'Heartbeat 💓 (Wikimedia Commons ফ্রি ফাইল)', url: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/Heartbeat_speedsup.wav' },
     { id: 'thud', label: 'Thud (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'thud' },
-    { id: 'riser', label: 'Riser ✨ (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'riser' }
+    { id: 'riser', label: 'Riser \u2728 (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'riser' },
+    { id: 'click', label: 'Click (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'click' },
+    { id: 'pop', label: 'Pop \uD83C\uDF88 (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'pop' },
+    { id: 'whoosh', label: 'Whoosh \uD83D\uDCA8 (বিল্ট-ইন — ব্রাউজারেই বানানো)', synth: 'whoosh' }
   ];
   /* Faceless wording for revered figures (Videosly's Islamic projects
      use the same treatment): the face is never drawn, only light. */
@@ -591,6 +716,250 @@
      become separate scenes. */
   function splitScriptText(text) {
     return String(text || '').split(/\r\n|\r|\n|\u2028|\u2029/).map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  /* Videosly-parity: AI script writing from a topic (Gemini text model,
+     BYOK — reuses the saved Gemini key; one request per generation).
+     Text generation uses gemini-2.5-flash (fallback gemini-2.0-flash) —
+     a TEXT model, so it does NOT burn the TTS daily quota (~10/day).
+     The key goes only to Google's Gemini API endpoint and stays in
+     localStorage, like the voice/image keys. */
+  var GEMINI_TEXT_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  function geminiTextOnce(model, key, prompt) {
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.8, maxOutputTokens: 2048 } })
+    }).then(function (r) {
+      if (!r.ok) {
+        return r.text().then(function (t) {
+          var msg = 'Gemini (' + r.status + ')';
+          try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
+          throw new Error(msg);
+        });
+      }
+      return r.json();
+    }).then(function (j) {
+      var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var txt = '';
+      parts.forEach(function (pt) { if (pt.text) txt += pt.text; });
+      if (!txt.trim()) throw new Error('Gemini খালি উত্তর দিয়েছে।');
+      return txt;
+    });
+  }
+  function parseStoryLines(text, want) {
+    /* Strip numbering ("১.", "1)", "দৃশ্য ১:") and blank lines; one line = one scene. */
+    return String(text || '').split(/\r\n|\r|\n|\u2028|\u2029/).map(function (ln) {
+      return ln.replace(/^\s*(?:[0-9০-৯]+[\.\)\:\-—]\s*|দৃশ্য\s*[0-9০-৯]+[\s:：\-—]*|[-•*]\s*)/, '').trim();
+    }).filter(Boolean).slice(0, want);
+  }
+  function aiWriteStory() {
+    var key = getKey();
+    var status = $('aiStoryStatus');
+    var topic = ($('aiTopic').value || '').trim();
+    if (!topic) { status.textContent = 'আগে বিষয় লিখুন — যেমন "সত্যবাদী রাফি"।'; return; }
+    if (!key) { status.textContent = 'Gemini key দেওয়া হয়নি — উপরে (ছবি/ভয়েসের জায়গায়) key দিয়ে সংরক্ষণ করুন, তারপর আবার চেষ্টা করুন।'; return; }
+    var want = parseInt($('aiScenes').value, 10) || 6;
+    var btn = $('btnAiStory');
+    btn.disabled = true;
+    status.textContent = 'Gemini গল্প লিখছে… (১ অনুরোধ)';
+    var prompt = 'তুমি একজন বাংলা শিশুতোষ ইসলামিক গল্প লেখক। বিষয়: "' + topic + '"।\n'
+      + 'এই বিষয়ে একটি ছোট, পরিষ্কার পারিবারিক/ইসলামিক নৈতিক গল্প লেখো — ঠিক ' + want + 'টি দৃশ্যে।\n'
+      + 'নিয়ম: প্রতিটি দৃশ্য = এক লাইন বাংলা সংলাপ/বর্ণনা (১–২ বাক্য)। শুধুমাত্র ' + want + 'টি লাইন দাও, প্রতিটি লাইনের আগে নম্বর দাও (১. ২. ৩. …)।\n'
+      + 'অন্য কোনো লেখা দিও না — ভূমিকা, শিরোনাম, ব্যাখ্যা কিছু নয়। গল্পে অশ্লীলতা, হিংসা, ভয় বা হারাম কিছু থাকবে না।\n'
+      + 'চরিত্রের নাম বাংলায় রাখো, সংলাপ সহজ বাংলায় লেখো।';
+    var models = GEMINI_TEXT_MODELS.slice();
+    function tryNext() {
+      if (!models.length) {
+        btn.disabled = false;
+        status.textContent = 'গল্প লেখা যায়নি: key / নেট যাচাই করে আবার চেষ্টা করুন।';
+        return;
+      }
+      var m = models.shift();
+      geminiTextOnce(m, key, prompt).then(function (txt) {
+        var lines = parseStoryLines(txt, want);
+        if (!lines.length) throw new Error('Gemini থেকে দৃশ্যের লাইন পাওয়া যায়নি।');
+        $('scriptText').value = lines.join('\n');
+        state.scenes = lines.map(function (ln) { return newScene(ln); });
+        renderScenes();
+        btn.disabled = false;
+        status.textContent = 'গল্প লেখা হয়েছে — ' + bnNum(lines.length) + 'টি দৃশ্য। লাইনগুলো দেখে ঠিক করে নিন, তারপর ছবি/ভয়েস বানান।';
+        setStatus('AI গল্প লেখা হয়েছে: ' + bnNum(lines.length) + 'টি দৃশ্য।', 'ok');
+      }).catch(function (err) {
+        /* Model name may be retired (404) — try the next model once. */
+        if (models.length && err && err.message && err.message.indexOf('(404)') >= 0) { tryNext(); return; }
+        btn.disabled = false;
+        status.textContent = 'গল্প লেখা যায়নি: ' + (err && err.message ? err.message : err) + ' — key / নেট যাচাই করে আবার চেষ্টা করুন।';
+      });
+    }
+    tryNext();
+  }
+  /* Videosly-parity: PDF/script import. pdf.js loads lazily from cdnjs
+     (verified 200 + CORS *); the file is read in the browser only —
+     nothing is uploaded anywhere. Text extraction is approximate. */
+  var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var pdfjsLoading = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfjsLoading) return pdfjsLoading;
+    pdfjsLoading = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = PDFJS_URL;
+      sc.onload = function () {
+        try {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+          resolve(window.pdfjsLib);
+        } catch (e) { reject(e); }
+      };
+      sc.onerror = function () { reject(new Error('pdf.js লোড হয়নি — নেট যাচাই করুন।')); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsLoading;
+  }
+  function importPdfFile(file) {
+    var status = $('pdfStatus');
+    if (!file) return;
+    status.textContent = 'PDF পড়া হচ্ছে…';
+    file.arrayBuffer().then(function (buf) {
+      return loadPdfJs().then(function (pdfjs) {
+        return pdfjs.getDocument({ data: buf }).promise;
+      });
+    }).then(function (pdf) {
+      var jobs = [];
+      for (var i = 1; i <= pdf.numPages; i++) jobs.push(pdf.getPage(i));
+      return Promise.all(jobs).then(function (pages) {
+        return Promise.all(pages.map(function (pg) { return pg.getTextContent(); }));
+      });
+    }).then(function (contents) {
+      var text = '';
+      contents.forEach(function (tc) {
+        tc.items.forEach(function (it) {
+          text += (it.str || '') + (it.hasEOL ? '\n' : ' ');
+        });
+        text += '\n';
+      });
+      var lines = splitScriptText(text);
+      if (!lines.length) throw new Error('PDF থেকে কোনো লেখা পাওয়া যায়নি — হয়তো এটি ছবি-ভিত্তিক (স্ক্যান করা) PDF।');
+      $('scriptText').value = lines.join('\n');
+      state.scenes = lines.map(function (ln) { return newScene(ln); });
+      renderScenes();
+      status.textContent = 'PDF থেকে ' + bnNum(lines.length) + 'টি দৃশ্য বানানো হয়েছে — লাইনগুলো দেখে ঠিক করে নিন।';
+      setStatus('PDF থেকে ' + bnNum(lines.length) + 'টি দৃশ্য বানানো হয়েছে।', 'ok');
+    }).catch(function (err) {
+      status.textContent = 'PDF আনা যায়নি: ' + (err && err.message ? err.message : err);
+    });
+  }
+  /* Videosly-parity: voice style tags + auto-pick. Tags are a GUIDE —
+     mapped by each voice's character, honestly labelled as such in the
+     UI; the actual voice never changes. Auto-pick maps the loaded
+     template to a fitting voice. ElevenLabs has no tags — its filter
+     searches the voice name/label text. */
+  var VOICE_TAG_LABELS = { story: 'গল্প বলা', calm: 'শান্ত/ধর্মীয়', energetic: 'প্রাণবন্ত', bedtime: 'ঘুমের গল্প', educational: 'শিক্ষামূলক', motivational: 'অনুপ্রেরণামূলক', playful: 'চঞ্চল' };
+  var TEMPLATE_VOICE = { quran: 'Charon', moral: 'Fenrir', bedtime: 'Sulafat', folk: 'Puck', devotional: 'Kore' };
+  var currentTemplate = 'quran';
+  function geminiVoiceTags(v) {
+    var tags = (v && v.tags) || [];
+    return tags.map(function (t) { return VOICE_TAG_LABELS[t] || t; }).join(', ');
+  }
+  function rebuildGeminiVoiceOptions() {
+    var gv = $('geminiVoice2');
+    if (!gv) return;
+    var keep = gv.value || 'Fenrir';
+    var filter = $('geminiTagFilter') ? $('geminiTagFilter').value : '';
+    gv.innerHTML = '';
+    var shown = 0;
+    TTS.GEMINI_VOICES.forEach(function (v) {
+      if (filter && !(v.tags || []).includes(filter)) return;
+      var o = document.createElement('option');
+      o.value = v.id;
+      var tg = geminiVoiceTags(v);
+      o.textContent = v.label + (tg ? ' · ' + tg : '');
+      gv.appendChild(o);
+      shown++;
+    });
+    if (!shown) {
+      var o0 = document.createElement('option');
+      o0.value = ''; o0.textContent = '— এই স্টাইলে কোনো ভয়েস নেই —';
+      gv.appendChild(o0);
+    }
+    if (gv.querySelector('option[value="' + keep + '"]')) gv.value = keep;
+    else if (gv.options.length) gv.value = gv.options[0].value;
+  }
+  function autoPickVoice() {
+    var voice = TEMPLATE_VOICE[currentTemplate] || 'Fenrir';
+    var tf = $('geminiTagFilter');
+    if (tf) tf.value = '';
+    rebuildGeminiVoiceOptions();
+    var gv = $('geminiVoice2');
+    if (gv) gv.value = voice;
+    var note = $('autoVoiceNote');
+    if (note) {
+      var v = null;
+      TTS.GEMINI_VOICES.forEach(function (x) { if (x.id === voice) v = x; });
+      note.textContent = 'অটো: ' + (TEMPLATES[currentTemplate] ? TEMPLATES[currentTemplate].title : currentTemplate) + ' টেমপ্লেটের জন্য "' + (v ? v.label : voice) + '" ভয়েস বাছা হয়েছে' + (v ? ' (' + geminiVoiceTags(v) + ')' : '') + ' — পছন্দ না হলে বদলে নিন।';
+    }
+    saveProject();
+  }
+  function rebuildElevenVoiceOptions() {
+    var sel = $('elevenVoice2');
+    if (!sel) return;
+    var keep = sel.value || '';
+    var q = ($('elevenTagFilter') ? $('elevenTagFilter').value : '').trim().toLowerCase();
+    sel.innerHTML = '';
+    var shown = 0;
+    elevenVoiceCache.forEach(function (v) {
+      if (q && String(v.label || '').toLowerCase().indexOf(q) < 0) return;
+      var o = document.createElement('option');
+      o.value = v.id; o.textContent = v.label;
+      sel.appendChild(o);
+      shown++;
+    });
+    if (!shown) {
+      var o0 = document.createElement('option');
+      o0.value = ''; o0.textContent = '— এই খোঁজে কোনো ভয়েস নেই —';
+      sel.appendChild(o0);
+    }
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+  }
+  /* Scheduler handoff: the Scheduler page reads localStorage key
+     'munajat-scheduler-queue-v1' (verified in scheduler.html — same
+     QUEUE_KEY and the same entry shape: id/filename/title/caption/
+     platform/scheduled_at/privacy/approved/status/url/source).
+     Entries are added UNAPPROVED by default — the Scheduler's own
+     approval rule (unapproved = HELD) still applies, so nothing can
+     publish from here. */
+  var SCHED_QUEUE_KEY = 'munajat-scheduler-queue-v1';
+  function tomorrowAt10Value() {
+    var d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(10, 0, 0, 0);
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+  }
+  function addToScheduler() {
+    var dt = $('schedDateTime') ? $('schedDateTime').value : '';
+    var parsed = dt ? new Date(dt) : null;
+    if (!parsed || isNaN(parsed.getTime())) { setStatus('প্রকাশের সময় দিন — তারিখ ও সময় ঠিক করুন।', 'err'); return; }
+    var q = [];
+    try { q = JSON.parse(localStorage.getItem(SCHED_QUEUE_KEY) || '[]') || []; } catch (e) { q = []; }
+    q.push({
+      id: 'sched-' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+      filename: '',
+      title: ($('projTitle').value || 'ai-video').trim(),
+      caption: '',
+      platform: $('schedPlatform') ? $('schedPlatform').value : 'youtube',
+      scheduled_at: parsed.toISOString(),
+      privacy: 'public',
+      approved: false,
+      status: 'scheduled',
+      url: '',
+      source: 'ai-video-maker'
+    });
+    try { localStorage.setItem(SCHED_QUEUE_KEY, JSON.stringify(q)); } catch (e) {
+      setStatus('Scheduler কিউতে যোগ করা যায়নি (ব্রাউজার স্টোরেজ)।', 'err');
+      return;
+    }
+    setStatus('Scheduler কিউতে যোগ হয়েছে (অনুমোদন হয়নি — HELD)। Scheduler পাতায় গিয়ে অনুমোদন দিন। ভিডিও ফাইলটি ডাউনলোড করে Drive কিউ ফোল্ডারে রাখুন, Scheduler-এ filename দিন — নইলে পাবলিশ হবে না।', 'ok');
   }
   function refreshKeyState() {
     $('keyState2').textContent = getKey()
@@ -710,6 +1079,7 @@
                  audioDataUrl: sc.audioDataUrl || '',
                  faceless: !!sc.faceless, castIdx: sc.castIdx != null ? sc.castIdx : -1,
                  sfx: sc.sfx || 'none', voiceId: sc.voiceId || '',
+                 wordSfx: (sc.wordSfx || []).map(function (m) { return { w: m.w, sfx: m.sfx }; }),
                  focusX: clamp01(sc.focusX), focusY: clamp01(sc.focusY) };
       })
     };
@@ -792,6 +1162,7 @@
         sc.faceless = !!s.faceless;
         sc.castIdx = (s.castIdx != null) ? s.castIdx : -1;
         sc.sfx = s.sfx || 'none';
+        sc.wordSfx = Array.isArray(s.wordSfx) ? s.wordSfx.filter(function (m) { return m && m.sfx && m.sfx !== 'none' && m.w >= 0; }) : [];
         sc.voiceId = s.voiceId || '';
         sc.focusX = clamp01(s.focusX);
         sc.focusY = clamp01(s.focusY);
@@ -829,6 +1200,9 @@
       faceless: false,
       castIdx: -1,
       sfx: 'none',
+      /* Videosly-parity word-level SFX: [{ w: wordIndex, sfx: 'ding' }] —
+         plays at that word's approximate time in the render. */
+      wordSfx: [],
       voiceId: '',
       /* #3 AUTO-REFRAME: focus point for reframing (0..1, 0.5 = centre).
          The cover-fit crop window is centred here when the project is
@@ -1086,7 +1460,7 @@
       card.appendChild(lab1);
       var ta = el('textarea');
       ta.value = sc.narration; ta.rows = 2;
-      ta.addEventListener('input', function () { sc.narration = ta.value; });
+      ta.addEventListener('input', function () { sc.narration = ta.value; if (typeof refreshWordSfxUI === 'function') refreshWordSfxUI(); });
       card.appendChild(ta);
       var labEn = el('label', null, 'ইংরেজি অনুবাদ / English caption (দুই ভাষার ক্যাপশন চালু থাকলে ভিডিওতে দেখাবে)');
       card.appendChild(labEn);
@@ -1187,6 +1561,52 @@
       d3.appendChild(sfxSel);
       row2.appendChild(d1); row2.appendChild(d2); row2.appendChild(d3);
       card.appendChild(row2);
+      /* Videosly-parity: word-level SFX — pick a word + SFX, it plays at
+         that word's time in the render. One SFX per word. */
+      var wsBox = el('div');
+      wsBox.appendChild(el('label', null, 'শব্দে SFX / Word-level SFX (শব্দের ঠিক সময়ে বাজবে)'));
+      var wsRow = el('div', 'btnrow');
+      var wsWord = document.createElement('select');
+      var wsSfx = document.createElement('select');
+      SFX_DEFS.forEach(function (sd) {
+        if (sd.id === 'none') return;
+        var so = document.createElement('option');
+        so.value = sd.id; so.textContent = sd.label.split(' (')[0];
+        wsSfx.appendChild(so);
+      });
+      var wsList = el('div');
+      function refreshWordSfxUI() {
+        wsWord.innerHTML = '';
+        captionWords(sc.narration).forEach(function (w, wi) {
+          var o = document.createElement('option');
+          o.value = String(wi); o.textContent = (wi + 1) + '. ' + w;
+          wsWord.appendChild(o);
+        });
+        wsList.innerHTML = '';
+        (sc.wordSfx || []).forEach(function (m, mi) {
+          var wds = captionWords(sc.narration);
+          var chip = el('span', 'muted', '\u201c' + (wds[m.w] || ('#' + (m.w + 1))) + '\u201d \u2192 ' + ((sfxDef(m.sfx) ? sfxDef(m.sfx).label.split(' (')[0] : m.sfx)) + ' ');
+          var rx = el('button', 'btn ghost sm', '\u2715');
+          rx.addEventListener('click', function () { sc.wordSfx.splice(mi, 1); saveProject(); renderScenes(); });
+          chip.appendChild(rx);
+          wsList.appendChild(chip);
+        });
+      }
+      refreshWordSfxUI();
+      var wsAdd = el('button', 'btn ghost sm', '+ SFX যোগ করুন');
+      wsAdd.addEventListener('click', function () {
+        var wi = parseInt(wsWord.value, 10);
+        if (isNaN(wi)) return;
+        sc.wordSfx = sc.wordSfx || [];
+        sc.wordSfx = sc.wordSfx.filter(function (m) { return m.w !== wi; });
+        sc.wordSfx.push({ w: wi, sfx: wsSfx.value });
+        saveProject(); renderScenes();
+      });
+      wsRow.appendChild(wsWord); wsRow.appendChild(wsSfx); wsRow.appendChild(wsAdd);
+      wsBox.appendChild(wsRow);
+      wsBox.appendChild(wsList);
+      wsBox.appendChild(el('div', 'muted', 'শব্দের সময় আনুমানিক (ক্যাপশনের মতো শব্দ ভাগ করা) — ভয়েস শব্দের সময় দেয় না।'));
+      card.appendChild(wsBox);
       var vRow2 = el('div', 'row');
       var v2 = el('div');
       v2.appendChild(el('label', null, 'এই দৃশ্যের ভয়েস / This scene\'s voice'));
@@ -1578,6 +1998,7 @@
   }
   /* v3.0 templates: load a starter script into the script box + scenes. */
   function applyTemplate(key) {
+    currentTemplate = key;
     var t = TEMPLATES[key];
     if (!t) return;
     $('scriptText').value = t.lines.join('\n');
@@ -1896,13 +2317,7 @@
     setStatus('ElevenLabs থেকে ভয়েস তালিকা আনা হচ্ছে…', 'busy');
     return TTS.elevenLabsVoices(key).then(function (voices) {
       elevenVoiceCache = voices;
-      var sel = $('elevenVoice2');
-      sel.innerHTML = '';
-      voices.forEach(function (v) {
-        var o = document.createElement('option');
-        o.value = v.id; o.textContent = v.label;
-        sel.appendChild(o);
-      });
+      rebuildElevenVoiceOptions();
       if (!voices.length) { setStatus('কোনো ভয়েস পাওয়া যায়নি — key ঠিক আছে কি?', 'err'); return; }
       setStatus(bnNum(voices.length) + 'টি ElevenLabs ভয়েস পাওয়া গেছে — শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)।', 'ok');
       renderScenes();
@@ -2938,6 +3353,116 @@
       drawDualEnLine(ctx, narrationEn, W, H, H - bbH);
       return;
     }
+    /* Videosly-parity caption styles (12 total, was 4). All original
+       designs — the current word is highlighted word-by-word, same
+       approximate timing as the other styles. drawWordsCentered draws
+       one line word by word so the current word can be styled alone. */
+    function drawWordsCentered(ctx, lineWords, idx, cx, y, font, baseColor, hiColor, effect) {
+      ctx.font = font; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      var widths = lineWords.map(function (w) { return ctx.measureText(w + ' ').width; });
+      var total = widths.reduce(function (a, b) { return a + b; }, 0);
+      var x = cx - total / 2, i, w;
+      for (i = 0; i < lineWords.length; i++) {
+        w = lineWords[i];
+        var cur = (i === idx);
+        ctx.save();
+        if (effect === 'fade') ctx.globalAlpha = cur ? 1 : 0.35;
+        if (effect === 'sticker') {
+          ctx.fillStyle = cur ? '#fde047' : 'rgba(255,255,255,0.92)';
+          var sw = ctx.measureText(w).width;
+          roundRect(ctx, x - 6, y - Math.round(W / 34) - 4, sw + 12, Math.round(W / 34) + 12, 8); ctx.fill();
+          ctx.fillStyle = cur ? '#111827' : '#1f2937';
+        } else {
+          ctx.fillStyle = cur ? hiColor : baseColor;
+        }
+        if (effect === 'bounce' && cur) {
+          var sc = 1 + 0.25 * Math.abs(Math.sin(p * Math.PI * 2));
+          ctx.translate(x + ctx.measureText(w).width / 2, y);
+          ctx.scale(sc, sc);
+          ctx.fillText(w, -ctx.measureText(w).width / 2, 0);
+        } else {
+          ctx.fillText(w, x, y);
+        }
+        ctx.restore();
+        if (effect === 'underline' && cur) {
+          ctx.save(); ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(3, Math.round(W / 200));
+          ctx.beginPath(); ctx.moveTo(x, y + 8); ctx.lineTo(x + ctx.measureText(w).width, y + 8); ctx.stroke(); ctx.restore();
+        }
+        x += widths[i];
+      }
+      ctx.textAlign = 'center';
+    }
+    if (style === 'pill') {
+      var pillH2 = Math.round(H * 0.13), pillY2 = H - pillH2 - Math.round(H * 0.05), pillW2 = W * 0.9;
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      roundRect(ctx, (W - pillW2) / 2, pillY2, pillW2, pillH2, pillH2 / 2); ctx.fill();
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(H * 0.006));
+      roundRect(ctx, (W - pillW2) / 2, pillY2, pillW2, pillH2, pillH2 / 2); ctx.stroke();
+      var pillLines = wrapLines(ctx, narration, pillW2 * 0.9).slice(0, 1);
+      var pillWords = pillLines.length ? pillLines[0].split(/\s+/) : [];
+      var pIdx = Math.min(pillWords.length - 1, idx);
+      drawWordsCentered(ctx, pillWords, pIdx, W / 2, pillY2 + pillH2 * 0.68, 'bold ' + Math.round(W / 30) + 'px system-ui, sans-serif', '#ffffff', '#ffd700', 'none');
+      drawDualEnLine(ctx, narrationEn, W, H, pillY2);
+      return;
+    }
+    if (style === 'outline') {
+      var oSize = Math.round(W / 15);
+      ctx.font = 'bold ' + oSize + 'px system-ui, sans-serif';
+      ctx.lineWidth = Math.max(3, Math.round(oSize / 9));
+      ctx.strokeStyle = '#ffffff';
+      var oLines = wrapLines(ctx, narration, W * 0.92).slice(-2);
+      oLines.forEach(function (ln, li) {
+        var y = H - Math.round(H * 0.05) - (oLines.length - 1 - li) * oSize * 1.25;
+        ctx.strokeText(ln, W / 2, y);
+      });
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(words[idx], W / 2, H - Math.round(H * 0.05) - (oLines.length - 1) * oSize * 1.25);
+      drawDualEnLine(ctx, narrationEn, W, H, H - Math.round(H * 0.05) - (oLines.length - 1) * oSize * 1.25 - oSize);
+      return;
+    }
+    if (style === 'typewriter') {
+      var tSize = Math.round(W / 26);
+      ctx.font = tSize + 'px "Courier New", monospace';
+      ctx.fillStyle = '#f8fafc';
+      var typed = words.slice(0, idx + 1).join(' ');
+      var tLines = wrapLines(ctx, typed + ' ▌', W * 0.88).slice(-2);
+      tLines.forEach(function (ln, li) {
+        ctx.fillText(ln, W / 2, H - Math.round(H * 0.06) - (tLines.length - 1 - li) * tSize * 1.4);
+      });
+      drawDualEnLine(ctx, narrationEn, W, H, H - Math.round(H * 0.06) - (tLines.length - 1) * tSize * 1.4 - tSize);
+      return;
+    }
+    if (style === 'glow') {
+      var gSize = Math.round(W / 14);
+      ctx.font = 'bold ' + gSize + 'px system-ui, sans-serif';
+      ctx.save();
+      ctx.shadowColor = '#facc15'; ctx.shadowBlur = Math.round(W / 25);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(words[idx], W / 2, H - Math.round(H * 0.10));
+      ctx.restore();
+      var gSmall = Math.round(W / 34);
+      ctx.font = gSmall + 'px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      wrapLines(ctx, narration, W * 0.9).slice(0, 1).forEach(function (ln) {
+        ctx.fillText(ln, W / 2, H - Math.round(H * 0.10) - gSize);
+      });
+      drawDualEnLine(ctx, narrationEn, W, H, H - Math.round(H * 0.10) - gSize - gSmall);
+      return;
+    }
+    if (style === 'bounce' || style === 'fade' || style === 'underline' || style === 'sticker') {
+      var bSize = Math.round(W / 22);
+      var bBarH = Math.round(H * 0.15), bBarY = H - bBarH - Math.round(H * 0.04);
+      if (style !== 'sticker') {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        roundRect(ctx, (W - W * 0.92) / 2, bBarY, W * 0.92, bBarH, 12); ctx.fill();
+      }
+      var bLines = wrapLines(ctx, narration, W * 0.88).slice(0, 1);
+      var bWords = bLines.length ? bLines[0].split(/\s+/) : [];
+      var bIdx = Math.min(bWords.length - 1, idx);
+      drawWordsCentered(ctx, bWords, bIdx, W / 2, bBarY + bBarH * 0.68, 'bold ' + bSize + 'px system-ui, sans-serif', '#ffffff', '#fde047', style);
+      drawDualEnLine(ctx, narrationEn, W, H, bBarY);
+      return;
+    }
     /* classic: black bar + small white lines + one big yellow word. */
     var barH = Math.round(H * 0.16);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -3087,6 +3612,38 @@
       }
       return buf2;
     }
+    if (kind === 'click') {
+      /* Short high blip — a click at a word. */
+      var dur3 = 0.08, buf3 = audioCtx.createBuffer(1, Math.floor(sr * dur3), sr);
+      var d3 = buf3.getChannelData(0);
+      for (var k = 0; k < d3.length; k++) {
+        var t3 = k / sr;
+        d3[k] = Math.sin(2 * Math.PI * 1800 * t3) * Math.exp(-t3 * 90) * 0.7;
+      }
+      return buf3;
+    }
+    if (kind === 'pop') {
+      /* Quick sine pop — pitch drops fast, like a balloon pop. */
+      var dur4 = 0.18, buf4 = audioCtx.createBuffer(1, Math.floor(sr * dur4), sr);
+      var d4 = buf4.getChannelData(0);
+      for (var m = 0; m < d4.length; m++) {
+        var t4 = m / sr;
+        d4[m] = Math.sin(2 * Math.PI * (700 - 2600 * t4) * t4) * Math.exp(-t4 * 28) * 0.8;
+      }
+      return buf4;
+    }
+    if (kind === 'whoosh') {
+      /* Filtered noise sweep — air rushing past. */
+      var dur5 = 0.7, buf5 = audioCtx.createBuffer(1, Math.floor(sr * dur5), sr);
+      var d5 = buf5.getChannelData(0), prev = 0;
+      for (var n = 0; n < d5.length; n++) {
+        var t5 = n / sr, env = Math.sin(Math.PI * t5 / dur5);
+        var noise = Math.random() * 2 - 1;
+        prev = prev + 0.18 * (noise - prev); /* one-pole low-pass: sweep feel */
+        d5[n] = prev * env * 0.9;
+      }
+      return buf5;
+    }
     return null;
   }
   function sfxDef(id) {
@@ -3194,7 +3751,10 @@
          A failed SFX is skipped silently (never blocks the render) —
          the scene still renders, just without that sound. */
       var sfxNeeded = {};
-      tl.items.forEach(function (it) { var s = it.scene.sfx; if (s && s !== 'none') sfxNeeded[s] = true; });
+      tl.items.forEach(function (it) {
+        var s = it.scene.sfx; if (s && s !== 'none') sfxNeeded[s] = true;
+        (it.scene.wordSfx || []).forEach(function (m) { if (m.sfx && m.sfx !== 'none') sfxNeeded[m.sfx] = true; });
+      });
       var sfxJobs = Object.keys(sfxNeeded).map(function (id) {
         var def = sfxDef(id);
         if (!def) return Promise.resolve([id, null]);
@@ -3263,6 +3823,28 @@
         ssrc.connect(dest);
         ssrc.start(audioT0 + it.start + 0.05);
         sources.push(ssrc);
+      });
+      /* Videosly-parity: word-level SFX — scheduled at the word's
+         approximate time (same word-count spread as the captions; TTS
+         gives no word timings, so this is approximate, like the
+         highlight). Voice duration, when known, bounds the spread. */
+      tl.items.forEach(function (it, i) {
+        var marks = it.scene.wordSfx || [];
+        if (!marks.length) return;
+        var wds = captionWords(it.scene.narration);
+        if (!wds.length) return;
+        var vbuf = audioBuffers[i];
+        var vDur = vbuf ? Math.min(vbuf.duration, it.duration) : it.duration;
+        marks.forEach(function (m) {
+          var sbuf = sfxBufs[m.sfx];
+          if (!sbuf || m.w == null || m.w < 0 || m.w >= wds.length) return;
+          var when = it.start + ((m.w + 0.5) / wds.length) * vDur;
+          var wsrc = audioCtx.createBufferSource();
+          wsrc.buffer = sbuf;
+          wsrc.connect(dest);
+          wsrc.start(audioT0 + when + 0.05);
+          sources.push(wsrc);
+        });
       });
       if (state.music.blob) {
         state.music.blob.arrayBuffer().then(function (ab) {
@@ -3475,6 +4057,10 @@
         pv.src = rawUrl; pv.hidden = false;
         $('btnDownloadVideo').hidden = false;
         $('btnDownloadVideo').textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
+        $('btnAddToScheduler').hidden = false;
+        $('schedRow').hidden = false;
+        var schedDt2 = $('schedDateTime');
+        if (schedDt2 && !schedDt2.value) schedDt2.value = tomorrowAt10Value();
         $('renderProgress').value = 100;
         $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
         var c = voiceCounts();
@@ -3583,11 +4169,7 @@
       vp.appendChild(o);
     });
     var gv = $('geminiVoice2');
-    TTS.GEMINI_VOICES.forEach(function (v) {
-      var o = document.createElement('option');
-      o.value = v.id; o.textContent = v.label;
-      gv.appendChild(o);
-    });
+    rebuildGeminiVoiceOptions();
     gv.value = 'Fenrir';
 
     document.querySelectorAll('input[name="imgSource"]').forEach(function (r) {
@@ -3655,6 +4237,12 @@
       renderScenes();
       setStatus(lines.length + 'টি দৃশ্য তৈরি হয়েছে।', 'ok');
     });
+    $('btnAiStory').addEventListener('click', aiWriteStory);
+    $('pdfFile').addEventListener('change', function () {
+      var f = $('pdfFile').files && $('pdfFile').files[0];
+      if (f) importPdfFile(f);
+      $('pdfFile').value = '';
+    });
     $('imgSeedInput').addEventListener('change', function () {
       var v = parseInt(String($('imgSeedInput').value || '').replace(/[^0-9]/g, ''), 10);
       if (v >= 1 && v <= 999999999) {
@@ -3710,6 +4298,12 @@
     $('btnLoadElevenVoices').addEventListener('click', function () { loadElevenVoices(); });
     $('btnPreviewEleven').addEventListener('click', function () { previewVoice('elevenlabs'); });
     $('btnPreviewGemini').addEventListener('click', function () { previewVoice('gemini'); });
+    $('geminiTagFilter').addEventListener('change', rebuildGeminiVoiceOptions);
+    $('btnAutoVoice').addEventListener('click', autoPickVoice);
+    $('elevenTagFilter').addEventListener('input', rebuildElevenVoiceOptions);
+    $('btnAddToScheduler').addEventListener('click', addToScheduler);
+    var schedDt = $('schedDateTime');
+    if (schedDt && !schedDt.value) schedDt.value = tomorrowAt10Value();
     $('voiceSpeed').addEventListener('input', function () { updateSpeedLabel(); saveProject(); });
     $('dialogueMode').addEventListener('change', function () { saveProject(); });
     document.querySelectorAll('input[name="captionStyle"]').forEach(function (r) {
