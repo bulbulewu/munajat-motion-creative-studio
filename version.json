@@ -1,6 +1,6 @@
 {
-  "notes": "Motion Creator 2: 268 styles, 101 BGM. Motion Path (P1): draw a path on the canvas, any prop/extra/character/bubble follows it; per-scene paths saved in the project; export-safe via the same canvas render. AI Video Maker v3.0 (Gemini + ElevenLabs voices, auto-ducking, 4 caption styles). Screen Recorder added.",
-  "release": "Phase 7 — Motion Path (P1)",
+  "notes": "Motion Creator 2: 268 styles, 101 BGM. Motion Path (P1): draw a path on the canvas, any prop/extra/character/bubble follows it; per-scene paths saved in the project; export-safe via the same canvas render. Character Animation + Presets (P2): 4 animated poses (walk/laugh/jump/dance, pure functions of playback time) + 15 named Bangla character presets with hair/accessory looks and default voice mapping; presets + poses survive save/load. AI Video Maker v3.0 (Gemini + ElevenLabs voices, auto-ducking, 4 caption styles). Screen Recorder added.",
+  "release": "Phase 8 — Character Animation + Presets (P2)",
   "updated": "2026-12-04",
   "version": "v1.0.0",
   "web": "2.0"
