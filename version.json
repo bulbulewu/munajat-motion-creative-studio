@@ -1,1 +1,7 @@
-{"notes":"Motion Creator 2: 268 styles, 101 BGM. AI Video Maker v3.0 (Gemini + ElevenLabs voices, auto-ducking, 4 caption styles). Screen Recorder added.","release":"Phase 6 — Look search, update notice, screen recorder","updated":"2026-12-04","version":"v1.0.0","web":"2.0"}
+{
+  "notes": "Motion Creator 2: 268 styles, 101 BGM. Motion Path (P1): draw a path on the canvas, any prop/extra/character/bubble follows it; per-scene paths saved in the project; export-safe via the same canvas render. AI Video Maker v3.0 (Gemini + ElevenLabs voices, auto-ducking, 4 caption styles). Screen Recorder added.",
+  "release": "Phase 7 — Motion Path (P1)",
+  "updated": "2026-12-04",
+  "version": "v1.0.0",
+  "web": "2.0"
+}
