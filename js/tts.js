@@ -200,6 +200,166 @@
     } catch (e) {}
   }
 
+  /* ---------- multi-key storage (Phase 16) ----------
+     One saved key LIST per engine, so the user can keep several keys
+     (free + paid, or theirs + a family member's) and pick the active
+     one. List: munajat-<engine>-keys = [{id, label, key}], active id:
+     munajat-<engine>-keys-active. MIGRATION: the old single key
+     (munajat-<engine>-key) is imported as the first entry ("আগের key")
+     the first time the list is read — and the old entry is KEPT and
+     kept in sync with the active key, because other pages read it
+     directly (e.g. Stock Metadata Studio reads munajat-gemini-key).
+     getKey() returns the ACTIVE list entry's key, falling back to the
+     old single key when the list is empty, so every existing caller
+     (voice list, TTS, preview) works unchanged. Keys are NEVER shown
+     in full — maskApiKey() shows only first 3 + … + last 4 chars. */
+  var KEY_STORE_ENGINES = {
+    gemini:     { single: 'munajat-gemini-key',     list: 'munajat-gemini-keys',     active: 'munajat-gemini-keys-active' },
+    elevenlabs: { single: 'munajat-elevenlabs-key', list: 'munajat-elevenlabs-keys', active: 'munajat-elevenlabs-keys-active' },
+    cartesia:   { single: 'munajat-cartesia-key',   list: 'munajat-cartesia-keys',   active: 'munajat-cartesia-keys-active' },
+    fish:       { single: 'munajat-fish-key',       list: 'munajat-fish-keys',       active: 'munajat-fish-keys-active' }
+  };
+  function _newKeyEntryId() {
+    return 'k-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+  }
+  function _cleanKeyEntries(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (e) {
+      return e && typeof e.id === 'string' && e.id && typeof e.key === 'string' && e.key.trim();
+    }).map(function (e) {
+      return { id: e.id, label: (typeof e.label === 'string' && e.label.trim()) ? e.label.trim() : 'Key', key: e.key.trim() };
+    });
+  }
+  function _writeKeyList(engine, list) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return;
+    try { localStorage.setItem(cfg.list, JSON.stringify(list)); } catch (e) {}
+    /* keep the legacy single key in sync with the active key, so pages
+       that read it directly keep working */
+    var active = null;
+    try {
+      var aid = localStorage.getItem(cfg.active);
+      for (var i = 0; i < list.length; i++) if (list[i].id === aid) { active = list[i]; break; }
+    } catch (e2) {}
+    if (!active && list.length) active = list[0];
+    try { if (active) localStorage.setItem(cfg.single, active.key); } catch (e3) {}
+  }
+  function _readKeyList(engine) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return [];
+    var list = [];
+    try {
+      var raw = localStorage.getItem(cfg.list);
+      if (raw) list = _cleanKeyEntries(JSON.parse(raw));
+    } catch (e) { list = []; }
+    if (!list.length) {
+      /* migrate the old single key into the list (kept in place too) */
+      try {
+        var old = localStorage.getItem(cfg.single) || '';
+        if (old.trim()) {
+          list = [{ id: _newKeyEntryId(), label: 'আগের key', key: old.trim() }];
+          try { localStorage.setItem(cfg.list, JSON.stringify(list)); } catch (e2) {}
+          try { localStorage.setItem(cfg.active, list[0].id); } catch (e3) {}
+        }
+      } catch (e4) {}
+    }
+    return list;
+  }
+  function getKeyEntries(engine) { return _readKeyList(engine); }
+  function getActiveKeyId(engine) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return '';
+    var list = _readKeyList(engine);
+    if (!list.length) return '';
+    try {
+      var aid = localStorage.getItem(cfg.active) || '';
+      for (var i = 0; i < list.length; i++) if (list[i].id === aid) return aid;
+    } catch (e) {}
+    return list[0].id;
+  }
+  function setActiveKeyId(engine, id) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return false;
+    var list = _readKeyList(engine);
+    var ok = false;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { ok = true; break; }
+    if (!ok) return false;
+    try { localStorage.setItem(cfg.active, id); } catch (e) {}
+    _writeKeyList(engine, list);
+    return true;
+  }
+  function getActiveKey(engine) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return '';
+    var list = _readKeyList(engine);
+    if (list.length) {
+      var aid = getActiveKeyId(engine);
+      for (var i = 0; i < list.length; i++) if (list[i].id === aid) return list[i].key;
+      return list[0].key;
+    }
+    try { return localStorage.getItem(cfg.single) || ''; } catch (e) { return ''; }
+  }
+  function addKeyEntry(engine, label, key) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return { ok: false, error: 'অজানা ইঞ্জিন।' };
+    key = (key || '').trim();
+    if (key.length < 10) return { ok: false, error: 'সঠিক key দিন (অন্তত ১০ অক্ষর)।' };
+    var list = _readKeyList(engine);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return { ok: false, dup: true, error: 'এই key-টি আগেই আছে।' };
+    }
+    var entry = { id: _newKeyEntryId(), label: (label || '').trim() || ('Key ' + (list.length + 1)), key: key };
+    list.push(entry);
+    _writeKeyList(engine, list);
+    setActiveKeyId(engine, entry.id);
+    return { ok: true, entry: entry };
+  }
+  function deleteKeyEntry(engine, id) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return false;
+    var list = _readKeyList(engine);
+    var idx = -1, wasActive = false;
+    var aid = getActiveKeyId(engine);
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; wasActive = (id === aid); break; }
+    if (idx < 0) return false;
+    list.splice(idx, 1);
+    if (wasActive && list.length) {
+      try { localStorage.setItem(cfg.active, list[0].id); } catch (e) {}
+    } else if (!list.length) {
+      /* last key deleted — clear the legacy single too, or "delete"
+         would silently resurrect it through the fallback */
+      try { localStorage.removeItem(cfg.active); } catch (e2) {}
+      try { localStorage.removeItem(cfg.single); } catch (e3) {}
+    }
+    _writeKeyList(engine, list);
+    return true;
+  }
+  function maskApiKey(k) {
+    k = (k || '').trim();
+    if (!k) return '';
+    if (k.length <= 8) return '••••••••';
+    return k.slice(0, 3) + '…' + k.slice(-4);
+  }
+  /* Per-engine get/set — get returns the ACTIVE key (list first, old
+     single key as fallback); set updates the ACTIVE entry's key (or the
+     old single key when no list exists yet). Every existing caller
+     keeps working unchanged. */
+  function _setActiveKeyValue(engine, k) {
+    var cfg = KEY_STORE_ENGINES[engine];
+    if (!cfg) return;
+    k = (k || '').trim();
+    var list = _readKeyList(engine);
+    if (list.length) {
+      var aid = getActiveKeyId(engine);
+      for (var i = 0; i < list.length; i++) if (list[i].id === aid) list[i].key = k;
+      _writeKeyList(engine, list);
+    } else {
+      try { localStorage.setItem(cfg.single, k); } catch (e) {}
+    }
+  }
+  function getGeminiKey() { return getActiveKey('gemini'); }
+  function setGeminiKey(k) { _setActiveKeyValue('gemini', k); }
+
   /* ---------- ElevenLabs (BYOK, free tier) ----------
      Free: 10,000 credits/month (~10 min), 1 credit/char, NO commercial
      licence on free, attribution required. Bengali is among the 90+
@@ -208,9 +368,8 @@
      CORS verified (access-control-allow-origin: *). MP3 out. */
   var ELEVEN_BASE = 'https://api.elevenlabs.io/v1';
   var ELEVEN_MODEL = 'eleven_v4';
-  var ELEVEN_KEY = 'munajat-elevenlabs-key';
-  function getElevenKey() { try { return localStorage.getItem(ELEVEN_KEY) || ''; } catch (e) { return ''; } }
-  function setElevenKey(k) { try { localStorage.setItem(ELEVEN_KEY, k || ''); } catch (e) {} }
+  function getElevenKey() { return getActiveKey('elevenlabs'); }
+  function setElevenKey(k) { _setActiveKeyValue('elevenlabs', k); }
   function elevenLabsVoices(apiKey) {
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('ElevenLabs key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
@@ -293,9 +452,8 @@
   var CARTESIA_BASE = 'https://api.cartesia.ai';
   var CARTESIA_VERSION = '2026-08-14';
   var CARTESIA_MODEL = 'sonic-3.6';
-  var CARTESIA_KEY = 'munajat-cartesia-key';
-  function getCartesiaKey() { try { return localStorage.getItem(CARTESIA_KEY) || ''; } catch (e) { return ''; } }
-  function setCartesiaKey(k) { try { localStorage.setItem(CARTESIA_KEY, k || ''); } catch (e) {} }
+  function getCartesiaKey() { return getActiveKey('cartesia'); }
+  function setCartesiaKey(k) { _setActiveKeyValue('cartesia', k); }
   function cartesiaHeaders(apiKey) {
     return {
       'Authorization': 'Bearer ' + apiKey.trim(),
@@ -401,9 +559,8 @@
      browser calls work. Free tier: sign up at fish.audio. */
   var FISH_BASE = 'https://api.fish.audio';
   var FISH_MODEL = 's3-pro-free';
-  var FISH_KEY = 'munajat-fish-key';
-  function getFishKey() { try { return localStorage.getItem(FISH_KEY) || ''; } catch (e) { return ''; } }
-  function setFishKey(k) { try { localStorage.setItem(FISH_KEY, k || ''); } catch (e) {} }
+  function getFishKey() { return getActiveKey('fish'); }
+  function setFishKey(k) { _setActiveKeyValue('fish', k); }
   function fishVoices(apiKey) {
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
@@ -1412,8 +1569,18 @@
     listSavedVoices: listSavedVoices,
     getSavedVoiceBlob: getSavedVoiceBlob,
     deleteSavedVoice: deleteSavedVoice,
-    /* key storage: the visitor's own Gemini key lives ONLY in their browser */
-    getGeminiKey: function () { try { return localStorage.getItem('munajat-gemini-key') || ''; } catch (e) { return ''; } },
-    setGeminiKey: function (k) { try { localStorage.setItem('munajat-gemini-key', k || ''); } catch (e) {} }
+    /* key storage: the visitor's own keys live ONLY in their browser —
+       one list per engine (see the multi-key section above) */
+    getGeminiKey: getGeminiKey,
+    setGeminiKey: setGeminiKey,
+    /* multi-key lists (Phase 16): entries {id, label, key}; full keys
+       are never shown on screen — maskApiKey() masks them */
+    getKeyEntries: getKeyEntries,
+    getActiveKeyId: getActiveKeyId,
+    setActiveKeyId: setActiveKeyId,
+    getActiveKey: getActiveKey,
+    addKeyEntry: addKeyEntry,
+    deleteKeyEntry: deleteKeyEntry,
+    maskApiKey: maskApiKey
   };
 })(window);

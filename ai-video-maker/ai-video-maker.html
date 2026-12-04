@@ -348,10 +348,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <label for="geminiKey2">আপনার Gemini API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
       <div style="display:flex; gap:8px">
         <input type="password" id="geminiKey2" placeholder="AIza…" autocomplete="off">
-        <button type="button" class="btn ghost" id="btnSaveKey2">সংরক্ষণ করুন</button>
+        <input type="text" id="geminiKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <button type="button" class="btn ghost" id="btnSaveKey2">＋ যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <select id="geminiKeySel2" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnDelGeminiKey2">🗑 মুছুন</button>
       </div>
       <div class="muted" id="keyState2"></div>
-      <div class="muted">ফ্রি key নিন: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। মডেল: gemini-3.8-flash-tts। <b>সতর্কতা: ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ</b> — ১২ দৃশ্যের ভিডিও একদিনের সীমা ছাড়িয়ে যেতে পারে; তখন পরের দিন আবার চেষ্টা করুন বা ElevenLabs / Cartesia / Fish Audio / Edge ব্যবহার করুন।</div>
+      <div class="muted">ফ্রি key নিন: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। মডেল: gemini-3.8-flash-tts। <b>সতর্কতা: ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ</b> — ১২ দৃশ্যের ভিডিও একদিনের সীমা ছাড়িয়ে যেতে পারে; তখন পরের দিন আবার চেষ্টা করুন বা ElevenLabs / Cartesia / Fish Audio / Edge ব্যবহার করুন। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
     </div>
 
     <div id="flowSourceBox" hidden>
@@ -481,28 +486,43 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <label for="elevenKey2">আপনার ElevenLabs API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
       <div style="display:flex; gap:8px">
         <input type="password" id="elevenKey2" placeholder="sk_…" autocomplete="off">
-        <button type="button" class="btn ghost" id="btnSaveElevenKey2">সংরক্ষণ করুন</button>
+        <input type="text" id="elevenKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <button type="button" class="btn ghost" id="btnSaveElevenKey2">＋ যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <select id="elevenKeySel2" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnDelElevenKey2">🗑 মুছুন</button>
       </div>
       <div class="muted" id="elevenKeyState2"></div>
-      <div class="muted">ফ্রি key নিন: <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">elevenlabs.io/app/developers/api-keys</a> — সাইন আপ → Developers → API Keys। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়।</div>
+      <div class="muted">ফ্রি key নিন: <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">elevenlabs.io/app/developers/api-keys</a> — সাইন আপ → Developers → API Keys। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
     </div>
     <div id="cartesiaKeyBox2" hidden>
       <label for="cartesiaKey2">আপনার Cartesia API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
       <div style="display:flex; gap:8px">
         <input type="password" id="cartesiaKey2" placeholder="sk_…" autocomplete="off">
-        <button type="button" class="btn ghost" id="btnSaveCartesiaKey2">সংরক্ষণ করুন</button>
+        <input type="text" id="cartesiaKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <button type="button" class="btn ghost" id="btnSaveCartesiaKey2">＋ যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <select id="cartesiaKeySel2" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnDelCartesiaKey2">🗑 মুছুন</button>
       </div>
       <div class="muted" id="cartesiaKeyState2"></div>
-      <div class="muted">ফ্রি key নিন: <a href="https://play.cartesia.ai/" target="_blank" rel="noopener">play.cartesia.ai</a> — সাইন আপ → API Keys। ফ্রি ক্রেডিট দিয়ে শুরু, মডেল sonic-3.6।</div>
+      <div class="muted">ফ্রি key নিন: <a href="https://play.cartesia.ai/" target="_blank" rel="noopener">play.cartesia.ai</a> — সাইন আপ → API Keys। ফ্রি ক্রেডিট দিয়ে শুরু, মডেল sonic-3.6। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
     </div>
     <div id="fishKeyBox2" hidden>
       <label for="fishKey2">আপনার Fish Audio API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
       <div style="display:flex; gap:8px">
         <input type="password" id="fishKey2" placeholder="…" autocomplete="off">
-        <button type="button" class="btn ghost" id="btnSaveFishKey2">সংরক্ষণ করুন</button>
+        <input type="text" id="fishKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <button type="button" class="btn ghost" id="btnSaveFishKey2">＋ যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <select id="fishKeySel2" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnDelFishKey2">🗑 মুছুন</button>
       </div>
       <div class="muted" id="fishKeyState2"></div>
-      <div class="muted">ফ্রি key নিন: <a href="https://fish.audio/app/api-keys/" target="_blank" rel="noopener">fish.audio/app/api-keys</a> — সাইন আপ → API Keys। ফ্রি s3-pro-free মডেলে চলে।</div>
+      <div class="muted">ফ্রি key নিন: <a href="https://fish.audio/app/api-keys/" target="_blank" rel="noopener">fish.audio/app/api-keys</a> — সাইন আপ → API Keys। ফ্রি s3-pro-free মডেলে চলে। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
     </div>
     <div id="dialogueBox2" hidden>
       <label><input type="checkbox" id="dialogueMode"> দুই কণ্ঠের সংলাপ (Gemini) — সংলাপের লাইনে <b>A:</b> / <b>B:</b> লিখুন (যেমন "A: সালাম, কেমন আছো?" / "B: ভালো আছি!")</label>
@@ -1183,22 +1203,72 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
     setStatus('Scheduler কিউতে যোগ হয়েছে (অনুমোদন হয়নি — HELD)। Scheduler পাতায় গিয়ে অনুমোদন দিন। ভিডিও ফাইলটি ডাউনলোড করে Drive কিউ ফোল্ডারে রাখুন, Scheduler-এ filename দিন — নইলে পাবলিশ হবে না।', 'ok');
   }
+  /* multi-key lists (Phase 16): one saved list per engine — the select
+     shows label + masked key only, never the full key */
+  function refreshKeySel2(engine, selId, stateId) {
+    var sel = $(selId);
+    if (!sel) return;
+    var list = TTS.getKeyEntries(engine);
+    sel.innerHTML = '';
+    if (!list.length) {
+      var o0 = document.createElement('option');
+      o0.value = '';
+      o0.textContent = 'কোনো key সংরক্ষিত নেই — উপরে নতুন key যোগ করুন';
+      sel.appendChild(o0);
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      var active = TTS.getActiveKeyId(engine);
+      list.forEach(function (e) {
+        var o = document.createElement('option');
+        o.value = e.id;
+        o.textContent = e.label + ' (' + TTS.maskApiKey(e.key) + ')';
+        if (e.id === active) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+    var st = $(stateId);
+    if (st) st.textContent = TTS.getActiveKey(engine)
+      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
+      : 'কোনো key সংরক্ষিত নেই।';
+  }
+  function wireKeyBox2(engine, keyInputId, labelInputId, selId, saveBtnId, delBtnId, engineBn) {
+    $(saveBtnId).addEventListener('click', function () {
+      var key = $(keyInputId).value.trim();
+      if (!key) { setStatus(engineBn + ' key লিখুন — key-র ঘরে পেস্ট করুন।', 'err'); return; }
+      var r = TTS.addKeyEntry(engine, $(labelInputId).value, key);
+      if (!r.ok) { setStatus(r.error || (engineBn + ' key যোগ হয়নি।'), 'err'); return; }
+      $(keyInputId).value = '';
+      $(labelInputId).value = '';
+      refreshKeyState();
+      setStatus(engineBn + ' key যোগ হয়েছে — "' + r.entry.label + '" এখন সক্রিয় (শুধু এই ব্রাউজারে)।', 'ok');
+    });
+    $(selId).addEventListener('change', function () {
+      if (!$(selId).value) return;
+      TTS.setActiveKeyId(engine, $(selId).value);
+      refreshKeyState();
+      var list = TTS.getKeyEntries(engine);
+      var label = '';
+      list.forEach(function (e) { if (e.id === $(selId).value) label = e.label; });
+      setStatus(engineBn + ' সক্রিয় key: "' + label + '" — এখন থেকে ভয়েস এই key দিয়েই বানানো হবে।', 'ok');
+    });
+    $(delBtnId).addEventListener('click', function () {
+      var id = $(selId).value;
+      if (!id) { setStatus('মোছার মতো কোনো key নেই।', 'err'); return; }
+      var list = TTS.getKeyEntries(engine);
+      var label = '';
+      list.forEach(function (e) { if (e.id === id) label = e.label; });
+      if (!window.confirm('"' + label + '" key-টি মুছে ফেলবেন?')) return;
+      TTS.deleteKeyEntry(engine, id);
+      refreshKeyState();
+      setStatus(engineBn + ' key "' + label + '" মোছা হয়েছে।', 'ok');
+    });
+  }
   function refreshKeyState() {
-    $('keyState2').textContent = getKey()
-      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
-      : 'কোনো key সংরক্ষিত নেই।';
-    var ek = TTS.getElevenKey();
-    $('elevenKeyState2').textContent = ek
-      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
-      : 'কোনো key সংরক্ষিত নেই।';
-    var ck = TTS.getCartesiaKey();
-    $('cartesiaKeyState2').textContent = ck
-      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
-      : 'কোনো key সংরক্ষিত নেই।';
-    var fk = TTS.getFishKey();
-    $('fishKeyState2').textContent = fk
-      ? 'Key সংরক্ষিত আছে (এই ব্রাউজারে) — key-টি দেখানো হয় না।'
-      : 'কোনো key সংরক্ষিত নেই।';
+    refreshKeySel2('gemini', 'geminiKeySel2', 'keyState2');
+    refreshKeySel2('elevenlabs', 'elevenKeySel2', 'elevenKeyState2');
+    refreshKeySel2('cartesia', 'cartesiaKeySel2', 'cartesiaKeyState2');
+    refreshKeySel2('fish', 'fishKeySel2', 'fishKeyState2');
     var eng = voiceEngine();
     $('geminiKeyBox2').hidden = imgSource() !== 'gemini' && eng !== 'gemini';
     $('flowSourceBox').hidden = imgSource() !== 'flow';
@@ -4497,12 +4567,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     document.querySelectorAll('input[name="voiceEngine"]').forEach(function (r) {
       r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
     });
-    $('btnSaveKey2').addEventListener('click', function () {
-      TTS.setGeminiKey($('geminiKey2').value.trim());
-      $('geminiKey2').value = '';
-      refreshKeyState();
-      setStatus('Key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
-    });
+    wireKeyBox2('gemini', 'geminiKey2', 'geminiKeyLabel2', 'geminiKeySel2', 'btnSaveKey2', 'btnDelGeminiKey2', 'Gemini');
     $('musicVol').addEventListener('input', function () {
       $('musicVolVal').textContent = $('musicVol').value + '%';
       saveProject();
@@ -4608,24 +4673,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     });
     $('dialogueVoiceA').value = 'Fenrir';
     $('dialogueVoiceB').value = 'Aoede';
-    $('btnSaveElevenKey2').addEventListener('click', function () {
-      TTS.setElevenKey($('elevenKey2').value.trim());
-      $('elevenKey2').value = '';
-      refreshKeyState();
-      setStatus('ElevenLabs key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
-    });
-    $('btnSaveCartesiaKey2').addEventListener('click', function () {
-      TTS.setCartesiaKey($('cartesiaKey2').value.trim());
-      $('cartesiaKey2').value = '';
-      refreshKeyState();
-      setStatus('Cartesia key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
-    });
-    $('btnSaveFishKey2').addEventListener('click', function () {
-      TTS.setFishKey($('fishKey2').value.trim());
-      $('fishKey2').value = '';
-      refreshKeyState();
-      setStatus('Fish Audio key সংরক্ষিত হয়েছে (শুধু এই ব্রাউজারে)।', 'ok');
-    });
+    wireKeyBox2('elevenlabs', 'elevenKey2', 'elevenKeyLabel2', 'elevenKeySel2', 'btnSaveElevenKey2', 'btnDelElevenKey2', 'ElevenLabs');
+    wireKeyBox2('cartesia', 'cartesiaKey2', 'cartesiaKeyLabel2', 'cartesiaKeySel2', 'btnSaveCartesiaKey2', 'btnDelCartesiaKey2', 'Cartesia');
+    wireKeyBox2('fish', 'fishKey2', 'fishKeyLabel2', 'fishKeySel2', 'btnSaveFishKey2', 'btnDelFishKey2', 'Fish Audio');
     $('btnLoadElevenVoices').addEventListener('click', function () { loadElevenVoices(); });
     $('btnPreviewEleven').addEventListener('click', function () { previewVoice('elevenlabs'); });
     $('btnLoadCartesiaVoices').addEventListener('click', function () { loadCartesiaVoices(); });
