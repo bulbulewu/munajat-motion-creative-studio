@@ -498,6 +498,11 @@
   /* Faceless wording for revered figures (Videosly's Islamic projects
      use the same treatment): the face is never drawn, only light. */
   var FACELESS_CLAUSE = 'the revered person\'s face is NOT shown, a soft glowing divine light covers the face, faceless respectful depiction, no facial features';
+  /* Fix v3.0.1: the faceless character clause — used INSTEAD of
+     characterEnforce() when the toggle is on, because "clearly a young
+     boy with short black hair" fought the faceless clause and the model
+     drew a front-facing face anyway. */
+  var FACELESS_CHARACTER = 'a respectful faceless figure, face covered by soft glowing divine light, no facial features, modest and dignified, seen from behind or from a distance';
   function getImgSeed() {
     /* Fix R3-3: the seed is a real, typeable field (#imgSeedInput). A
        number typed there wins — so the same seed can be copied and
@@ -730,7 +735,14 @@
       if (data.dialogueVoiceA) $('dialogueVoiceA').value = data.dialogueVoiceA;
       if (data.dialogueVoiceB) $('dialogueVoiceB').value = data.dialogueVoiceB;
       if (data.captionStyle) setCaptionStyle(data.captionStyle);
-      if (data.musicVol != null) { $('musicVol').value = data.musicVol; $('musicVolVal').textContent = data.musicVol + '%'; }
+      if (data.musicVol != null) {
+        /* Fix v3.0.1: v1 saves carry the old 20% default — the v3.0
+           default is 15%, so a v1 save that never changed the volume
+           migrates to 15. A v2 save that deliberately set 20% keeps it. */
+        var mv = parseInt(data.musicVol, 10);
+        if (data.v === 1 && mv === 20) mv = 15;
+        $('musicVol').value = mv; $('musicVolVal').textContent = mv + '%';
+      }
       if (data.musicDuck != null && $('musicDuck')) $('musicDuck').checked = !!data.musicDuck;
       if (data.musicFadeIn != null && $('musicFadeIn')) $('musicFadeIn').value = data.musicFadeIn;
       if (data.musicFadeOut != null && $('musicFadeOut')) $('musicFadeOut').value = data.musicFadeOut;
@@ -957,6 +969,13 @@
      negatives still follow immediately, so the character guard stays
      bound to the character clause. (Whether images actually improve
      is NOT claimed — that needs a live render test.) */
+  /* Fix v3.0.1: strip a baked-in faceless clause from a stored prompt
+     (it gets baked in when the user types in the prompt box while the
+     toggle is on). Keeps toggling OFF honest — the clause must really
+     go away again. */
+  function stripFacelessClause(text) {
+    return String(text || '').split(FACELESS_CLAUSE).join('').replace(/,\s*,/g, ',').replace(/^\s*,\s*|\s*,\s*$/g, '').trim();
+  }
   function scenePrompt(sc, i) {
     var raw = (sc.prompt || '').trim();
     var base;
@@ -968,15 +987,24 @@
       var style = $('styleSel').value;
       var enforce;
       if (style === 'cinematic' || style === '3d') {
-        enforce = 'keep the same boy character with a white prayer cap (topi) in every scene';
+        enforce = sc.faceless
+          ? 'keep the same figure with a white prayer cap (topi) in every scene, face never shown'
+          : 'keep the same boy character with a white prayer cap (topi) in every scene';
       } else {
         enforce = '2D flat cartoon illustration, children\'s storybook style, simple shapes, bold outlines, bright cheerful colors, NOT photorealistic, NOT semi-realistic, NOT 3D render, NOT anime, NOT a real photo';
       }
-      base = visual + ', ' + castDescFor(sc) + ', ' + characterEnforce() + ', ' + enforce;
+      /* Fix v3.0.1: when faceless is on, the character clause must NOT
+         demand a clearly visible face — characterEnforce()'s "clearly a
+         young boy with short black hair" fought the faceless clause and
+         the image model drew a front-facing face anyway. */
+      var charClause = sc.faceless ? FACELESS_CHARACTER : characterEnforce();
+      base = visual + ', ' + castDescFor(sc) + ', ' + charClause + ', ' + enforce;
       if (styleTxt) base += ', ' + styleTxt;
     }
-    /* v3.0 faceless: revered figures are never drawn with a face. */
-    if (sc.faceless) base += ', ' + FACELESS_CLAUSE;
+    /* v3.0 faceless: revered figures are never drawn with a face.
+       Idempotent — never append the clause twice if the stored prompt
+       already contains it (e.g. typed while the toggle was on). */
+    if (sc.faceless && base.indexOf(FACELESS_CLAUSE) < 0) base += ', ' + FACELESS_CLAUSE;
     return base;
   }
   function pillFor(status) {
@@ -1049,7 +1077,17 @@
       var flLbl = el('label');
       var flCb = document.createElement('input');
       flCb.type = 'checkbox'; flCb.checked = !!sc.faceless;
-      flCb.addEventListener('change', function () { sc.faceless = flCb.checked; saveProject(); });
+      flCb.addEventListener('change', function () {
+        /* Fix v3.0.1: the toggle must VISIBLY change the prompt box —
+           before, it only set the flag, so the textbox stayed
+           byte-identical and the user could not tell anything had
+           changed. Strip any baked-in clause first, so toggling OFF
+           really removes it again. */
+        if (sc.prompt) sc.prompt = stripFacelessClause(sc.prompt);
+        sc.faceless = flCb.checked;
+        pi.value = scenePrompt(sc, i);
+        saveProject();
+      });
       flLbl.appendChild(flCb);
       flLbl.appendChild(document.createTextNode(' সম্মানিত ব্যক্তি — মুখ দেখাবেন না (Faceless)'));
       flLbl.style.cssText = 'display:flex; align-items:center; gap:6px; font-weight:600; margin:12px 0 4px; cursor:pointer';
@@ -1199,6 +1237,7 @@
     });
     updateVoiceSummary();
     updateTotalDuration();
+    updateDurationHint(); /* Fix v3.0.1: hint refreshes on every scene add/delete/split. */
     saveProject(); /* Fix R3-4: every scene change persists the project. */
   }
 
@@ -1213,6 +1252,22 @@
       if (i < state.scenes.length - 1) t -= transitionSecs(sc);
     });
     elx.textContent = 'মোট দৈর্ঘ্য (আনুমানিক): ~' + t.toFixed(1) + ' সেকেন্ড (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
+  }
+  /* Fix v3.0.1: the duration-preset hint must show the ACHIEVABLE total
+     (scenes x per-scene seconds, capped at 30 s/scene) and refresh
+     whenever the scene list changes. Before, it stayed stale after
+     scene add/delete, and the 5-minute preset claimed "~৩০০ সেকেন্ড"
+     for 2 scenes while only ~৬০ সেকেন্ড was achievable. */
+  function updateDurationHint(targetSecs) {
+    var hint = $('durationHint');
+    if (!hint) return;
+    var n = state.scenes.length;
+    if (!n) { hint.textContent = ''; return; }
+    var perScene = Math.max(3, Math.min(30, parseInt($('defaultSceneSecs').value, 10) || 5));
+    var achievable = n * perScene;
+    var txt = 'প্রতি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড — মোট ~' + bnNum(achievable) + ' সেকেন্ড (' + bnNum(n) + 'টি দৃশ্য)।';
+    if (targetSecs && achievable < targetSecs) txt += ' (লক্ষ্য ~' + bnNum(targetSecs) + ' সেকেন্ড — আরও দৃশ্য যোগ করুন।)';
+    hint.textContent = txt;
   }
   /* v3.0 Cast-lite: up to 4 named characters in the Project card.
      A scene's cast select only lists characters that have a name. */
@@ -1256,8 +1311,7 @@
     $('defaultSceneSecs').value = String(perScene);
     saveProject();
     updateTotalDuration();
-    var hint = $('durationHint');
-    if (hint) hint.textContent = 'প্রতি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড — মোট ~' + bnNum(totalSecs) + ' সেকেন্ডের কাছাকাছি (' + bnNum(n) + 'টি দৃশ্য)।';
+    updateDurationHint(totalSecs); /* Fix v3.0.1: shows the achievable total, not the target. */
     setStatus('দৈর্ঘ্য প্রিসেট: প্রতিটি দৃশ্য ~' + bnNum(perScene) + ' সেকেন্ড।', 'ok');
   }
   /* v3.0: YouTube chapters .txt from the timeline. */
@@ -1912,17 +1966,32 @@
     ctx.textAlign = 'center';
     if (style === 'heart') {
       /* HeartAtDawn: gold-outlined pill top-center (key phrase = the
-         current word) + bold white line on a dark rounded bar bottom. */
+         first words of the scene) + bold white line on a dark rounded bar bottom. */
       var pillY = Math.round(H * 0.06), pillH = Math.round(H * 0.11);
-      ctx.font = 'bold ' + Math.round(pillH * 0.45) + 'px system-ui, sans-serif';
-      var pillW = Math.min(W * 0.86, ctx.measureText(words[idx]).width + 80);
+      /* Fix v3.0.1: the pill used to show a SINGLE word, which flashed by
+         and was easy to miss in the rendered video — it now shows the
+         scene's key phrase (first 4 words), like HeartAtDawn's hook
+         question. The font shrinks to fit so the phrase never spills
+         out of the pill. The pill is drawn by drawCaptions() for BOTH
+         the preview (line: drawCaptionPreview) and the recorded frames
+         (line: drawFrame in startRender) — it was never preview-only. */
+      var pillText = words.slice(0, 4).join(' ');
+      var pillFont = Math.round(pillH * 0.45);
+      ctx.font = 'bold ' + pillFont + 'px system-ui, sans-serif';
+      var pillTw = ctx.measureText(pillText).width;
+      while (pillTw > W * 0.78 && pillFont > 16) {
+        pillFont = Math.round(pillFont * 0.9);
+        ctx.font = 'bold ' + pillFont + 'px system-ui, sans-serif';
+        pillTw = ctx.measureText(pillText).width;
+      }
+      var pillW = Math.min(W * 0.86, pillTw + 80);
       var px = (W - pillW) / 2;
       ctx.fillStyle = 'rgba(0,0,0,0.55)';
       roundRect(ctx, px, pillY, pillW, pillH, pillH / 2); ctx.fill();
       ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(2, Math.round(H * 0.008));
       roundRect(ctx, px, pillY, pillW, pillH, pillH / 2); ctx.stroke();
       ctx.fillStyle = '#ffd700';
-      ctx.fillText(words[idx], W / 2, pillY + pillH * 0.68);
+      ctx.fillText(pillText, W / 2, pillY + pillH * 0.68);
       var barH = Math.round(H * 0.14), barY = H - barH - Math.round(H * 0.04), barW = W * 0.9;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
       roundRect(ctx, (W - barW) / 2, barY, barW, barH, barH / 2); ctx.fill();
@@ -2732,6 +2801,7 @@
       $('projTitle').value = 'ai-video'; $('scriptText').value = '';
       $('charDesc').value = CHARACTER_DEFAULT;
       $('imgSeedInput').value = ''; $('musicLib').value = '';
+      $('musicVol').value = '15'; $('musicVolVal').textContent = '15%'; /* Fix v3.0.1: new project starts at the 15% default. */
       $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।';
       $('refImage').value = ''; $('refPreview').style.display = 'none';
       if ($('watermarkFile')) $('watermarkFile').value = '';
