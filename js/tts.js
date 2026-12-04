@@ -388,8 +388,14 @@
      Voice list: GET /model (NO /v1/ prefix — the official OpenAPI at
      https://api.fish.audio/openapi.json lists it at /model), response
      { total, items: [{ _id, title, languages }] }. The list fetches
-     the user's OWN workspace voices (self=true) — public-library
-     browsing is not built in. CORS verified 2026-12-04 by curl:
+     TWO sets and merges them (own first): the user's OWN workspace
+     voices (self=true) AND public Bangla voices (language=bn,
+     sort_by=score — the OpenAPI's `language` query param). Public
+     items are client-side filtered to languages containing bn, and
+     deduped by _id. If the public fetch fails, own voices still
+     return; only if BOTH fail does the list error. Each voice gets
+     a `source` field ('own' | 'public') and a label tag
+     (⭐ নিজের / 🌐 পাবলিক). CORS verified 2026-12-04 by curl:
      OPTIONS preflight on /v1/tts returns Access-Control-Allow-Origin: *
      (authorization, content-type, model all allowed), so direct
      browser calls work. Free tier: sign up at fish.audio. */
@@ -402,26 +408,55 @@
     if (!apiKey || apiKey.trim().length < 10) {
       return Promise.reject(new Error('Fish Audio key দেওয়া হয়নি। আপনার নিজের key দিন (শুধু আপনার ব্রাউজারে থাকবে)।'));
     }
-    return fetch(FISH_BASE + '/model?self=true&page_size=100', {
-      headers: { 'Authorization': 'Bearer ' + apiKey.trim() }
-    }).then(function (r) {
-      if (!r.ok) {
-        return r.text().then(function (t) {
-          var msg = 'Fish Audio ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
-          if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
-          else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
-          else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
-          else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
-          throw new Error(msg);
-        });
-      }
-      return r.json();
-    }).then(function (j) {
-      var list = (j && j.items) || [];
-      return list.filter(function (m) { return m && m._id; }).map(function (m) {
-        var langs = (m.languages || []).join(', ');
-        return { id: m._id, label: (m.title || m._id) + (langs ? ' (' + langs + ')' : ''), name: m.title || m._id };
+    var key = apiKey.trim();
+    function fetchModels(url) {
+      return fetch(url, {
+        headers: { 'Authorization': 'Bearer ' + key }
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (t) {
+            var msg = 'Fish Audio ভয়েস তালিকা ব্যর্থ (' + r.status + ')';
+            if (r.status === 401) msg += ' — key ভুল বা মেয়াদ শেষ।';
+            else if (r.status === 402) msg += ' — ক্রেডিট শেষ।';
+            else if (r.status === 429) msg += ' — বেশি অনুরোধ হচ্ছে, একটু পরে আবার চেষ্টা করুন।';
+            else { try { var j = JSON.parse(t); if (j.message) msg += ': ' + j.message; } catch (e) {} }
+            throw new Error(msg);
+          });
+        }
+        return r.json();
+      }).then(function (j) { return (j && j.items) || []; });
+    }
+    function toVoice(m, source) {
+      var langs = (m.languages || []).join(', ');
+      var tag = source === 'own' ? '⭐ নিজের' : '🌐 পাবলিক';
+      return {
+        id: m._id,
+        label: tag + ' ' + (m.title || m._id) + (langs ? ' (' + langs + ')' : ''),
+        name: m.title || m._id,
+        source: source
+      };
+    }
+    function isBangla(m) {
+      var langs = (m.languages || []).map(function (l) { return String(l).toLowerCase(); });
+      if (!langs.length) return true;
+      return langs.some(function (l) { return l === 'bn' || l === 'bengali' || l.indexOf('bn-') === 0; });
+    }
+    var ownP = fetchModels(FISH_BASE + '/model?self=true&page_size=100')
+      .then(function (items) { return { ok: true, items: items }; }, function (e) { return { ok: false, err: e }; });
+    var pubP = fetchModels(FISH_BASE + '/model?language=bn&page_size=100&sort_by=score')
+      .then(function (items) { return { ok: true, items: items }; }, function (e) { return { ok: false, err: e }; });
+    return Promise.all([ownP, pubP]).then(function (results) {
+      if (!results[0].ok && !results[1].ok) throw results[0].err;
+      var seen = {};
+      var out = [];
+      (results[0].ok ? results[0].items : []).forEach(function (m) {
+        if (m && m._id && !seen[m._id]) { seen[m._id] = 1; out.push(toVoice(m, 'own')); }
       });
+      (results[1].ok ? results[1].items : []).forEach(function (m) {
+        if (!m || !m._id || seen[m._id] || !isBangla(m)) return;
+        seen[m._id] = 1; out.push(toVoice(m, 'public'));
+      });
+      return out;
     });
   }
   function fishTtsMp3(opts) {

@@ -474,7 +474,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <button type="button" class="btn ghost sm" id="btnLoadFishVoices">🔄 ভয়েস তালিকা আনুন</button>
           <button type="button" class="btn ghost sm" id="btnPreviewFish">▶ এই ভয়েসে শুনুন (নমুনা)</button>
         </div>
-        <div class="muted">আপনার নিজের Fish Audio ভয়েসগুলো দেখাবে — তালিকা থেকে শুনে বাছুন।</div>
+        <div class="muted">আপনার নিজের ভয়েস (⭐ নিজের) ও পাবলিক বাংলা ভয়েস (🌐 পাবলিক) দেখাবে — তালিকা থেকে শুনে বাছুন।</div>
       </div>
     </div>
     <div id="elevenKeyBox2" hidden>
@@ -2584,7 +2584,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       setStatus('ভয়েস তালিকা আনা যায়নি: ' + (err.message || err), 'err');
     });
   }
-  /* Fish Audio: fetch the user's own voices with their key. */
+  /* Fish Audio: fetch the user's own voices + public Bangla voices with their key. */
   function loadFishVoices() {
     var key = TTS.getFishKey();
     if (!key) { setStatus('আগে Fish Audio key দিয়ে সংরক্ষণ করুন।', 'err'); return Promise.resolve(); }
@@ -2592,8 +2592,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return TTS.fishVoices(key).then(function (voices) {
       fishVoiceCache = voices;
       rebuildFishVoiceOptions();
-      if (!voices.length) { setStatus('নিজের কোনো Fish Audio ভয়েস পাওয়া যায়নি — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।', 'err'); return; }
-      setStatus(bnNum(voices.length) + 'টি Fish Audio ভয়েস পাওয়া গেছে — শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)।', 'ok');
+      if (!voices.length) { setStatus('কোনো Fish Audio ভয়েস পাওয়া যায়নি — key যাচাই করুন, বা fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।', 'err'); return; }
+      var ownN = voices.filter(function (v) { return v.source === 'own'; }).length;
+      setStatus(bnNum(voices.length) + 'টি Fish Audio ভয়েস পাওয়া গেছে (নিজের ' + bnNum(ownN) + 'টি, পাবলিক ' + bnNum(voices.length - ownN) + 'টি) — শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)।', 'ok');
       renderScenes();
     }).catch(function (err) {
       setStatus('ভয়েস তালিকা আনা যায়নি: ' + (err.message || err), 'err');

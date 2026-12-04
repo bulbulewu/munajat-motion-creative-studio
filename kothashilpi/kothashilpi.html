@@ -312,7 +312,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn ghost" id="btnLoadFishVoices">ভয়েস তালিকা আনুন</button>
         <button type="button" class="btn ghost" id="btnPreviewFish">▶ শুনুন</button>
       </div>
-      <div class="muted">আপনার নিজের Fish Audio ভয়েসগুলো দেখাবে — তালিকা থেকে শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)। প্রিভিউতেও key লাগে।</div>
+      <div class="muted">আপনার নিজের ভয়েস (⭐ নিজের) ও পাবলিক বাংলা ভয়েস (🌐 পাবলিক) দেখাবে — তালিকা থেকে শুনে বাছুন (বাংলা উচ্চারণ শুনে যাচাই করুন)। প্রিভিউতেও key লাগে।</div>
     </div>
 
     <div id="fishKeyBox" hidden>
@@ -548,13 +548,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     TTS.fishVoices(key).then(function (voices) {
       var sel = $('fishVoice');
       sel.innerHTML = '';
-      if (!voices.length) { setStatus('নিজের কোনো Fish Audio ভয়েস পাওয়া যায়নি — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।', 'err'); return; }
+      if (!voices.length) { setStatus('কোনো Fish Audio ভয়েস পাওয়া যায়নি — key যাচাই করুন, বা fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।', 'err'); return; }
       voices.forEach(function (v) {
         var o = document.createElement('option');
         o.value = v.id; o.textContent = v.label;
         sel.appendChild(o);
       });
-      setStatus(voices.length + 'টি Fish Audio ভয়েস পাওয়া গেছে — শুনে বাছুন।', 'ok');
+      var ownN = voices.filter(function (v) { return v.source === 'own'; }).length;
+      setStatus(voices.length + 'টি Fish Audio ভয়েস পাওয়া গেছে (নিজের ' + ownN + 'টি, পাবলিক ' + (voices.length - ownN) + 'টি) — শুনে বাছুন।', 'ok');
     }).catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
   $('btnPreviewEleven').addEventListener('click', function () {
