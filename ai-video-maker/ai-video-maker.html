@@ -306,17 +306,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <label>ক্যামেরা মোশন / Camera motion — সব দৃশ্যে একসাথে বসান (Videosly: "Apply motion to all scenes")</label>
     <div class="btnrow" style="align-items:center">
       <select id="motionSel" style="width:200px; flex:none">
-        <option value="zoom-in" selected>Zoom in (ধীরে কাছে)</option>
-        <option value="zoom-out">Zoom out (ধীরে দূরে)</option>
-        <option value="pan-left">Pan left (বামে)</option>
-        <option value="pan-right">Pan right (ডানে)</option>
-        <option value="pan-up">Pan up (উপরে)</option>
-        <option value="pan-down">Pan down (নিচে)</option>
-        <option value="drift">Drift (ভাসমান)</option>
-        <option value="breathe">Breathe (শ্বাসের মতো)</option>
-        <option value="tilt-shift">Tilt-shift</option>
-        <option value="shake">Shake (কাঁপা)</option>
-        <option value="static">Static (স্থির)</option>
+        <!-- Phase 21 (Bug 9): options MOTIONS থেকে JS-এ বানানো হয় (init) — একটাই উৎস, 2.5D প্যারালাক্সসহ -->
       </select>
       <button type="button" class="btn ghost sm" id="btnApplyMotion">🎥 সব দৃশ্যে এই মোশন বসান</button>
       <span class="muted">প্রতিটি দৃশ্যের কার্ড থেকেও আলাদা মোশন বাছা যায়।</span>
@@ -965,6 +955,34 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return state.imgSeed;
   }
   var renderResult = null; /* { blob, ext } */
+  var RENDER_FORMAT_DEFAULT = 'ফরম্যাট: রেন্ডারের পর আসল MP4 (H.264 + AAC) বানানো হবে — না পারলে রেকর্ডারের আসল ফরম্যাটেই ডাউনলোড হবে, ভুল লেবেল নয়।';
+  var voiceGateBypass = false; /* Phase 21 (Bug 1c): ব্যবহারকারী "নীরবেই রেন্ডার" বেছেছেন — ভয়েস গেট একবার এড়িয়ে যান। */
+  var edgeProbeOk = false; /* Phase 21 (Bug 1a): এই পেজ-লোডে Edge probe একবার পাস করেছে — আবার probe নয়। */
+  var pollinationsWarnedFor = ''; /* Phase 21 (Bug 7e): যে প্রজেক্টে Pollinations সতর্কতা একবার দেখানো হয়েছে (project id)। */
+  /* Phase 21 (Bug 4+5): প্রজেক্ট বদলের সময় রেন্ডারের অবস্থা মুছে ফেলুন —
+     নইলে আগের প্রজেক্টের ভিডিও/ফরম্যাট/ডাউনলোড বোতাম নতুন প্রজেক্টের
+     নামে ঝুলে থাকে। রেন্ডার প্রতি প্রজেক্টে সংরক্ষণ করা হয় না (blob
+     localStorage-এ থাকে না) — মুছে ফেলাই সঠিক সমাধান। */
+  function clearRenderState() {
+    renderResult = null;
+    var pv = $('renderPreview');
+    if (pv) {
+      if (pv.src) { try { URL.revokeObjectURL(pv.src); } catch (e) {} }
+      pv.removeAttribute('src');
+      pv.hidden = true;
+    }
+    var dl = $('btnDownloadVideo');
+    if (dl) { dl.hidden = true; dl.disabled = false; dl.textContent = '⬇ ভিডিও ডাউনলোড করুন'; }
+    var as = $('btnAddToScheduler');
+    if (as) as.hidden = true;
+    var sr = $('schedRow');
+    if (sr) sr.hidden = true;
+    var rp = $('renderProgress');
+    if (rp) { rp.hidden = true; rp.value = 0; }
+    var rf = $('renderFormat');
+    if (rf) rf.textContent = RENDER_FORMAT_DEFAULT;
+    setStatus('', '');
+  }
 
   /* ================= helpers ================= */
   function imgSource() {
@@ -1032,13 +1050,58 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     msg += ' — ভয়েস ছাড়া দৃশ্য ডিফল্ট দৈর্ঘ্যে নীরব রেন্ডার হবে।';
     elx.textContent = msg;
   }
+  /* Phase 21 (Bug 2): ONE reusable in-app confirm modal — native
+     confirm() is auto-dismissed by automation and gives no context,
+     so project delete and the pre-render voice gate both use this
+     overlay instead (project name / message shown, two explicit
+     buttons). Built lazily on first use. The two key-delete confirms
+     are left as-is (out of scope). */
+  var appConfirmEl = null, appConfirmMsgEl = null, appConfirmPrimaryBtn = null, appConfirmSecondaryBtn = null;
+  var appConfirmOnPrimary = null, appConfirmOnSecondary = null;
+  function showAppConfirm(msg, primaryLabel, secondaryLabel, onPrimary, onSecondary, primaryClass) {
+    if (!appConfirmEl) {
+      appConfirmEl = document.createElement('div');
+      appConfirmEl.style.cssText = 'position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:rgba(2,6,23,0.65); padding:16px;';
+      var box = document.createElement('div');
+      box.style.cssText = 'background:#0f172a; color:#f1f5f9; border:1px solid #334155; border-radius:12px; padding:20px; max-width:520px; width:100%; box-shadow:0 10px 40px rgba(0,0,0,0.5);';
+      appConfirmMsgEl = document.createElement('div');
+      appConfirmMsgEl.style.cssText = 'font-size:15px; line-height:1.6; margin-bottom:16px; white-space:pre-wrap;';
+      box.appendChild(appConfirmMsgEl);
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;';
+      appConfirmPrimaryBtn = document.createElement('button');
+      appConfirmPrimaryBtn.type = 'button';
+      appConfirmSecondaryBtn = document.createElement('button');
+      appConfirmSecondaryBtn.type = 'button'; appConfirmSecondaryBtn.className = 'btn ghost';
+      appConfirmPrimaryBtn.addEventListener('click', function () { hideAppConfirm(); if (appConfirmOnPrimary) appConfirmOnPrimary(); });
+      appConfirmSecondaryBtn.addEventListener('click', function () { hideAppConfirm(); if (appConfirmOnSecondary) appConfirmOnSecondary(); });
+      row.appendChild(appConfirmSecondaryBtn); row.appendChild(appConfirmPrimaryBtn);
+      box.appendChild(row);
+      appConfirmEl.appendChild(box);
+      document.body.appendChild(appConfirmEl);
+    }
+    appConfirmMsgEl.textContent = msg;
+    appConfirmPrimaryBtn.textContent = primaryLabel;
+    appConfirmPrimaryBtn.className = primaryClass || 'btn green';
+    appConfirmSecondaryBtn.textContent = secondaryLabel;
+    appConfirmOnPrimary = onPrimary || null;
+    appConfirmOnSecondary = onSecondary || null;
+    appConfirmEl.style.display = 'flex';
+  }
+  function hideAppConfirm() { if (appConfirmEl) appConfirmEl.style.display = 'none'; }
   /* Fix 7: split on every line-break form. The old split('\n') lost breaks
      pasted from Word / Google Docs / Facebook / mobile keyboards, which use
      \r-only or U+2028/U+2029 separators — two visual lines then became ONE
      scene. Blank lines are dropped, so lines separated by blank lines still
      become separate scenes. */
   function splitScriptText(text) {
-    return String(text || '').split(/\r\n|\r|\n|\u2028|\u2029/).map(function (s) { return s.trim(); }).filter(Boolean);
+    /* Phase 21 (Bug 6): "।" (dari) is also a scene separator — one line
+       with three sentences became ONE scene. A dari followed by a
+       non-space first gets a line break, then every dari ends the line,
+       so "উঠল।সে" can no longer glue two sentences (and two caption
+       words) together. */
+    var t = String(text || '').replace(/।(?!\s|$)/g, '।\n').replace(/।\s+/g, '।\n');
+    return t.split(/\r\n|\r|\n|\u2028|\u2029/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
   /* Videosly-parity: AI script writing from a topic (Gemini text model,
      BYOK — reuses the saved Gemini key; one request per generation).
@@ -1103,7 +1166,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         if (!lines.length) throw new Error('Gemini থেকে দৃশ্যের লাইন পাওয়া যায়নি।');
         $('scriptText').value = lines.join('\n');
         state.scenes = lines.map(function (ln) { return newScene(ln); });
-        renderScenes();
+        saveProject(); renderScenes(); /* Phase 21 (Bug 11): renderScenes() আর নিজে সংরক্ষণ করে না */
         btn.disabled = false;
         status.textContent = 'গল্প লেখা হয়েছে — ' + bnNum(lines.length) + 'টি দৃশ্য। লাইনগুলো দেখে ঠিক করে নিন, তারপর ছবি/ভয়েস বানান।';
         setStatus('AI গল্প লেখা হয়েছে: ' + bnNum(lines.length) + 'টি দৃশ্য।', 'ok');
@@ -1165,7 +1228,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (!lines.length) throw new Error('PDF থেকে কোনো লেখা পাওয়া যায়নি — হয়তো এটি ছবি-ভিত্তিক (স্ক্যান করা) PDF।');
       $('scriptText').value = lines.join('\n');
       state.scenes = lines.map(function (ln) { return newScene(ln); });
-      renderScenes();
+      saveProject(); renderScenes(); /* Phase 21 (Bug 11) */
       status.textContent = 'PDF থেকে ' + bnNum(lines.length) + 'টি দৃশ্য বানানো হয়েছে — লাইনগুলো দেখে ঠিক করে নিন।';
       setStatus('PDF থেকে ' + bnNum(lines.length) + 'টি দৃশ্য বানানো হয়েছে।', 'ok');
     }).catch(function (err) {
@@ -1537,7 +1600,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var parts = [];
     sceneCharacters(sc).forEach(function (c) {
       var d = (c.desc || '').trim();
-      if (d) parts.push('character "' + (c.name || 'character') + '": ' + d);
+      var nm = (c.name || '').trim();
+      /* Phase 21 (Bug 10b): বর্ণনা খালি থাকলেও নামটাই গণ্য হয় — আগে
+         শুধু নামের চরিত্র প্রম্পটে কিছুই বদলাত না। */
+      if (d) parts.push('character "' + (nm || 'character') + '": ' + d);
+      else if (nm) parts.push('character "' + nm + '" (same face/outfit in every scene)');
     });
     if (!parts.length) return '';
     return 'Keep the same characters in every scene — ' + parts.join('; ') + '. Match the reference image(s) exactly: same face, same outfit, same proportions.';
@@ -1909,7 +1976,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var source = imgSource();
     if (source === 'flow') { setStatus('Flow-তে কোনো API নেই — Flow-তে ছবি বানিয়ে "আপলোড" দিয়ে আনুন।', 'err'); return; }
     var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
-    var prompt = desc + ', full character portrait, centered, plain background' + (styleTxt ? ', ' + styleTxt : '');
+    /* Phase 21 (Bug 7d): রেফারেন্স প্রতিকৃতিতেও একই canonical পরিচয়
+       (নাম + বর্ণনা + same-character) — শুধু খালি বর্ণনা নয়। */
+    var ident = (ch.name ? ch.name.trim() + ', ' : '') + desc + ', same character in every scene';
+    var prompt = ident + ', full character portrait, centered, plain background' + (styleTxt ? ', ' + styleTxt : '');
     if (btn) btn.disabled = true;
     setStatus('চরিত্রের রেফারেন্স ছবি বানানো হচ্ছে…', 'busy');
     var finish = function (ok, msg) {
@@ -1957,7 +2027,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     state.characters.forEach(function (ch) {
       var card = el('div', 'scene');
       var head = el('div', 'scene-head');
-      head.appendChild(el('b', null, 'চরিত্র: ' + (ch.name || '(নাম নেই)')));
+      /* Phase 21 (Bug 10a): header <b>-এর রেফারেন্স রাখুন — নামের
+         input-এ টাইপ করলে এটাই সরাসরি বদলাবে। প্রতি keystroke-এ
+         buildCharactersBox() ডাকলে কার্ড আবার তৈরি হয়ে ফোকাস হারাত। */
+      var headB = el('b', null, 'চরিত্র: ' + (ch.name || '(নাম নেই)'));
+      head.appendChild(headB);
       var del = el('button', 'btn ghost sm', '🗑 মুছুন');
       del.addEventListener('click', function () {
         state.characters = state.characters.filter(function (c) { return c.id !== ch.id; });
@@ -1971,7 +2045,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       card.appendChild(el('label', null, 'নাম / Name'));
       var nm = document.createElement('input');
       nm.type = 'text'; nm.placeholder = 'যেমন: Rafi'; nm.value = ch.name || '';
-      nm.addEventListener('input', function () { ch.name = nm.value; saveProject(); renderScenes(); });
+      nm.addEventListener('input', function () { ch.name = nm.value; headB.textContent = 'চরিত্র: ' + (ch.name || '(নাম নেই)'); saveProject(); renderScenes(); });
       card.appendChild(nm);
       card.appendChild(el('label', null, 'বর্ণনা / Description — চেহারা, পোশাক, বয়স (ইংরেজিতে লিখলে ছবি ভালো হয়)'));
       var ds = document.createElement('textarea');
@@ -2077,11 +2151,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   /* Multi-project: প্রতিটি প্রজেক্ট নিজের key-তে সংরক্ষিত হয়
      (mmvs-aivm-project-<id>), আর লাইব্রেরি ইনডেক্সে শুধু মেটাডেটা থাকে।
      এতে এক প্রজেক্টের সংরক্ষণ অন্য প্রজেক্টকে ছুঁতে পারে না। */
+  /* Phase 21 (Bug 11): শেষ সংরক্ষিত প্রজেক্টের fingerprint (savedAt
+     বাদে — ওটা প্রতিবার বদলায়) — কিছু না বদলালে লেখা হবে না, তাই
+     updatedAt-ও বাড়বে না। */
+  var lastSavedFingerprint = null;
+  function projectFingerprint(data) {
+    var copy = JSON.parse(JSON.stringify(data));
+    delete copy.savedAt;
+    return JSON.stringify(copy);
+  }
   function saveProjectNow(withAudio) {
     mpLastStorageWarning = ''; /* নতুন চেষ্টা — আগের সতর্কবার্তা মুছে ফেলুন; ব্যর্থ হলে আবার বসবে */
     var lib = getLibrary();
     var data = projectData();
     var id = lib.activeId;
+    var fp = projectFingerprint(data);
+    /* Phase 21 (Bug 11): অপরিবর্তিত প্রজেক্ট — লেখা এড়িয়ে যান, তাই
+       updateProjectMeta() updatedAt বাড়াতে পারে না। এতে openProject()-
+       এর আগের সংরক্ষণ, beforeunload সংরক্ষণ আর musicLib change-এর
+       সংরক্ষণও একই নিয়মে চলে। */
+    if (id && lastSavedFingerprint !== null && fp === lastSavedFingerprint) return true;
     var isNewEntry = false;
     var pendingMeta = null;
     if (!id) {
@@ -2113,6 +2202,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       warnStorage('⚠️ সংরক্ষণ হয়নি — ব্রাউজারের জায়গা (storage) শেষ হয়ে গেছে। ভয়েস মুছে আবার চেষ্টা করুন, অথবা প্রজেক্টটি JSON ব্যাকআপ হিসেবে ডাউনলোড করে রাখুন। কোনো পুরোনো প্রজেক্ট মোছা হয়নি।');
       return false;
     }
+    /* Phase 21 (Bug 11): ঠিক যা লেখা হলো, তার fingerprint মনে রাখুন
+       (জায়গা কম থাকায় অডিও ছাড়া লিখলে অডিও-ছাড়া সংস্করণের)। */
+    if (strippedAudio) {
+      var strippedCopy = JSON.parse(JSON.stringify(data));
+      strippedCopy.scenes.forEach(function (s) { s.audioDataUrl = ''; });
+      lastSavedFingerprint = projectFingerprint(strippedCopy);
+    } else lastSavedFingerprint = fp;
     if (strippedAudio) warnStorage('⚠️ জায়গা কম থাকায় এই প্রজেক্টের ভয়েস অডিও সংরক্ষণ করা যায়নি — দৃশ্য ও সেটিংস সব সংরক্ষিত আছে। জায়গা খালি করে আবার সংরক্ষণ করুন, অথবা JSON ব্যাকআপ নিন।');
     if (pendingMeta) lib.projects.push(pendingMeta);
     var beforeCount = lib.projects.length;
@@ -2328,6 +2424,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       renderProjectPicker();
       return;
     }
+    clearRenderState(); /* Phase 21 (Bug 4+5): পুরোনো প্রজেক্টের রেন্ডার নতুন প্রজেক্টে নয় */
     setActiveProjectId(id);
     applyProjectData(data);
     buildCastBox();
@@ -2377,15 +2474,30 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var found = null;
     lib.projects.forEach(function (p) { if (p.id === id) found = p; });
     if (!found) return;
-    if (!confirm('"' + (found.name || 'আমার প্রজেক্ট') + '" প্রজেক্টটি মুছে ফেলবেন? এই প্রজেক্টের সব দৃশ্য, ভয়েস ও সেটিংস মুছে যাবে। (JSON ব্যাকআপ থাকলে পরে ফিরিয়ে আনা যাবে।)')) return;
+    /* Phase 21 (Bug 2): native confirm() নয় — ইন-অ্যাপ মোডাল। "বাতিল"
+       করলে কিছু মোছা হয় না, শুধু স্ট্যাটাস জানানো হয়। */
+    showAppConfirm('"' + (found.name || 'আমার প্রজেক্ট') + '" প্রজেক্টটি মুছে ফেলবেন? এই প্রজেক্টের সব দৃশ্য, ভয়েস ও সেটিংস মুছে যাবে। (JSON ব্যাকআপ থাকলে পরে ফিরিয়ে আনা যাবে।)', 'মুছুন', 'বাতিল',
+      function () { doDeleteProject(id); },
+      function () { setStatus('প্রজেক্ট মোছা হয়নি।', ''); },
+      'btn red');
+  }
+  function doDeleteProject(id) {
+    var lib = getLibrary();
+    var found = null;
+    lib.projects.forEach(function (p) { if (p.id === id) found = p; });
+    if (!found) return;
     var wasActive = (id === lib.activeId);
+    /* Phase 21 (Bug 4+5): খোলা প্রজেক্ট মুছলে তার রেন্ডারও মুছুন —
+       অন্য প্রজেক্ট মুছলে বর্তমান রেন্ডার ছোঁয়া হবে না। */
+    if (wasActive) clearRenderState();
     try { localStorage.removeItem(projectStorageKey(id)); } catch (e) {}
     lib.projects = lib.projects.filter(function (p) { return p.id !== id; });
+    var openedName = '';
     if (wasActive) {
       if (lib.projects.length) {
         lib.activeId = lib.projects[0].id;
         var data = readProjectData(lib.activeId);
-        if (data) { applyProjectData(data); buildCastBox(); renderScenes(); refreshKeyState(); }
+        if (data) { applyProjectData(data); buildCastBox(); renderScenes(); refreshKeyState(); openedName = data.title || ''; }
       } else {
         lib.activeId = '';
         resetProjectState();
@@ -2396,7 +2508,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
     saveLibrary(lib);
     renderProjectPicker();
-    setStatus('প্রজেক্ট মুছে ফেলা হয়েছে: ' + (found.name || ''), 'ok');
+    setStatus('প্রজেক্ট মুছে ফেলা হয়েছে: ' + (found.name || '') + (openedName ? '। পরের প্রজেক্ট খোলা হয়েছে: ' + openedName : ''), 'ok');
   }
   function exportProject(id) {
     var data = null;
@@ -2435,6 +2547,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       lib.projects.push(projectMeta(id, data, Date.now()));
       lib.activeId = id;
       saveLibrary(lib);
+      clearRenderState(); /* Phase 21 (Bug 4+5) */
       applyProjectData(data);
       buildCastBox();
       renderScenes();
@@ -2446,6 +2559,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     reader.readAsText(file);
   }
   function resetProjectState() {
+    clearRenderState(); /* Phase 21 (Bug 4+5) */
     state.scenes = []; state.imgSeed = 0;
     state.characters = [];
     if ($('resSel')) $('resSel').value = '1080p';
@@ -2473,6 +2587,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
   function createNewProject() {
     if (!saveProjectNow(true)) return; /* বর্তমান প্রজেক্ট সংরক্ষণ করা যায়নি — নতুন বানাবেন না (তথ্য হারাবে) */
+    clearRenderState(); /* Phase 21 (Bug 4+5) */
     var lib = getLibrary();
     var prevActiveId = lib.activeId;
     var n = lib.projects.length + 1, name = 'প্রজেক্ট ' + bnNum(n);
@@ -2513,6 +2628,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return new Blob([bytes], { type: (mime && mime[1]) || 'audio/mpeg' });
   }
   function restoreProject() {
+    clearRenderState(); /* Phase 21 (Bug 4+5): পেজ লোডে পুরোনো রেন্ডার দেখাবেন না */
     ensureLibrary();
     var data = null, id = getActiveProjectId();
     if (id) data = readProjectData(id);
@@ -2601,6 +2717,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         $('musicLib').value = data.musicLib;
         $('musicLib').dispatchEvent(new Event('change'));
       }
+      /* Phase 21 (Bug 11): এইমাত্র লোড করা প্রজেক্টই সংরক্ষিত অবস্থা —
+         snapshot নিন, যাতে খোলার সময়কার renderScenes / musicLib
+         change / beforeunload সংরক্ষণ updatedAt না বাড়ায়। */
+      lastSavedFingerprint = projectFingerprint(projectData());
       refreshKeyState();
       return state.scenes.length;
     } catch (e) { return 0; }
@@ -2610,7 +2730,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   function newScene(narration) {
     return {
       id: ++state.sceneSeq,
-      narration: narration || '',
+      /* Phase 21 (Bug 6): "।"-এর পর স্পেস না থাকলে ("উঠল।সে") শব্দ
+         জোড়া লেগে যেত — নতুন দৃশ্য বানানোর সময়ই স্বাভাবিক করুন, যাতে
+         captionWords() ঠিকমতো ভাগ করতে পারে। */
+      narration: String(narration || '').replace(/।(?=\S)/g, '। '),
       narrationEn: '',
       prompt: '',
       motion: 'zoom-in',
@@ -2794,10 +2917,24 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      the scene text first and turning "white prayer cap (topi)" into a
      girl's hijab in 7 of 12 scenes. The negatives follow the character
      the user actually chose (boy/girl/other) — they never fight #charDesc. */
-  function characterEnforce() {
-    var c = characterClause().toLowerCase();
-    if (/boy|ছেলে/.test(c)) return 'clearly a young boy with short black hair, NOT a girl, NOT a hijab, NOT a woman';
-    if (/girl|মেয়ে/.test(c)) return 'clearly a young girl, keep the same girl character in every scene';
+  /* Phase 21 (Bug 7b): লিঙ্গ এখন টিক দেওয়া চরিত্রগুলোর বর্ণনা থেকে
+     নেওয়া হয় (আগে শুধু পুরোনো #charDesc পড়ত — টিক দেওয়া মেয়ে
+     (শিউলি) থাকলেও "clearly a young boy … NOT a girl" আসত)। শুধু
+     ইতিবাচক (positive) ভাষা — diffusion মডেল NOT- নিষেধাজ্ঞা
+     সাধারণত উপেক্ষা করে। */
+  function characterGenderWord(text) {
+    var t = String(text || '').toLowerCase();
+    if (/girl|মেয়ে|woman|hijab|shalwar/.test(t)) return 'girl';
+    if (/boy|ছেলে|man|topi|panjabi/.test(t)) return 'boy';
+    return '';
+  }
+  function characterEnforce(sc) {
+    var src = '';
+    sceneCharacters(sc).forEach(function (c) { src += ' ' + (c.desc || '') + ' ' + (c.name || ''); });
+    if (!src.trim()) src = characterClause();
+    var g = characterGenderWord(src);
+    if (g === 'girl') return 'clearly a young girl wearing hijab with modest shalwar kameez, same girl in every scene';
+    if (g === 'boy') return 'clearly a young boy with short black hair, white prayer cap (topi), white panjabi, same boy in every scene';
     return 'keep the same character in every scene';
   }
   /* Fix R3-5: the SUBJECT + ACTION now come FIRST in the prompt,
@@ -2815,20 +2952,103 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   function stripFacelessClause(text) {
     return String(text || '').split(FACELESS_CLAUSE).join('').replace(/,\s*,/g, ',').replace(/^\s*,\s*|\s*,\s*$/g, '').trim();
   }
+  /* Phase 21 (Bug 10b): সংরক্ষিত প্রম্পট থেকে একটি নির্দিষ্ট বেকড
+     clause হুবহু মুছে ফেলুন (stripFacelessClause-এর মতো কমা পরিষ্কার)। */
+  function stripClause(text, clause) {
+    if (!clause) return text;
+    return String(text || '').split(clause).join('').replace(/,\s*,/g, ',').replace(/^\s*,\s*|\s*,\s*$/g, '').trim();
+  }
+  /* Phase 21 (Bug 7a/c): পুরোনো (Phase 20) consistency ব্লকটি বেকড
+     প্রম্পটের শেষে থাকত — "Character consistency:" থেকে শেষ পর্যন্ত
+     কেটে ফেলুন, যাতে নতুন canonical পরিচয় তার জায়গা নিতে পারে। */
+  function stripOldConsistencyBlock(text) {
+    var idx = String(text || '').indexOf('Character consistency:');
+    if (idx < 0) return text;
+    return String(text).slice(0, idx).replace(/,\s*,/g, ',').replace(/^\s*,\s*|\s*,\s*$/g, '').trim();
+  }
+  /* Phase 21 (Bug 7a/c): ONE canonical character identity — নতুন দৃশ্যের
+     প্রম্পটের শুরুতেই বসে। সংক্ষিপ্ত, শুধু ইতিবাচক ভাষা, শুধু ওই দৃশ্যের
+     আসল চরিত্রগুলো (টিক দেওয়া চরিত্র, নইলে কাস্ট, নইলে পুরোনো
+     #charDesc) — কোনো সাধারণ "women wear hijab" বাক্য নেই, কোনো NOT-
+     নিষেধাজ্ঞা নেই, আর বর্ণনা লেখা হয় মাত্র একবার (আগের castDescFor +
+     characterPromptClause + consistency-block তিনবার পুনরাবৃত্তি আর
+     নেই)। সৎ সীমা: এতে Pollinations-এ লিঙ্গ-বদলের হার কমতে পারে, কিন্তু
+     একই মুখ/পোশাকের গ্যারান্টি দেওয়া যায় না (stateless, রেফারেন্স
+     ছবি নেই) — UI-তে কোথাও সেই দাবি করা হয় না। */
+  function canonicalCharacterIdentity(sc) {
+    /* Phase 21: Flow-তেও এই সংক্ষিপ্ত পরিচয় যায় — পুরোনো কোডে Flow
+       প্রম্পটে character clause থাকত; শুধু লম্বা Phase 20 ব্লকটাই
+       Flow-এ বাদ ছিল, সংক্ষিপ্ত পরিচয় নয়। */
+    if (sc && sc.faceless) return 'A respectful faceless figure, face covered by soft glowing divine light, no facial features, modest and dignified, same figure in every scene';
+    var parts = [];
+    sceneCharacters(sc).forEach(function (c) {
+      var d = (c.desc || '').trim(), nm = (c.name || '').trim();
+      if (d) {
+        var g = characterGenderWord(d + ' ' + nm);
+        parts.push((nm ? nm + ', ' : '') + d + ', same ' + (g || 'character') + ' in every scene');
+      } else if (nm) parts.push(nm + ', same character in every scene');
+    });
+    if (!parts.length) {
+      var cast = (sc && sc.castIdx != null && sc.castIdx >= 0 && state.cast[sc.castIdx]) ? state.cast[sc.castIdx] : null;
+      if (cast && cast.desc && cast.desc.trim()) {
+        var g2 = characterGenderWord(cast.desc + ' ' + (cast.name || ''));
+        parts.push(((cast.name || '').trim() ? cast.name.trim() + ', ' : '') + cast.desc.trim() + ', same ' + (g2 || 'character') + ' in every scene');
+      } else {
+        var legacy = characterClause();
+        if (legacy) {
+          var g3 = characterGenderWord(legacy);
+          parts.push(legacy + ', same ' + (g3 || 'character') + ' in every scene');
+        }
+      }
+    }
+    return parts.join(' ');
+  }
+  /* Phase 21 (Bug 10b): টিক/কাস্ট বদলে প্রম্পট বাক্সটি জায়গাতেই
+     আপডেট করুন (faceless টগলের ধরন)। সংরক্ষিত প্রম্পটটি যদি হুবহু
+     অটো-তৈরি প্রম্পট হয়, তবে মুছে ফেলুন — scenePrompt() নতুন বাছাই
+     থেকে আবার বানাবে। সত্যিকারের হাতে-লেখা প্রম্পট রাখা হয়, শুধু
+     পুরোনো চরিত্র-clause/block ছেঁটে ফেলা হয় — তাই টিক খুললে clause
+     সত্যিই সরে যায়, শুধু যোগ হতে থাকে না। */
+  function refreshScenePromptAfterPick(sc, i, pi, mutate) {
+    var autoBaked = sc.prompt && sc.prompt.trim() === scenePrompt(sc, i).trim();
+    var oldClause = characterPromptClause(sc);
+    var oldBlock = characterConsistencyBlock(sc);
+    mutate();
+    if (autoBaked) sc.prompt = '';
+    else if (sc.prompt) {
+      sc.prompt = stripClause(sc.prompt, oldClause);
+      sc.prompt = stripClause(sc.prompt, oldBlock);
+      sc.prompt = stripOldConsistencyBlock(sc.prompt);
+    }
+    pi.value = scenePrompt(sc, i);
+    if (sc.prompt) sc.prompt = pi.value;
+    saveProject();
+  }
   function scenePrompt(sc, i) {
     var raw = (sc.prompt || '').trim();
     var base;
-    /* If the user already wrote the character enforcement, do not duplicate it. */
-    if (raw && /prayer cap|topi|hijab/i.test(raw)) base = raw;
-    else {
+    var ident = canonicalCharacterIdentity(sc);
+    /* Phase 21 (Bug 7a): ব্যবহারকারীর লেখা প্রম্পট রাখা হয় — তবে
+       তাতে বেকড পুরোনো (Phase 20) consistency ব্লক / চরিত্র-clause
+       থাকলে ছেঁটে ফেলা হয়, যাতে নতুন canonical পরিচয় শুরুতেই বসতে
+       পারে, পুরোনো লেখার পেছনে জমে না। */
+    if (raw && /prayer cap|topi|hijab/i.test(raw)) {
+      base = stripOldConsistencyBlock(raw);
+      base = stripClause(base, characterPromptClause(sc));
+      if (ident && base.indexOf(ident) < 0) base = ident + ', ' + base;
+    } else {
       var visual = raw || bnToEnVisual(sc.narration || '') || ('Scene ' + (i + 1));
       var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
       var style = $('styleSel').value;
       var enforce;
       if (style === 'cinematic' || style === '3d') {
+        /* Phase 21 (Bug 7): হার্ডকোড "boy" নয় — canonical পরিচয়
+           থেকেই লিঙ্গ নিন, নইলে মেয়ে-চরিত্রের প্রম্পটে ছেলে/মেয়ে
+           দুটো নির্দেশনাই থাকত। */
+        var gEnf = characterGenderWord(ident);
         enforce = sc.faceless
           ? 'keep the same figure with a white prayer cap (topi) in every scene, face never shown'
-          : 'keep the same boy character with a white prayer cap (topi) in every scene';
+          : (gEnf === 'girl' ? 'keep the same girl character with hijab and modest shalwar kameez in every scene' : 'keep the same boy character with a white prayer cap (topi) in every scene');
       } else {
         enforce = '2D flat cartoon illustration, children\'s storybook style, simple shapes, bold outlines, bright cheerful colors, NOT photorealistic, NOT semi-realistic, NOT 3D render, NOT anime, NOT a real photo';
       }
@@ -2836,22 +3056,17 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
          demand a clearly visible face — characterEnforce()'s "clearly a
          young boy with short black hair" fought the faceless clause and
          the image model drew a front-facing face anyway. */
-      var charClause = sc.faceless ? FACELESS_CHARACTER : characterEnforce();
-      base = visual + ', ' + castDescFor(sc) + ', ' + charClause + ', ' + enforce;
+      var charClause = sc.faceless ? FACELESS_CHARACTER : characterEnforce(sc);
+      /* Phase 21: canonical পরিচয় শুরুতেই; চরিত্রের বর্ণনা আর
+         castDescFor / characterPromptClause / consistency-block দিয়ে
+         তিনবার লেখা হয় না। */
+      base = (ident ? ident + ', ' : '') + visual + ', ' + charClause + ', ' + enforce;
       if (styleTxt) base += ', ' + styleTxt;
     }
     /* v3.0 faceless: revered figures are never drawn with a face.
        Idempotent — never append the clause twice if the stored prompt
        already contains it (e.g. typed while the toggle was on). */
     if (sc.faceless && base.indexOf(FACELESS_CLAUSE) < 0) base += ', ' + FACELESS_CLAUSE;
-    /* Phase 19: selected characters' descriptions, verbatim, in every
-       scene prompt (guarded so a stored prompt never duplicates them). */
-    var chClause = characterPromptClause(sc);
-    if (chClause && base.indexOf(chClause) < 0) base += ', ' + chClause;
-    /* Phase 20: fixed character-consistency block, appended LAST
-       (after the verbatim descriptions). Skipped for Flow exports. */
-    var cb = characterConsistencyBlock(sc);
-    if (cb && base.indexOf(CHARACTER_BLOCK_MARKER) < 0) base += ', ' + cb;
     return base;
   }
   function pillFor(status) {
@@ -2873,16 +3088,32 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var headBtns = el('span');
       var up = el('button', 'btn ghost sm', '↑');
       up.title = 'উপরে নিন';
-      up.addEventListener('click', function () { if (i > 0) { var t = state.scenes[i - 1]; state.scenes[i - 1] = sc; state.scenes[i] = t; renderScenes(); } });
+      up.addEventListener('click', function () { if (i > 0) { var t = state.scenes[i - 1]; state.scenes[i - 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); } }); /* Phase 21 (Bug 11) */
       var down = el('button', 'btn ghost sm', '↓');
       down.title = 'নিচে নিন';
-      down.addEventListener('click', function () { if (i < state.scenes.length - 1) { var t = state.scenes[i + 1]; state.scenes[i + 1] = sc; state.scenes[i] = t; renderScenes(); } });
+      down.addEventListener('click', function () { if (i < state.scenes.length - 1) { var t = state.scenes[i + 1]; state.scenes[i + 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); } }); /* Phase 21 (Bug 11) */
+      var dup = el('button', 'btn ghost sm', '📋 নকল');
+      dup.title = 'এই দৃশ্যের নকল বানান (ছবি/ভয়েস আবার বানাতে হবে)';
+      dup.addEventListener('click', function () {
+        /* Phase 21 (Bug 3): deep copy — wordSfx/charIds অ্যারে যেন
+           আসল দৃশ্যের সঙ্গে ভাগাভাগি না হয়। ছবি/ভয়েস রিসেট করা হয়
+           (আবার বানাতে হবে), আর নকলের imgUrl revoke করা হয় না — মুছুন
+           বোতাম sc.imgUrl revoke করে, ভাগ করা URL revoke করলে আসল
+           দৃশ্যের ছবিও মরে যেত। */
+        var copy = JSON.parse(JSON.stringify(sc));
+        copy.id = ++state.sceneSeq;
+        copy.imgBlob = null; copy.imgUrl = ''; copy.imgStatus = 'none'; copy.imgError = '';
+        copy.audioBlob = null; copy.audioDataUrl = ''; copy.audioStatus = 'none'; copy.audioError = ''; copy.audioDuration = 0;
+        copy.voiceFallback = null;
+        state.scenes.splice(i + 1, 0, copy);
+        saveProject(); renderScenes();
+      });
       var del = el('button', 'btn ghost sm', '✕ মুছুন');
       del.addEventListener('click', function () {
         if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        state.scenes.splice(i, 1); renderScenes();
+        state.scenes.splice(i, 1); saveProject(); renderScenes();
       });
-      headBtns.appendChild(up); headBtns.appendChild(down); headBtns.appendChild(del);
+      headBtns.appendChild(up); headBtns.appendChild(down); headBtns.appendChild(dup); headBtns.appendChild(del);
       head.appendChild(headBtns);
       card.appendChild(head);
 
@@ -2890,7 +3121,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       card.appendChild(lab1);
       var ta = el('textarea');
       ta.value = sc.narration; ta.rows = 2;
-      ta.addEventListener('input', function () { sc.narration = ta.value; if (typeof refreshWordSfxUI === 'function') refreshWordSfxUI(); });
+      ta.addEventListener('input', function () { sc.narration = ta.value; saveProject(); if (typeof refreshWordSfxUI === 'function') refreshWordSfxUI(); }); /* Phase 21 (Bug 11) */
       card.appendChild(ta);
       var labEn = el('label', null, 'ইংরেজি অনুবাদ / English caption (দুই ভাষার ক্যাপশন চালু থাকলে ভিডিওতে দেখাবে)');
       card.appendChild(labEn);
@@ -2908,8 +3139,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
       var lab2 = el('label', null, 'ছবির প্রম্পট / Image prompt');
       card.appendChild(lab2);
-      var pi = document.createElement('input');
-      pi.type = 'text'; pi.value = scenePrompt(sc, i); pi.placeholder = 'ছবির বর্ণনা… (খালি রাখলে সংলাপ + চরিত্রের বর্ণনা থেকে বানানো হবে)';
+      /* Phase 21 (Bug 7d): textarea (৩ সারি) — এক লাইনের input-এ
+         প্রম্পটের শেষের চরিত্র-clause স্ক্রলের আড়ালে লুকিয়ে থাকত। */
+      var pi = document.createElement('textarea');
+      pi.rows = 3; pi.value = scenePrompt(sc, i); pi.placeholder = 'ছবির বর্ণনা… (খালি রাখলে সংলাপ + চরিত্রের বর্ণনা থেকে বানানো হবে)';
       pi.addEventListener('input', function () { sc.prompt = pi.value; });
       card.appendChild(pi);
 
@@ -2919,7 +3152,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var ms = document.createElement('select');
       MOTIONS.forEach(function (m) { var o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; ms.appendChild(o); });
       ms.value = sc.motion;
-      ms.addEventListener('change', function () { sc.motion = ms.value; });
+      ms.addEventListener('change', function () { sc.motion = ms.value; saveProject(); }); /* Phase 21 (Bug 11) */
       c1.appendChild(ms);
       /* #4: per-scene visual style — image (default) or whiteboard draw-on.
          Placed in c1, directly under the camera-motion select. */
@@ -2937,7 +3170,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var ts = document.createElement('select');
       TRANSITIONS.forEach(function (t) { var o = document.createElement('option'); o.value = t[0]; o.textContent = t[1]; ts.appendChild(o); });
       ts.value = sc.transition;
-      ts.addEventListener('change', function () { sc.transition = ts.value; });
+      ts.addEventListener('change', function () { sc.transition = ts.value; saveProject(); }); /* Phase 21 (Bug 11) */
       c2.appendChild(ts);
       row.appendChild(c1); row.appendChild(c2);
       card.appendChild(row);
@@ -2976,7 +3209,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         }
       });
       castSel.value = String(sc.castIdx != null ? sc.castIdx : -1);
-      castSel.addEventListener('change', function () { sc.castIdx = parseInt(castSel.value, 10); saveProject(); });
+      castSel.addEventListener('change', function () { refreshScenePromptAfterPick(sc, i, pi, function () { sc.castIdx = parseInt(castSel.value, 10); }); }); /* Phase 21 (Bug 10b) */
       d2.appendChild(castSel);
       var d3 = el('div');
       d3.appendChild(el('label', null, 'SFX (দৃশ্যের শুরুতে)'));
@@ -3005,11 +3238,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           cCb.type = 'checkbox';
           cCb.checked = (sc.charIds || []).indexOf(c.id) >= 0;
           cCb.addEventListener('change', function () {
-            sc.charIds = sc.charIds || [];
-            var ix = sc.charIds.indexOf(c.id);
-            if (cCb.checked && ix < 0) sc.charIds.push(c.id);
-            if (!cCb.checked && ix >= 0) sc.charIds.splice(ix, 1);
-            saveProject(); renderScenes();
+            /* Phase 21 (Bug 10b): প্রম্পট বাক্স জায়গাতেই আপডেট করুন —
+               renderScenes() দিয়ে পুরো কার্ড আবার আঁকলে চেকবক্সের
+               ফোকাস হারিয়ে যেত। */
+            refreshScenePromptAfterPick(sc, i, pi, function () {
+              sc.charIds = sc.charIds || [];
+              var ix = sc.charIds.indexOf(c.id);
+              if (cCb.checked && ix < 0) sc.charIds.push(c.id);
+              if (!cCb.checked && ix >= 0) sc.charIds.splice(ix, 1);
+            });
           });
           cLbl.appendChild(cCb);
           cLbl.appendChild(document.createTextNode(c.name || 'চরিত্র'));
@@ -3119,6 +3356,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var bImg = el('button', 'btn sm', '🖼 ছবি বানান');
       bImg.addEventListener('click', function () { genImage(i, bImg); });
       imgRow.appendChild(bImg);
+      /* Phase 21 (Bug 7e): Pollinations সতর্কতা প্রতিটি দৃশ্যে (শুধু
+         চরিত্র টিক দিলে নয়) — Pollinations কখনো একই চরিত্রের
+         গ্যারান্টি দেয় না। */
+      if (imgSource() === 'pollinations' && $('charDesc') && $('charDesc').value.trim()) {
+        var pollWarn = el('span', 'status err', '⚠ Pollinations-এ একই চরিত্রের গ্যারান্টি নেই — ভুল ছবি এলে আবার বানাতে হবে।');
+        pollWarn.style.cssText = 'font-size:12px;';
+        imgRow.appendChild(pollWarn);
+      }
       var bCopy = el('button', 'btn ghost sm', '📋 প্রম্পট কপি');
       bCopy.addEventListener('click', function () {
         var txt = scenePrompt(sc, i);
@@ -3214,7 +3459,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     updateVoiceSummary();
     updateTotalDuration();
     updateDurationHint(); /* Fix v3.0.1: hint refreshes on every scene add/delete/split. */
-    saveProject(); /* Fix R3-4: every scene change persists the project. */
+    /* Phase 21 (Bug 11): renderScenes() এখন শুধু UI আঁকে — নিজে আর
+       সংরক্ষণ করে না। আসল পরিবর্তনের জায়গায় (দৃশ্য যোগ/মুছুন/
+       ওলট-পালট/নকল, ভাগ করুন, টেমপ্লেট, মোশন, সংলাপ) saveProject()
+       আলাদাভাবে ডাকা হয়; আর saveProjectNow() কিছু না বদলালে লেখেই
+       না, তাই শুধু খুললে updatedAt বাড়ে না। */
   }
 
   /* ================= v3.0 helpers ================= */
@@ -3465,7 +3714,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('scriptText').value = t.lines.join('\n');
     var lines = splitScriptText($('scriptText').value);
     state.scenes = lines.map(function (ln) { return newScene(ln); });
-    renderScenes();
+    saveProject(); renderScenes(); /* Phase 21 (Bug 11) */
     setStatus('টেমপ্লেট লোড হয়েছে: ' + t.title + ' — ' + bnNum(lines.length) + 'টি দৃশ্য।', 'ok');
   }
   /* v3.0 duration presets: set the per-scene default length so the
@@ -3905,6 +4154,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       renderScenes();
       return Promise.resolve();
     }
+    /* Phase 21 (Bug 7e): প্রতি প্রজেক্টে একবার, প্রথম Pollinations
+       ছবির আগে জিজ্ঞেস করুন — Pollinations একই চরিত্রের গ্যারান্টি
+       দেয় না। "বাতিল" করলে ছবি বানানোই হবে না। */
+    if (source === 'pollinations' && pollinationsWarnedFor !== getActiveProjectId()) {
+      pollinationsWarnedFor = getActiveProjectId();
+      showAppConfirm('Pollinations-এ একই চরিত্রের গ্যারান্টি নেই — ভুল ছবি এলে আবার বানাতে হবে। Gemini key থাকলে Gemini বাছুন।', 'তবুও Pollinations-এ বানান', 'বাতিল', function () { genImageGo(i, btn); }, function () {});
+      return Promise.resolve();
+    }
+    return genImageGo(i, btn);
+  }
+  function genImageGo(i, btn) {
+    var sc = state.scenes[i];
+    if (!sc) return Promise.resolve();
+    var source = imgSource();
     var prompt = scenePrompt(sc, i);
     sc.imgStatus = 'waiting'; sc.imgError = ''; renderScenes();
     if (btn) btn.disabled = true;
@@ -4100,25 +4363,72 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       sc.audioStatus = 'failed'; sc.audioError = err.message || String(err); done();
     });
   }
+  function setVoiceEngineRadio(v) {
+    var r = document.querySelector('input[name="voiceEngine"][value="' + v + '"]');
+    if (r) r.checked = true;
+  }
+  /* Phase 21 (Bug 1d): Edge probe ব্যর্থ হলে একবার Gemini প্রস্তাব —
+     key থাকলে আজকের ব্যবহার-সংখ্যা (ফ্রি সীমা দিনে প্রায় ১০টি) দেখিয়ে
+     জিজ্ঞেস করা হয়; ব্যবহারকারীর সম্মতি ছাড়া Gemini কখনো ডাকা হয় না।
+     key না থাকলে key-সংরক্ষণের জায়গায় নিয়ে যাওয়া হয়। */
+  function offerGeminiAfterEdgeProbe(btn) {
+    var hasKey = !!getKey();
+    var used = 0;
+    try { used = TTS.getGeminiUsageToday(); } catch (e) {}
+    if (hasKey) {
+      showAppConfirm('Edge ভয়েসে সংযোগ হচ্ছে না — সম্ভবত Edge সার্ভার ব্যস্ত, অথবা এই ব্রাউজার থেকে সংযোগ নিচ্ছে না। Gemini key আছে (আজ ব্যবহার: ' + used + 'টি অনুরোধ, ফ্রি সীমা দিনে প্রায় ১০টি) — বাকি দৃশ্যগুলো Gemini ভয়েসে বানাবেন?', 'Gemini-তে বানান', 'Edge-তেই চেষ্টা করুন', function () {
+        setVoiceEngineRadio('gemini'); refreshKeyState(); saveProject();
+        runGenAllVoices(btn);
+      }, function () { runGenAllVoices(btn); });
+    } else {
+      showAppConfirm('Edge ভয়েসে সংযোগ হচ্ছে না — সম্ভবত Edge সার্ভার ব্যস্ত, অথবা এই ব্রাউজার থেকে সংযোগ নিচ্ছে না। Gemini key থাকলে Gemini ভয়েসে বানানো যেত।', 'key-এর জায়গায় যান', 'Edge-তেই চেষ্টা করুন', function () {
+        setVoiceEngineRadio('gemini'); refreshKeyState();
+        var kb = $('geminiKeyBox2'); if (kb) kb.scrollIntoView();
+        var ki = $('geminiKey2'); if (ki) ki.focus();
+        setStatus('Gemini key দিন — উপরে key দিয়ে সংরক্ষণ করুন, তারপর "🎙️ সব ভয়েস বানান" চাপুন।', 'busy');
+      }, function () { runGenAllVoices(btn); });
+    }
+  }
+  /* Phase 21 (Bug 1b): Edge ব্যস্ত হলে বাকি Edge-দৃশ্যগুলোকে একই বার্তায়
+     ব্যর্থ চিহ্নিত করুন — প্রতিটি দৃশ্যে পুরো ladder চালিয়ে সময় নষ্ট নয়। */
+  function markRemainingEdgeBusy(fromIdx) {
+    for (var j = fromIdx; j < state.scenes.length; j++) {
+      var s2 = state.scenes[j];
+      if (s2.audioStatus !== 'done' && resolveSceneVoice(s2).engine === 'edge') {
+        s2.audioStatus = 'failed'; s2.audioError = 'Edge ব্যস্ত — পরে আবার চেষ্টা করুন।';
+      }
+    }
+    renderScenes();
+  }
   function genAllVoices(btn) {
     if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
-    btn.disabled = true;
-    setStatus('সব দৃশ্যের ভয়েস বানানো হচ্ছে…', 'busy');
-    var chain = Promise.resolve();
-    state.scenes.forEach(function (sc, i) {
-      chain = chain.then(function () {
-        setStatus('ভয়েস ' + (i + 1) + '/' + state.scenes.length + '…', 'busy');
-        return genVoice(i, null);
-      }).then(function () {
-        /* Round-2: Edge সার্ভিস দ্রুত পরপর সংযোগে সীমা দেয় (~৫টির পর
-           429) — তাই দৃশ্যের মাঝে ৩.৫ সেকেন্ড বিরতি। শেষ দৃশ্যের পর নয়। */
-        if (i < state.scenes.length - 1) {
-          setStatus('ভয়েস ' + (i + 1) + '/' + state.scenes.length + ' হয়েছে — Edge-এর সীমা এড়াতে একটু বিরতি…', 'busy');
-          return new Promise(function (res) { setTimeout(res, 3500); });
-        }
+    /* Phase 21 (Bug 1e): আগেভাগে সতর্ক করুন — এই ব্রাউজারে কোনো
+       ভয়েস না থাকলে Edge ব্যর্থ হলে 🔊 শুনুন বোতামও চলবে না। */
+    var picked = null;
+    try { picked = TTS.pickBrowserVoice(); } catch (e) { picked = null; }
+    if (!picked) setStatus('⚠ এই ব্রাউজারে কোনো ভয়েস নেই — Edge ব্যর্থ হলে ব্রাউজার ভয়েসে শোনাও যাবে না; Gemini ভয়েস ব্যবহার করুন।', 'busy');
+    /* Phase 21 (Bug 1a): probe-first — Edge হলে সব দৃশ্যে ladder
+       চালানোর আগে একটাই ছোট পরীক্ষা ("পরীক্ষা", bing + v2, ১০ সেকেন্ড)। */
+    if (voiceEngine() === 'edge' && !edgeProbeOk && TTS.edgeTtsProbe) {
+      if (btn) btn.disabled = true;
+      setStatus('Edge ভয়েস সংযোগ পরীক্ষা করা হচ্ছে… (একবার)', 'busy');
+      TTS.edgeTtsProbe('পরীক্ষা').then(function () {
+        edgeProbeOk = true;
+        if (btn) btn.disabled = false;
+        runGenAllVoices(btn);
+      }).catch(function () {
+        if (btn) btn.disabled = false;
+        offerGeminiAfterEdgeProbe(btn);
       });
-    });
-    chain.then(function () {
+      return;
+    }
+    runGenAllVoices(btn);
+  }
+  function runGenAllVoices(btn) {
+    if (btn) btn.disabled = true;
+    setStatus('সব দৃশ্যের ভয়েস বানানো হচ্ছে…', 'busy');
+    var i = 0, retriedEdge = false, edgeStopped = false;
+    function finish() {
       var c = voiceCounts();
       var msg;
       if (c.done === 0) {
@@ -4131,8 +4441,39 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }
       setStatus(msg + '।', c.failed ? 'busy' : 'ok');
       updateVoiceSummary();
-      btn.disabled = false;
-    }).catch(function () { btn.disabled = false; });
+      if (btn) btn.disabled = false;
+    }
+    function afterScene() {
+      if (edgeStopped || i >= state.scenes.length) { finish(); return; }
+      /* Round-2: Edge সার্ভিস দ্রুত পরপর সংযোগে সীমা দেয় (~৫টির পর
+         429) — তাই দৃশ্যের মাঝে ৩.৫ সেকেন্ড বিরতি। শেষ দৃশ্যের পর নয়। */
+      setStatus('ভয়েস ' + i + '/' + state.scenes.length + ' হয়েছে — Edge-এর সীমা এড়াতে একটু বিরতি…', 'busy');
+      setTimeout(next, 3500);
+    }
+    function next() {
+      if (edgeStopped || i >= state.scenes.length) { finish(); return; }
+      var idx = i++;
+      var sc = state.scenes[idx];
+      setStatus('ভয়েস ' + (idx + 1) + '/' + state.scenes.length + '…', 'busy');
+      genVoice(idx, null).then(function () {
+        var failedEdge = sc.audioStatus === 'failed' && resolveSceneVoice(sc).engine === 'edge';
+        if (failedEdge && !retriedEdge) {
+          /* Phase 21 (Bug 1b): প্রথম Edge-ব্যর্থতার পর ১২ সেকেন্ড থেমে
+             ওই দৃশ্যটি একবার আবার চেষ্টা করুন; আবার ব্যর্থ হলে থামুন। */
+          retriedEdge = true;
+          setStatus('Edge ব্যস্ত — ১২ সেকেন্ড পরে দৃশ্য ' + bnNum(idx + 1) + ' আবার চেষ্টা করা হচ্ছে…', 'busy');
+          return new Promise(function (res) { setTimeout(res, 12000); }).then(function () {
+            return genVoice(idx, null);
+          }).then(function () {
+            if (sc.audioStatus === 'failed') { markRemainingEdgeBusy(idx + 1); edgeStopped = true; }
+            afterScene();
+          });
+        }
+        if (failedEdge) { markRemainingEdgeBusy(idx + 1); edgeStopped = true; }
+        afterScene();
+      }).catch(function () { afterScene(); });
+    }
+    next();
   }
 
   /* ================= Flow prompt export ================= */
@@ -5088,18 +5429,40 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!cv) return;
     var ctx = cv.getContext('2d');
     var W = cv.width, H = cv.height;
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#64748b';
-    ctx.font = 'bold 16px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('প্রিভিউ — দৃশ্যের ছবি এখানে দেখাবে', W / 2, H / 2 - 30);
-    var sample = (state.scenes[0] && state.scenes[0].narration) || 'সত্যবাদী ছেলে ইউসুফ রাস্তায় সোনার মোহর পেল।';
-    drawCaptions(ctx, sample, 0.35, W, H, (state.scenes[0] && state.scenes[0].narrationEn) || '');
-    drawWatermark(ctx, W, H);
-    /* #3 SAFE ZONES — preview-only: the guides are drawn here, on the
-       preview canvas, and NEVER in drawFrame / drawSceneInto / the
-       render path, so they are never burned into the video. */
-    if (state.showSafeZones) drawSafeZones(ctx, W, H);
+    var sc = state.scenes[0] || null;
+    /* Phase 21 (Bug 8): প্রথম দৃশ্যের ছবি থাকলে সেটাই আগে আঁকুন
+       (drawSceneInto দিয়ে cover-fit — 480×270 ক্যানভাস 16:9, তাই
+       9:16 ছবি চাপা না পড়ে কাটা যায়), তারপর তার উপরে ক্যাপশন +
+       ওয়াটারমার্ক + সেফ জোন। গাঢ় ব্যাকগ্রাউন্ড + placeholder লেখা
+       শুধু তখনই, যখন ছবি নেই বা লোড হয়নি। */
+    var drawOver = function () {
+      var sample = (sc && sc.narration) || 'সত্যবাদী ছেলে ইউসুফ রাস্তায় সোনার মোহর পেল।';
+      drawCaptions(ctx, sample, 0.35, W, H, (sc && sc.narrationEn) || '');
+      drawWatermark(ctx, W, H);
+      /* #3 SAFE ZONES — preview-only: the guides are drawn here, on the
+         preview canvas, and NEVER in drawFrame / drawSceneInto / the
+         render path, so they are never burned into the video. */
+      if (state.showSafeZones) drawSafeZones(ctx, W, H);
+    };
+    var drawPlaceholder = function () {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 16px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('প্রিভিউ — দৃশ্যের ছবি এখানে দেখাবে', W / 2, H / 2 - 30);
+      drawOver();
+    };
+    if (sc && sc.imgUrl) {
+      var im = new Image();
+      im.onload = function () {
+        drawSceneInto(ctx, im, 'static', 0, W, H, { x: sc.focusX, y: sc.focusY });
+        drawOver();
+      };
+      im.onerror = function () { drawPlaceholder(); };
+      im.src = sc.imgUrl;
+      return;
+    }
+    drawPlaceholder();
   }
   /* v3.0: watermark/logo burned into a corner of every frame. */
   function drawWatermark(ctx, W, H) {
@@ -5405,6 +5768,37 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
   }
 
+  function failedSceneNumbers() {
+    var out = [];
+    state.scenes.forEach(function (sc, i) { if (sc.audioStatus === 'failed') out.push(i + 1); });
+    return out;
+  }
+  /* Phase 21 (Bug 1c): রেন্ডারের আগের ভয়েস গেট — ভয়েস ছাড়া/আংশিক
+     ভয়েসে চুপচাপ নীরব রেন্ডার নয়, ব্যবহারকারীকে জিজ্ঞেস করুন। */
+  function showRenderVoiceGate(vc) {
+    var hasKey = !!getKey();
+    var msg;
+    if (vc.done === 0) {
+      msg = '⚠ কোনো দৃশ্যেই ভয়েস তৈরি হয়নি — ভিডিওটি সম্পূর্ণ নীরব হবে। Gemini ভয়েসে বানাতে চান'
+        + (hasKey ? ' (key আছে — আজ ব্যবহার: ' + TTS.getGeminiUsageToday() + 'টি, ফ্রি সীমা দিনে প্রায় ১০টি)' : ' (Gemini key থাকলে)')
+        + ', নাকি নীরবেই রেন্ডার করবেন?';
+    } else {
+      msg = '⚠ দৃশ্য ' + failedSceneNumbers().join(', ') + '-এ ভয়েস তৈরি হয়নি (' + bnNum(vc.done) + 'টিতে আছে) — ওই দৃশ্যগুলো নীরব রেন্ডার হবে। Gemini ভয়েসে বানাতে চান'
+        + (hasKey ? ' (key আছে)' : ' (Gemini key থাকলে)')
+        + ', নাকি এভাবেই রেন্ডার করবেন?';
+    }
+    showAppConfirm(msg, hasKey ? 'Gemini-তে বানান' : 'key-এর জায়গায় যান', 'নীরবেই রেন্ডার', function () {
+      if (hasKey) {
+        setVoiceEngineRadio('gemini'); refreshKeyState(); saveProject();
+        genAllVoices($('btnVoiceAll'));
+      } else {
+        setVoiceEngineRadio('gemini'); refreshKeyState();
+        var kb = $('geminiKeyBox2'); if (kb) kb.scrollIntoView();
+        var ki = $('geminiKey2'); if (ki) ki.focus();
+        setStatus('Gemini key দিন — উপরে key দিয়ে সংরক্ষণ করুন, তারপর "🎙️ সব ভয়েস বানান" চাপুন।', 'busy');
+      }
+    }, function () { voiceGateBypass = true; startRender(); });
+  }
   function startRender() {
     if (state.rendering) return;
     if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
@@ -5414,6 +5808,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       setStatus('দৃশ্য ' + missing.join(', ') + '-এ ছবি নেই — আগে ছবি বানান বা আপলোড করুন।', 'err');
       return;
     }
+    /* Phase 21 (Bug 1c): ভয়েস গেট — কোনো ভয়েস না থাকলে, বা কিছু
+       দৃশ্যে ভয়েস ব্যর্থ হলে, না জিজ্ঞেস করে নীরব রেন্ডার নয়। */
+    var vc = voiceCounts();
+    if (!voiceGateBypass && (vc.done === 0 || vc.failed > 0)) {
+      showRenderVoiceGate(vc);
+      return;
+    }
+    voiceGateBypass = false;
     /* Phase 19: export resolution — 1080p default, 4K = 2x each side
        (9:16 -> 2160x3840, 16:9 -> 3840x2160). All drawing uses W/H, so
        it scales; only the capture size and recorder bitrate change. */
@@ -6046,7 +6448,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var lines = splitScriptText($('scriptText').value);
       if (!lines.length) { setStatus('আগে স্ক্রিপ্ট লিখুন।', 'err'); return; }
       state.scenes = lines.map(function (ln) { return newScene(ln); });
-      renderScenes();
+      saveProject(); renderScenes(); /* Phase 21 (Bug 11) */
       setStatus(lines.length + 'টি দৃশ্য তৈরি হয়েছে।', 'ok');
     });
     $('btnAiStory').addEventListener('click', aiWriteStory);
@@ -6072,7 +6474,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     });
     $('btnAddScene').addEventListener('click', function () {
       state.scenes.push(newScene(''));
-      renderScenes();
+      saveProject(); renderScenes(); /* Phase 21 (Bug 11) */
     });
     /* Phase 19: Characters + export resolution. */
     $('btnAddCharacter').addEventListener('click', function () {
@@ -6150,10 +6552,18 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         applyDurationPreset(parseInt(b.getAttribute('data-duration'), 10) || 60);
       });
     });
+    /* Phase 21 (Bug 9): গ্লোবাল মোশন ড্রপডাউন MOTIONS থেকে বানানো হয়
+       (একটাই উৎস, দৃশ্যের ড্রপডাউনের মতোই) — 2.5D প্যারালাক্সসহ। */
+    var mSel = $('motionSel');
+    if (mSel) {
+      mSel.innerHTML = '';
+      MOTIONS.forEach(function (m) { var o = document.createElement('option'); o.value = m[0]; o.textContent = m[1]; mSel.appendChild(o); });
+      mSel.value = 'zoom-in';
+    }
     $('btnApplyMotion').addEventListener('click', function () {
       var m = $('motionSel').value;
       state.scenes.forEach(function (sc) { sc.motion = m; });
-      renderScenes();
+      saveProject(); renderScenes(); /* Phase 21 (Bug 11) */
       setStatus('সব দৃশ্যে "' + $('motionSel').options[$('motionSel').selectedIndex].textContent + '" ক্যামেরা মোশন দেওয়া হয়েছে।', 'ok');
     });
     $('watermarkFile').addEventListener('change', function () {

@@ -97,7 +97,7 @@
      endpoints, the v2 token on adjacent 5-minute windows (the library
      corrects clock skew from the server Date header on 403 — browsers
      cannot read that header, so adjacent windows are the browser-side
-     equivalent), a 4-second backoff retry for rate limits, and the
+     equivalent), wider backoff retries (8 s, then 15 s) for rate limits, and the
      legacy v1 token last. What it CANNOT do: send the extension
      Origin / muid cookie / Edge UA. If Microsoft enforces those,
      Edge TTS can never work from a plain web page — the honest
@@ -1185,6 +1185,7 @@
     return new Promise(function (resolve, reject) {
       var audioParts = [];
       var finished = false;
+      var opened = false; /* Phase 21: did the WebSocket handshake ever open? */
       var timer = null, connectTimer = null;
       var ws;
       try {
@@ -1198,6 +1199,10 @@
       function done(err, blob) {
         if (finished) return;
         finished = true;
+        /* Phase 21: callers (ladder / probe) must know whether the
+           socket ever opened — a handshake that never opened will
+           fail the same way on every retry. */
+        if (err) err.opened = opened;
         if (timer) clearTimeout(timer);
         if (connectTimer) clearTimeout(connectTimer);
         try { ws.close(); } catch (e) {}
@@ -1219,6 +1224,7 @@
       }, 10000);
 
       ws.onopen = function () {
+        opened = true;
         if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
         var configMsg = 'X-Timestamp:' + edgeDateString() + '\r\n'
           + 'Content-Type:application/json; charset=utf-8\r\n'
@@ -1276,10 +1282,19 @@
           done(new Error('Edge TTS-এ সংযোগ করা যায়নি (সার্ভার সংযোগ প্রত্যাখ্যান করেছে, ব্যস্ত, অথবা প্রতি মিনিটের সীমা শেষ)। একটু পরে আবার চেষ্টা করুন, অথবা Gemini ভয়েস / ব্রাউজার ভয়েস ব্যবহার করুন।'));
         }
       };
-      ws.onclose = function () {
+      ws.onclose = function (ev) {
+        /* Phase 21: read the close code/reason — ws.onerror gives no
+           HTTP code, but onclose usually carries one (e.g. 1006). */
         if (!finished) {
           if (audioParts.length) done(null, new Blob(audioParts, { type: 'audio/mpeg' }));
-          else done(new Error('Edge TTS সংযোগটি অডিও ছাড়াই বন্ধ হয়ে গেছে। আবার চেষ্টা করুন, অথবা Gemini / ব্রাউজার ভয়েস ব্যবহার করুন।'));
+          else {
+            var code = ev && ev.code, reason = ev && ev.reason;
+            var err = new Error('Edge TTS সংযোগটি অডিও ছাড়াই বন্ধ হয়ে গেছে'
+              + (code ? ' (কোড ' + code + (reason ? ': ' + reason : '') + ')' : '')
+              + '। আবার চেষ্টা করুন, অথবা Gemini / ব্রাউজার ভয়েস ব্যবহার করুন।');
+            err.closeCode = code; err.closeReason = reason;
+            done(err);
+          }
         }
       };
     });
@@ -1292,29 +1307,36 @@
        partial audio is kept by the caller path that closed the socket.
        Order: (1) library-default host, v2 token, current window;
        (2) new Oct-2026 host, v2 token — this combination was never tried
-       from our pages before; (3) same, after a 4 s pause, because the
+       from our pages before; (3) same, after an 8 s pause, because the
        service rate-limits rapid connections (~5 in a burst, ~15-20/min);
-       (4)(5) v2 token on the adjacent 5-minute windows — the browser
+       (4) same host, after a 15 s pause, on the previous 5-minute
+       window; (5) v2 token on the adjacent 5-minute windows — the browser
        cannot read the server Date header the Python library uses to
        correct clock skew, so adjacent windows are the equivalent;
        (6) legacy v1 token, last resort. Worst case the ladder takes
        ~a minute per chunk (handshake rejections fail fast, usually
-       ~1 s each); a stalled handshake is cut off by the 10 s guard. */
+       ~1 s each); a stalled handshake is cut off by the 10 s guard.
+       Phase 21: if the handshake NEVER opened (err.opened === false),
+       the remaining steps are skipped — they would 403 the same way
+       (browser Origin / no Cookie / shared-egress-IP limit). Only a
+       socket that opened and then closed is retried (rate/token
+       suspicion). */
     var nowSec = Date.now() / 1000;
     var attempts = [
       { endpoint: 'bing', kind: 'v2', offset: 0, waitBefore: 0 },
       { endpoint: 'msedge', kind: 'v2', offset: 0, waitBefore: 0 },
-      { endpoint: 'msedge', kind: 'v2', offset: 0, waitBefore: 4000 },
-      { endpoint: 'bing', kind: 'v2', offset: -300, waitBefore: 0 },
+      { endpoint: 'msedge', kind: 'v2', offset: 0, waitBefore: 8000 },
+      { endpoint: 'bing', kind: 'v2', offset: -300, waitBefore: 15000 },
       { endpoint: 'msedge', kind: 'v2', offset: 300, waitBefore: 0 },
       { endpoint: 'bing', kind: 'v1', offset: 0, waitBefore: 0 }
     ];
     var lastErr = null;
     var result = null;
+    var handshakeDead = false; /* Phase 21: handshake never opened — stop the ladder */
     var chain = Promise.resolve();
     attempts.forEach(function (att) {
       chain = chain.then(function () {
-        if (result) return;
+        if (result || handshakeDead) return;
         var wait = att.waitBefore
           ? new Promise(function (res) { setTimeout(res, att.waitBefore); })
           : Promise.resolve();
@@ -1328,7 +1350,11 @@
           return edgeTtsOneChunkAttempt(text, voice, pitch, rate, timeoutMs, url);
         }).then(function (blob) { result = blob; })
         .catch(function (err) {
-          if (err && err.noAudio) { lastErr = err; return; }
+          if (err && err.noAudio) {
+            lastErr = err;
+            if (err.opened === false) handshakeDead = true;
+            return;
+          }
           throw err;
         });
       });
@@ -1337,6 +1363,16 @@
       if (result) return result;
       throw lastErr || new Error('Edge TTS ব্যর্থ।');
     });
+  }
+
+  /* Phase 21: probe-first — ONE short attempt (bing host, v2 token,
+     10 s timeout) so the page can tell the user Edge is down BEFORE
+     running the full ladder on every scene. Resolves with the audio
+     blob on success; rejects with err.opened === false when the
+     handshake never opened (the usual failure in browsers). */
+  function edgeTtsProbe(text) {
+    var url = edgeWssUrl('v2', 'bing', Date.now() / 1000);
+    return edgeTtsOneChunkAttempt(text || 'পরীক্ষা', 'bn-BD-NabanitaNeural', '+0Hz', '+0%', 10000, url);
   }
 
   function edgeTtsMp3(opts) {
@@ -1747,6 +1783,7 @@
   global.MunajatTTS = {
     EDGE_PRESETS: EDGE_PRESETS,
     GEMINI_VOICES: GEMINI_VOICES,
+    edgeTtsProbe: edgeTtsProbe,
     edgeTtsMp3: edgeTtsMp3,
     geminiTtsWav: geminiTtsWav,
     geminiTtsDialogueWav: geminiTtsDialogueWav,
