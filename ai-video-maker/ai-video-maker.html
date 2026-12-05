@@ -3458,6 +3458,27 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var bArtistly = el('button', 'btn ghost sm', '🎨 Artistly-তে বানান');
       bArtistly.addEventListener('click', function () { openArtistlyForScene(sc, i, bArtistly); });
       imgRow.appendChild(bArtistly);
+      /* Phase 23 follow-up: standalone reference download — the
+         handoff button above also downloads it automatically, but
+         the user may want the file on its own (e.g. to train the
+         character in Artistly first, or re-upload it). No reference
+         = honest Bangla message, nothing downloaded, nothing lost. */
+      var bArtistlyRef = el('button', 'btn ghost sm', '⬇ রেফারেন্স ছবি');
+      bArtistlyRef.title = 'এই দৃশ্যের চরিত্রের রেফারেন্স ছবি ডাউনলোড করুন — Artistly-র Consistent Character-এ দিতে';
+      bArtistlyRef.addEventListener('click', function () {
+        var ref = firstRefDataUrl(sc);
+        if (!ref) {
+          setStatus('এই দৃশ্যের কোনো চরিত্রের রেফারেন্স ছবি নেই — উপরে "চরিত্র" থেকে রেফারেন্স ছবি যোগ করুন, বা Artistly-তে নিজের ছবি দিয়ে চরিত্র বানান।', 'err');
+          bArtistlyRef.textContent = 'রেফারেন্স ছবি নেই';
+          setTimeout(function () { bArtistlyRef.textContent = '⬇ রেফারেন্স ছবি'; }, 2000);
+          return;
+        }
+        downloadDataUrl(ref, artistlyRefFilename(i, ref));
+        setStatus('চরিত্রের রেফারেন্স ছবি ডাউনলোড হয়েছে — Artistly-র Consistent Character-এ এই ছবিটি দিন।', 'ok');
+        bArtistlyRef.textContent = '✓ ডাউনলোড হয়েছে';
+        setTimeout(function () { bArtistlyRef.textContent = '⬇ রেফারেন্স ছবি'; }, 2000);
+      });
+      imgRow.appendChild(bArtistlyRef);
       var fileLbl = el('label', 'btn ghost sm', '📁 ছবি আপলোড (Flow / নিজের ছবি)');
       fileLbl.style.cssText = 'cursor:pointer; display:inline-flex; align-items:center; margin:0; padding:6px 12px;';
       var fileIn = document.createElement('input');
