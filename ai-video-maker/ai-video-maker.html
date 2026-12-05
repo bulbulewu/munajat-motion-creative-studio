@@ -326,6 +326,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div id="castBox"></div>
     <div class="muted">কাস্টের বর্ণনা দৃশ্যের ছবির প্রম্পটে যায় — একই চরিত্র সব দৃশ্যে একইরকম থাকতে সাহায্য করে। খালি রাখলে উপরের "চরিত্রের বর্ণনা" ব্যবহার হবে।</div>
 
+    <label>চরিত্র / Characters — প্রতিটি দৃশ্যে একই চেহারা/পোশাক রাখতে</label>
+    <div id="charactersBox"></div>
+    <div class="btnrow"><button type="button" class="btn ghost sm" id="btnAddCharacter">＋ নতুন চরিত্র যোগ করুন</button></div>
+    <div class="muted">চরিত্রের বর্ণনা ও রেফারেন্স ছবি প্রতিটি দৃশ্যের ছবির প্রম্পটে যায়। Gemini-তে রেফারেন্স ছবি পাঠানো হয়, তাই একই চেহারা থাকে। Pollinations-এ রেফারেন্স ছবি কাজ করে না — সেখানে চরিত্র সব দৃশ্যে একইরকম নাও থাকতে পারে। রেফারেন্স ছবি আপলোড করতে পারেন (যেমন Google Flow-তে বানানো Rafi) বা এখানেই বানাতে পারেন।</div>
+
     <label>ওয়াটারমার্ক / লোগো (ঐচ্ছিক — ভিডিওর প্রতি ফ্রেমে বসবে)</label>
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
       <input type="file" id="watermarkFile" accept="image/*">
@@ -670,12 +675,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <button type="button" class="btn green" id="btnRender">▶ ভিডিও বানান (Render video)</button>
       <button type="button" class="btn red" id="btnCancelRender" hidden>■ বাতিল করুন</button>
     </div>
+    <label for="resSel">রেজোলিউশন / Resolution</label>
+    <div class="btnrow" style="align-items:center">
+      <select id="resSel" style="width:280px; flex:none">
+        <option value="1080p" selected>1080p (ডিফল্ট — দ্রুত, ছোট ফাইল)</option>
+        <option value="4k">4K — দ্বিগুণ রেজোলিউশন (9:16-এ 2160×3840) — পরীক্ষামূলক, না হলে 1080p হবে</option>
+      </select>
+      <span class="muted">৪K অনেক ধীরে বানাবে এবং ফাইল অনেক বড় হবে — এই ব্রাউজারে ৪K রেকর্ড নাও হতে পারে; তখন সৎ বার্তা দিয়ে 1080p-তে বানানো হবে।</span>
+    </div>
     <div style="margin-top:12px">
       <progress id="renderProgress" value="0" max="100" hidden></progress>
     </div>
     <div class="status" id="renderStatus"></div>
     <div class="muted" id="voiceSummary"></div>
-    <div class="muted" id="renderFormat">ফরম্যাট: রেন্ডারের সময় জানা যাবে (সাধারণত WebM / VP9 — MP4 নয়)।</div>
+    <div class="muted" id="renderFormat">ফরম্যাট: রেন্ডারের পর আসল MP4 (H.264 + AAC) বানানো হবে — না পারলে রেকর্ডারের আসল ফরম্যাটেই ডাউনলোড হবে, ভুল লেবেল নয়।</div>
     <div class="muted" id="totalDuration"></div>
     <label>ক্যাপশন স্টাইল / Caption style (ভিডিওতে পোড়ানো লেখা — burned-in)</label>
     <div class="radio-row" id="captionStyleRow">
@@ -812,6 +825,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' },
       { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }
     ],
+    /* Phase 19: Characters — per-project, free-text description +
+       reference image (data URL, downscaled to 512px JPEG). Stored in
+       projectData; each scene picks characters by id (sc.charIds). */
+    characters: [],
     captionStyle: 'classic',
     dualCaptions: false,
     /* #3 SAFE ZONES: whether the preview canvas shows the safe-zone guides. */
@@ -908,6 +925,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return r ? r.value : 'edge';
   }
   function aspectSize() { return ASPECTS[$('aspectSel').value] || ASPECTS['9:16']; }
+  /* Phase 19: export resolution — '1080p' (default) or '4k' (2x each
+     side: 9:16 -> 2160x3840, 16:9 -> 3840x2160). Stored per project. */
+  function exportRes() { var v = $('resSel') ? $('resSel').value : '1080p'; return v === '4k' ? '4k' : '1080p'; }
   function getKey() { return TTS.getGeminiKey(); }
   function setStatus(msg, cls) {
     var e = $('renderStatus');
@@ -1419,6 +1439,202 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       rd.readAsDataURL(blob);
     });
   }
+  /* ================= Phase 19: Characters =================
+     A character = { id, name, desc, refImage (data URL), refMime }.
+     Everything lives in state.characters and is saved inside the
+     project (projectData), so it survives reload and never leaks into
+     another project. Reference images are downscaled to 512px JPEG
+     so they fit the ~5 MB localStorage quota. */
+  function newCharacterId() { return 'ch' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function characterById(id) {
+    for (var i = 0; i < state.characters.length; i++) if (state.characters[i].id === id) return state.characters[i];
+    return null;
+  }
+  function sceneCharacters(sc) {
+    var out = [];
+    (sc && sc.charIds || []).forEach(function (id) { var c = characterById(id); if (c) out.push(c); });
+    return out;
+  }
+  /* Verbatim character descriptions for the scene prompt — appended by
+     scenePrompt() to EVERY scene prompt (Gemini and Pollinations alike). */
+  function characterPromptClause(sc) {
+    var parts = [];
+    sceneCharacters(sc).forEach(function (c) {
+      var d = (c.desc || '').trim();
+      if (d) parts.push('character "' + (c.name || 'character') + '": ' + d);
+    });
+    if (!parts.length) return '';
+    return 'Keep the same characters in every scene — ' + parts.join('; ') + '. Match the reference image(s) exactly: same face, same outfit, same proportions.';
+  }
+  function refDataFromDataUrl(dataUrl) {
+    if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) return '';
+    var i = dataUrl.indexOf(',');
+    return i >= 0 ? dataUrl.slice(i + 1) : '';
+  }
+  /* Downscale any image blob to a small JPEG data URL (max dimension
+     512px) — keeps character reference images storable in localStorage. */
+  function downscaleImageToDataUrl(blob, maxDim) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(blob);
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var w = im.naturalWidth, h = im.naturalHeight;
+          var f = Math.min(1, maxDim / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * f)), chh = Math.max(1, Math.round(h * f));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = chh;
+          var cx = cv.getContext('2d');
+          cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, chh);
+          cx.drawImage(im, 0, 0, cw, chh);
+          URL.revokeObjectURL(url);
+          resolve(cv.toDataURL('image/jpeg', 0.85));
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('ছবিটি পড়া যায়নি।')); };
+      im.src = url;
+    });
+  }
+  /* Shared Gemini image call — prompt + optional inlineData reference
+     parts (image-to-image / Ingredients-style). Returns Promise<Blob>.
+     Used by scene images AND by character reference generation. */
+  function geminiImageBlob(prompt, refParts, aspect) {
+    var key = getKey();
+    if (!key) return Promise.reject(new Error('Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।'));
+    var parts = [{ text: (refParts && refParts.length ? REF_IMAGE_INSTRUCTION + '. ' + prompt : prompt) }].concat(refParts || []);
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_IMAGE_MODEL + ':generateContent?key=' + encodeURIComponent(key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: parts }],
+        generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: aspect || $('aspectSel').value } }
+      })
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) {
+        var msg = 'Gemini ছবি ব্যর্থ (' + r.status + ')';
+        try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
+        throw new Error(msg);
+      });
+      return r.json();
+    }).then(function (j) {
+      var cparts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      var b64 = null, mime = 'image/png';
+      for (var k = 0; k < cparts.length; k++) {
+        if (cparts[k].inlineData && cparts[k].inlineData.data) { b64 = cparts[k].inlineData.data; mime = cparts[k].inlineData.mimeType || mime; break; }
+      }
+      if (!b64) throw new Error('Gemini কোনো ছবি ফেরত দেয়নি।');
+      var bin = atob(b64.replace(/\s/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+      return new Blob([bytes], { type: mime });
+    });
+  }
+  /* Generate ONE reference image for a character from its description,
+     via the project's image engine (Pollinations or Gemini). Flow has
+     no API — the user uploads a Flow image instead. */
+  function genCharacterRefImage(ch, btn) {
+    var desc = (ch.desc || '').trim();
+    if (!desc) { setStatus('আগে চরিত্রের বর্ণনা লিখুন — সেটাই ছবির প্রম্পট হবে।', 'err'); return; }
+    var source = imgSource();
+    if (source === 'flow') { setStatus('Flow-তে কোনো API নেই — Flow-তে ছবি বানিয়ে "আপলোড" দিয়ে আনুন।', 'err'); return; }
+    var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
+    var prompt = desc + ', full character portrait, centered, plain background' + (styleTxt ? ', ' + styleTxt : '');
+    if (btn) btn.disabled = true;
+    setStatus('চরিত্রের রেফারেন্স ছবি বানানো হচ্ছে…', 'busy');
+    var finish = function (ok, msg) {
+      if (btn) btn.disabled = false;
+      if (msg) setStatus(msg, ok ? 'ok' : 'err');
+      buildCharactersBox(); renderScenes();
+    };
+    var store = function (blob) {
+      return downscaleImageToDataUrl(blob, 512).then(function (u) {
+        ch.refImage = u; ch.refMime = 'image/jpeg'; saveProject();
+        finish(true, 'রেফারেন্স ছবি তৈরি হয়েছে।');
+      });
+    };
+    if (source === 'pollinations') {
+      fetchPollinations(pollinationsUrl(prompt, getImgSeed()), false).then(store)
+        .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
+      return;
+    }
+    geminiImageBlob(prompt, [], '1:1').then(store)
+      .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
+  }
+  /* Characters UI (Project card): name + free-text description +
+     reference image (upload or generate once). Edit = type in place;
+     delete removes the character and its per-scene picks. */
+  function buildCharactersBox() {
+    var box = $('charactersBox');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!state.characters.length) {
+      box.appendChild(el('div', 'muted', 'এখনো কোনো চরিত্র যোগ হয়নি — "＋ নতুন চরিত্র যোগ করুন" চাপুন। নাম, বর্ণনা (চেহারা/পোশাক/বয়স) ও রেফারেন্স ছবি দিন।'));
+      return;
+    }
+    state.characters.forEach(function (ch) {
+      var card = el('div', 'scene');
+      var head = el('div', 'scene-head');
+      head.appendChild(el('b', null, 'চরিত্র: ' + (ch.name || '(নাম নেই)')));
+      var del = el('button', 'btn ghost sm', '🗑 মুছুন');
+      del.addEventListener('click', function () {
+        state.characters = state.characters.filter(function (c) { return c.id !== ch.id; });
+        state.scenes.forEach(function (sc) {
+          sc.charIds = (sc.charIds || []).filter(function (id) { return id !== ch.id; });
+        });
+        saveProject(); buildCharactersBox(); renderScenes();
+      });
+      head.appendChild(del);
+      card.appendChild(head);
+      card.appendChild(el('label', null, 'নাম / Name'));
+      var nm = document.createElement('input');
+      nm.type = 'text'; nm.placeholder = 'যেমন: Rafi'; nm.value = ch.name || '';
+      nm.addEventListener('input', function () { ch.name = nm.value; saveProject(); renderScenes(); });
+      card.appendChild(nm);
+      card.appendChild(el('label', null, 'বর্ণনা / Description — চেহারা, পোশাক, বয়স (ইংরেজিতে লিখলে ছবি ভালো হয়)'));
+      var ds = document.createElement('textarea');
+      ds.rows = 2; ds.placeholder = 'যেমন: a 7-year-old Bangladeshi Muslim boy, short black hair, white panjabi and white prayer cap (topi), big curious eyes';
+      ds.value = ch.desc || '';
+      ds.addEventListener('input', function () { ch.desc = ds.value; saveProject(); });
+      card.appendChild(ds);
+      card.appendChild(el('label', null, 'রেফারেন্স ছবি / Reference image'));
+      if (ch.refImage) {
+        var im = el('img', 'preview'); im.src = ch.refImage; im.alt = ch.name || 'character';
+        im.style.cssText = 'max-width:120px; max-height:120px;';
+        card.appendChild(im);
+      } else {
+        card.appendChild(el('div', 'muted', 'রেফারেন্স ছবি নেই — আপলোড করুন বা নিচের বোতামে বানান।'));
+      }
+      var row = el('div', 'btnrow');
+      var upLbl = el('label', 'btn ghost sm', '📁 ছবি আপলোড (Flow / নিজের ছবি)');
+      upLbl.style.cssText = 'cursor:pointer; display:inline-flex; align-items:center; margin:0; padding:6px 12px;';
+      var upIn = document.createElement('input');
+      upIn.type = 'file'; upIn.accept = 'image/*'; upIn.hidden = true;
+      upIn.addEventListener('change', function () {
+        var f = upIn.files && upIn.files[0];
+        if (!f) return;
+        downscaleImageToDataUrl(f, 512).then(function (u) {
+          ch.refImage = u; ch.refMime = 'image/jpeg'; saveProject();
+          buildCharactersBox(); renderScenes();
+          setStatus('রেফারেন্স ছবি যোগ হয়েছে।', 'ok');
+        }).catch(function (err) { setStatus('ছবিটি পড়া যায়নি: ' + (err.message || err), 'err'); });
+      });
+      upLbl.appendChild(upIn);
+      row.appendChild(upLbl);
+      var bGen = el('button', 'btn sm', '🖼 রেফারেন্স ছবি বানান');
+      bGen.addEventListener('click', function () { genCharacterRefImage(ch, bGen); });
+      row.appendChild(bGen);
+      if (ch.refImage) {
+        var bClr = el('button', 'btn ghost sm', 'মুছুন');
+        bClr.addEventListener('click', function () {
+          ch.refImage = ''; ch.refMime = 'image/jpeg'; saveProject();
+          buildCharactersBox(); renderScenes();
+        });
+        row.appendChild(bClr);
+      }
+      card.appendChild(row);
+      box.appendChild(card);
+    });
+  }
+
   function downloadText(text, filename, mime) {
     TTS.downloadBlob(new Blob([text], { type: mime || 'text/plain;charset=utf-8' }), filename);
   }
@@ -1438,7 +1654,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   var saveTimer = 0;
   function projectData() {
     return {
-      v: 2, savedAt: Date.now(),
+      v: 3, savedAt: Date.now(),
       title: $('projTitle').value, aspect: $('aspectSel').value, style: $('styleSel').value,
       defaultSceneSecs: $('defaultSceneSecs').value, charDesc: $('charDesc').value,
       imgSeed: getImgSeed(), imgSource: imgSource(), voiceEngine: voiceEngine(),
@@ -1457,6 +1673,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       musicFadeIn: $('musicFadeIn') ? $('musicFadeIn').value : '2',
       musicFadeOut: $('musicFadeOut') ? $('musicFadeOut').value : '3',
       watermarkPos: $('watermarkPos') ? $('watermarkPos').value : 'top-left',
+      exportRes: exportRes(),
+      characters: state.characters.map(function (c) { return { id: c.id, name: c.name || '', desc: c.desc || '', refImage: c.refImage || '', refMime: c.refMime || 'image/jpeg' }; }),
       cast: state.cast.map(function (c) { var n = normChar(c); return { name: c.name, desc: c.desc, skin: n.skin, clothes: n.clothes, headwear: n.headwear, faceless: n.faceless, expression: n.expression }; }),
       scriptText: $('scriptText').value,
       scenes: state.scenes.map(function (sc) {
@@ -1465,6 +1683,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
                  transition: sc.transition, audioDuration: sc.audioDuration || 0,
                  audioDataUrl: sc.audioDataUrl || '',
                  faceless: !!sc.faceless, castIdx: sc.castIdx != null ? sc.castIdx : -1,
+                 charIds: (sc.charIds || []).slice(),
                  sfx: sc.sfx || 'none', voiceId: sc.voiceId || '',
                  wordSfx: (sc.wordSfx || []).map(function (m) { return { w: m.w, sfx: m.sfx }; }),
                  focusX: clamp01(sc.focusX), focusY: clamp01(sc.focusY) };
@@ -1487,7 +1706,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
          থাকলেই প্রথম সংরক্ষণে এন্ট্রি বানান। */
       var hasContent = (data.scenes && data.scenes.length > 0) ||
         String(data.scriptText || '').trim() !== '' ||
-        String(data.title || '') !== 'ai-video';
+        String(data.title || '') !== 'ai-video' ||
+        (data.characters && data.characters.length > 0); /* Phase 19: a character alone is content — it must persist. */
       if (!hasContent) return true;
       id = newProjectId();
       lib.activeId = id;
@@ -1574,7 +1794,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var raw = localStorage.getItem(projectStorageKey(id));
       if (!raw) return null;
       var data = JSON.parse(raw);
-      if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) return null;
+      if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !Array.isArray(data.scenes)) return null;
       return data;
     } catch (e) { return null; }
   }
@@ -1620,7 +1840,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!raw) return false;
     var data = null;
     try { data = JSON.parse(raw); } catch (e) { return false; }
-    if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) return false;
+    if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !Array.isArray(data.scenes)) return false;
     var id = newProjectId();
     if (!writeProjectData(id, data, true) && !writeProjectData(id, data, false)) return false;
     /* যাচাই: নতুন key থেকে পড়ে দেখুন — ঠিক থাকলেই পুরোনো key মুছুন। */
@@ -1813,7 +2033,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var backup = null;
       try { backup = JSON.parse(reader.result); } catch (e) { backup = null; }
       var data = backup && (backup.project || backup);
-      if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) {
+      if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !Array.isArray(data.scenes)) {
         setStatus('এই ফাইলটি AI Video Maker-এর প্রজেক্ট ব্যাকআপ নয় — আমদানি করা যায়নি।', 'err');
         return;
       }
@@ -1843,6 +2063,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
   function resetProjectState() {
     state.scenes = []; state.imgSeed = 0;
+    state.characters = [];
+    if ($('resSel')) $('resSel').value = '1080p';
     state.character = { imageBase64: '', imageMime: '', name: '' };
     state.music = { blob: null, name: '', url: '' };
     state.cast = [{ name: '', desc: '', skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#e0ac69', clothes: '#3b6ea5', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }];
@@ -1910,7 +2132,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       /* Fallback: পুরোনো একক-প্রজেক্ট ফরম্যাট (মাইগ্রেশন হয়নি বা ব্যর্থ হয়েছে) — আগের মতোই খুলুন। */
       try { var raw = localStorage.getItem(PROJECT_KEY); if (raw) data = JSON.parse(raw); } catch (e) {}
     }
-    if (!data || (data.v !== 1 && data.v !== 2) || !data.scenes) return 0;
+    if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !data.scenes) return 0;
     return applyProjectData(data);
   }
   function applyProjectData(data) {
@@ -1952,6 +2174,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (data.musicFadeIn != null && $('musicFadeIn')) $('musicFadeIn').value = data.musicFadeIn;
       if (data.musicFadeOut != null && $('musicFadeOut')) $('musicFadeOut').value = data.musicFadeOut;
       if (data.watermarkPos && $('watermarkPos')) $('watermarkPos').value = data.watermarkPos;
+      /* Phase 19: resolution + characters (old saves have neither). */
+      if (data.exportRes && $('resSel')) $('resSel').value = (data.exportRes === '4k') ? '4k' : '1080p';
+      if (Array.isArray(data.characters)) {
+        state.characters = data.characters.filter(function (c) { return c && c.id; }).map(function (c) {
+          return { id: String(c.id), name: c.name || '', desc: c.desc || '', refImage: c.refImage || '', refMime: c.refMime || 'image/jpeg' };
+        });
+      } else { state.characters = []; }
       if (Array.isArray(data.cast)) data.cast.forEach(function (c, ci) {
         if (ci < state.cast.length) { var n = normChar(c || {}); state.cast[ci].name = c.name || ''; state.cast[ci].desc = c.desc || ''; state.cast[ci].skin = n.skin; state.cast[ci].clothes = n.clothes; state.cast[ci].headwear = n.headwear; state.cast[ci].faceless = n.faceless; state.cast[ci].expression = n.expression; }
       });
@@ -1963,6 +2192,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         sc.transition = s.transition || 'cut';
         sc.faceless = !!s.faceless;
         sc.castIdx = (s.castIdx != null) ? s.castIdx : -1;
+        sc.charIds = Array.isArray(s.charIds) ? s.charIds.filter(function (id) { return typeof id === 'string'; }) : [];
         sc.sfx = s.sfx || 'none';
         sc.wordSfx = Array.isArray(s.wordSfx) ? s.wordSfx.filter(function (m) { return m && m.sfx && m.sfx !== 'none' && m.w >= 0; }) : [];
         sc.voiceId = s.voiceId || '';
@@ -2001,6 +2231,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       /* v3.0: faceless (revered figures), cast member, SFX, per-scene voice. */
       faceless: false,
       castIdx: -1,
+      /* Phase 19: Characters picked for this scene (character ids). */
+      charIds: [],
       sfx: 'none',
       /* Videosly-parity word-level SFX: [{ w: wordIndex, sfx: 'ding' }] —
          plays at that word's approximate time in the render. */
@@ -2224,6 +2456,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        Idempotent — never append the clause twice if the stored prompt
        already contains it (e.g. typed while the toggle was on). */
     if (sc.faceless && base.indexOf(FACELESS_CLAUSE) < 0) base += ', ' + FACELESS_CLAUSE;
+    /* Phase 19: selected characters' descriptions, verbatim, in every
+       scene prompt (guarded so a stored prompt never duplicates them). */
+    var chClause = characterPromptClause(sc);
+    if (chClause && base.indexOf(chClause) < 0) base += ', ' + chClause;
     return base;
   }
   function pillFor(status) {
@@ -2363,6 +2599,36 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       d3.appendChild(sfxSel);
       row2.appendChild(d1); row2.appendChild(d2); row2.appendChild(d3);
       card.appendChild(row2);
+      /* Phase 19: per-scene Characters (multi-select). Empty = today's
+         behaviour — nothing changes for users who never touch it. */
+      var chBox = el('div');
+      chBox.appendChild(el('label', null, 'এই দৃশ্যের চরিত্র / Characters in this scene'));
+      if (!state.characters.length) {
+        chBox.appendChild(el('div', 'muted', 'এখনো কোনো চরিত্র নেই — উপরে "চরিত্র" থেকে যোগ করুন।'));
+      } else {
+        state.characters.forEach(function (c) {
+          var cLbl = el('label');
+          cLbl.style.cssText = 'display:inline-flex; align-items:center; gap:6px; font-weight:400; margin:0 14px 4px 0; cursor:pointer';
+          var cCb = document.createElement('input');
+          cCb.type = 'checkbox';
+          cCb.checked = (sc.charIds || []).indexOf(c.id) >= 0;
+          cCb.addEventListener('change', function () {
+            sc.charIds = sc.charIds || [];
+            var ix = sc.charIds.indexOf(c.id);
+            if (cCb.checked && ix < 0) sc.charIds.push(c.id);
+            if (!cCb.checked && ix >= 0) sc.charIds.splice(ix, 1);
+            saveProject(); renderScenes();
+          });
+          cLbl.appendChild(cCb);
+          cLbl.appendChild(document.createTextNode(c.name || 'চরিত্র'));
+          chBox.appendChild(cLbl);
+        });
+      }
+      /* Pollinations has no reference-image support — warn honestly. */
+      if (imgSource() === 'pollinations' && (sc.charIds || []).length) {
+        chBox.appendChild(el('div', 'status err', '⚠ Pollinations-এ রেফারেন্স ছবি কাজ করে না — এই দৃশ্যের চরিত্র সব দৃশ্যে একইরকম নাও থাকতে পারে। একই চরিত্র নিশ্চিত করতে উপরে Gemini ছবি বাছুন ও চরিত্রের রেফারেন্স ছবি দিন।'));
+      }
+      card.appendChild(chBox);
       /* Videosly-parity: word-level SFX — pick a word + SFX, it plays at
          that word's time in the render. One SFX per word. */
       var wsBox = el('div');
@@ -2795,6 +3061,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       grid.appendChild(cell);
     });
     box.appendChild(grid);
+    buildCharactersBox(); /* Phase 19: cast box rebuilds on every project switch/restore — keep Characters in sync. */
     box.appendChild(el('div', 'muted', 'দৃশ্যের কার্ডে "এই দৃশ্যের চরিত্র" থেকে বাছলে সেই দৃশ্যের ছবিতে এই চরিত্রের বর্ণনা ব্যবহার হবে। নাম না দিলে দৃশ্যটি উপরের ডিফল্ট বর্ণনা ব্যবহার করবে।'));
     box.appendChild(el('div', 'muted', 'ঠোঁট শব্দের জোর (amplitude) অনুযায়ী খোলে — ধ্বনি-নির্ভুল (phoneme) লিপ-সিংক নয়। হিজাব বাছলে চুল দেখানো হয় না এবং পোশাক ঢিলেঢালা থাকে।'));
   }
@@ -3262,41 +3529,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
     }
 
-    /* gemini */
-    var key = getKey();
-    if (!key) {
-      sc.imgStatus = 'failed'; sc.imgError = 'Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।';
-      done(); return Promise.resolve();
-    }
-    var parts = [{ text: prompt }];
+    /* gemini — Phase 19: reference images go as inlineData parts:
+       the project-level reference first, then each selected
+       character's reference image (image-to-image / Ingredients-style).
+       The prompt already carries the character descriptions verbatim. */
+    var refParts = [];
     if (state.character.imageBase64) {
-      parts = [{ text: REF_IMAGE_INSTRUCTION + '. ' + prompt },
-        { inlineData: { mimeType: state.character.imageMime || 'image/png', data: state.character.imageBase64 } }];
+      refParts.push({ inlineData: { mimeType: state.character.imageMime || 'image/png', data: state.character.imageBase64 } });
     }
-    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_IMAGE_MODEL + ':generateContent?key=' + encodeURIComponent(key), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: parts }],
-        generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: { aspectRatio: $('aspectSel').value } }
-      })
-    }).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) {
-        var msg = 'Gemini ছবি ব্যর্থ (' + r.status + ')';
-        try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
-        throw new Error(msg);
-      });
-      return r.json();
-    }).then(function (j) {
-      var cparts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-      var b64 = null, mime = 'image/png';
-      for (var k = 0; k < cparts.length; k++) {
-        if (cparts[k].inlineData && cparts[k].inlineData.data) { b64 = cparts[k].inlineData.data; mime = cparts[k].inlineData.mimeType || mime; break; }
-      }
-      if (!b64) throw new Error('Gemini কোনো ছবি ফেরত দেয়নি।');
-      var bin = atob(b64.replace(/\s/g, ''));
-      var bytes = new Uint8Array(bin.length);
-      for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
-      var blob = new Blob([bytes], { type: mime });
+    sceneCharacters(sc).forEach(function (c) {
+      var d = refDataFromDataUrl(c.refImage);
+      if (d) refParts.push({ inlineData: { mimeType: c.refMime || 'image/jpeg', data: d } });
+    });
+    return geminiImageBlob(prompt, refParts).then(function (blob) {
       if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
       sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
       done();
@@ -4449,7 +4694,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      desktop never records MP4 — asking MP4 first only produced the
      VP9-in-.mp4 lie when the container was assumed from the request.
      The real container is still read back from rec.mimeType at stop
-     time, never assumed here — so MP4-first is honest, not a lie. */
+     time, never assumed here. A bare video/mp4 records VP9 + Opus in
+     Chrome: mimeInfo() labels it MP4 (VP9) and tryMp4() transcodes it,
+     so the H.264 claim is never made without avc1 in the mime. */
   function pickRecorderMime() {
     var candidates = [
       'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
@@ -4463,11 +4710,173 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
     return '';
   }
+  /* Phase 19 fix (defect 2): never label a container "H.264" from the
+     extension alone. Chrome records bare "video/mp4" (no codec in the
+     mime) as VP9 + Opus inside an MP4 container — only a mime that
+     actually contains "avc1" is real H.264. h264:false means the file
+     must be transcoded before it may be called H.264. */
   function mimeInfo(mime) {
     var m = String(mime || '');
-    if (/mp4/.test(m)) return { label: 'MP4 (H.264)', ext: 'mp4', type: 'video/mp4' };
-    if (/vp8/.test(m)) return { label: 'WebM (VP8)', ext: 'webm', type: 'video/webm' };
-    return { label: 'WebM (VP9)', ext: 'webm', type: 'video/webm' };
+    if (/avc1/.test(m)) return { label: 'MP4 (H.264)', ext: 'mp4', type: 'video/mp4', h264: true };
+    if (/mp4/.test(m)) return { label: 'MP4 (VP9)', ext: 'mp4', type: 'video/mp4', h264: false };
+    if (/vp8/.test(m)) return { label: 'WebM (VP8)', ext: 'webm', type: 'video/webm', h264: false };
+    return { label: 'WebM (VP9)', ext: 'webm', type: 'video/webm', h264: false };
+  }
+
+  /* ================= Phase 19: true MP4 export (ffmpeg.wasm) =================
+     MediaRecorder gives WebM (VP9) in Chrome, so the file is transcoded
+     in the browser to real H.264 + AAC MP4 before download. ffmpeg.wasm
+     is SELF-HOSTED (vendor/ffmpeg/ under this app, same origin as the
+     page) and loads ONLY at export time (never at page load). Any
+     failure falls back to the honest raw-format download — the raw file
+     is never labelled MP4 again. The single-threaded core is used on
+     purpose: it needs no cross-origin-isolation headers, which a static
+     Vercel site cannot guarantee. First load downloads ~32 MB (core
+     wasm) once per tab.
+     WHY SELF-HOSTED — the UMD build derives the classic-Worker URL
+     from the ffmpeg.js script URL itself, and classic workers are
+     same-origin only. A CDN script URL therefore makes ff.load() throw
+     "SecurityError: Failed to construct 'Worker'" on every real site
+     (verified 2026-12-05 from https://example.com). There is NO safe
+     CDN fallback: passing classWorkerURL forces a *module* worker,
+     which has no importScripts() and cannot load the UMD core chunk.
+     Do NOT re-add a CDN URL here. Vendor files (sha256-verified
+     against unpkg + jsdelivr, byte-identical on both):
+       vendor/ffmpeg/ffmpeg.js        @ffmpeg/ffmpeg@0.12.15 UMD
+       vendor/ffmpeg/814.ffmpeg.js    @ffmpeg/ffmpeg@0.12.15 UMD worker chunk
+       vendor/ffmpeg/ffmpeg-core.js   @ffmpeg/core@0.12.10 UMD
+       vendor/ffmpeg/ffmpeg-core.wasm @ffmpeg/core@0.12.10
+     The desktop copy and mobile tree must mirror vendor/ffmpeg/. */
+  /* NOTE: @ffmpeg/util is deliberately NOT loaded — its UMD build
+     (dist/umd/index.js) throws "exports is not defined" as a classic
+     <script> in every browser (verified 2026-12-05 on unpkg + jsdelivr,
+     identical file). The only util function the app used was fetchFile(),
+     replaced below by blobToUint8() (Blob.arrayBuffer). */
+  var FFMPEG_VENDOR = {
+    ffmpegJs: 'vendor/ffmpeg/ffmpeg.js',
+    coreJs: 'vendor/ffmpeg/ffmpeg-core.js',
+    coreWasm: 'vendor/ffmpeg/ffmpeg-core.wasm'
+  };
+  /* Absolute vendor URLs, resolved against the page. REQUIRED: the
+     worker (814.ffmpeg.js) resolves coreURL/wasmURL relative to ITS
+     OWN url (vendor/ffmpeg/), not the page — a page-relative
+     "vendor/ffmpeg/ffmpeg-core.js" would make the worker look for
+     vendor/ffmpeg/vendor/ffmpeg/ffmpeg-core.js and ff.load() would
+     fail with "Cannot find module" (caught by headless verification
+     2026-12-05). Absolute URLs are correct on every origin. */
+  function ffmpegVendorUrl(key) {
+    return new URL(FFMPEG_VENDOR[key], document.baseURI).href;
+  }
+  var ffmpegInstance = null; /* cached { ff } once loaded */
+  var ffmpegLoadPromise = null;
+  function loadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('script লোড হয়নি: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadFfmpeg() {
+    if (ffmpegInstance) return Promise.resolve(ffmpegInstance);
+    if (ffmpegLoadPromise) return ffmpegLoadPromise;
+    /* Same-origin vendor files only (see the big comment above).
+       No classWorkerURL is passed on purpose: without it the UMD build
+       creates a classic Worker from vendor/ffmpeg/814.ffmpeg.js, which
+       is same-origin and works. Passing classWorkerURL would force a
+       module worker, which cannot importScripts() the core chunk. */
+    ffmpegLoadPromise = loadScriptOnce(FFMPEG_VENDOR.ffmpegJs).then(function () {
+      var FF = window.FFmpegWASM && window.FFmpegWASM.FFmpeg;
+      if (!FF) throw new Error('ffmpeg.wasm লাইব্রেরি পাওয়া যায়নি।');
+      var ff = new FF();
+      return ff.load({ coreURL: ffmpegVendorUrl('coreJs'), wasmURL: ffmpegVendorUrl('coreWasm') }).then(function () {
+        ffmpegInstance = { ff: ff };
+        return ffmpegInstance;
+      });
+    }).catch(function (err) {
+      ffmpegLoadPromise = null;
+      throw new Error('ffmpeg.wasm লোড হয়নি (' + (err.message || err) + ')');
+    });
+    return ffmpegLoadPromise;
+  }
+  /* Transcode a recorded blob (WebM, or MP4 that is not really H.264)
+     to real H.264 + AAC MP4. Resolves { blob, ext: 'mp4' }; rejects on
+     any failure so the caller can fall back to the honest raw-format
+     download. 4K uses -preset veryfast (same codec, faster); 1080p
+     uses the default. The input is written as in.bin (no extension) so
+     ffmpeg sniffs the container from its bytes — a VP9-in-MP4 file
+     must not be misread as WebM. */
+  /* @ffmpeg/util fetchFile() replacement: the util UMD build cannot load
+     in a browser (see note above FFMPEG_VENDOR), and all the app needs is
+     Blob -> Uint8Array, which Blob.arrayBuffer() does natively. */
+  function blobToUint8(blob) {
+    return blob.arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
+  }
+  function transcodeToMp4(webmBlob, is4k) {
+    return loadFfmpeg().then(function (inst) {
+      var ff = inst.ff;
+      return blobToUint8(webmBlob).then(function (data) {
+        return ff.writeFile('in.bin', data).then(function () {
+          /* '-r 30': force the output frame rate. MediaRecorder writes the
+             WebM with r_frame_rate=1000/1 (its 1 ms timebase) and an
+             irregular frame cadence; without this, ffmpeg takes the
+             input's 1000 fps as the output rate and duplicates frames
+             to ~5000 for a 5 s clip — the encode then takes ~50x longer
+             (verified: hung >15 min; with -r 30 the same file finishes
+             in ~40 s). The render records at 30 fps, so 30 is exact. */
+          var args = ['-i', 'in.bin', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', '30'];
+          if (is4k) args.push('-preset', 'veryfast');
+          args.push('-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4');
+          return ff.exec(args);
+        }).then(function (code) {
+          if (code !== 0) throw new Error('ffmpeg ব্যর্থ (code ' + code + ')');
+          return ff.readFile('out.mp4');
+        }).then(function (data) {
+          var blob = new Blob([data], { type: 'video/mp4' });
+          if (!blob.size) throw new Error('MP4 ফাইলটি খালি এসেছে।');
+          return { blob: blob, ext: 'mp4' };
+        }).catch(function (err) {
+          try { ff.deleteFile('in.bin'); } catch (e) {}
+          try { ff.deleteFile('out.mp4'); } catch (e) {}
+          throw err;
+        });
+      });
+    });
+  }
+
+  /* Phase 19 fix (defect 3): VIDEO-TRACK GUARD. A recording can be
+     non-empty yet contain no video at all (seen at 4K: an audio-only
+     MP4 that the old code announced as a successful video). After
+     recording, the blob is loaded into a <video> element and the track
+     is only trusted when loadedmetadata reports non-zero dimensions.
+     Resolves false on any load error or after an 8 s timeout, so a
+     broken file fails honestly instead of being offered as a video. */
+  function hasVideoTrack(blob) {
+    return new Promise(function (resolve) {
+      var v = document.createElement('video');
+      v.preload = 'metadata';
+      v.muted = true;
+      var done = false;
+      var url = URL.createObjectURL(blob);
+      var timer = setTimeout(function () {
+        if (done) return; done = true;
+        URL.revokeObjectURL(url);
+        resolve(false);
+      }, 8000);
+      v.onloadedmetadata = function () {
+        if (done) return; done = true; clearTimeout(timer);
+        var ok = (v.videoWidth > 0 && v.videoHeight > 0);
+        URL.revokeObjectURL(url);
+        resolve(ok);
+      };
+      v.onerror = function () {
+        if (done) return; done = true; clearTimeout(timer);
+        URL.revokeObjectURL(url);
+        resolve(false);
+      };
+      v.src = url;
+    });
   }
 
   /* v3.0 SFX: file SFX are fetched from Wikimedia Commons and decoded
@@ -4577,8 +4986,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       setStatus('দৃশ্য ' + missing.join(', ') + '-এ ছবি নেই — আগে ছবি বানান বা আপলোড করুন।', 'err');
       return;
     }
-    var size = aspectSize();
-    var W = size[0], H = size[1];
+    /* Phase 19: export resolution — 1080p default, 4K = 2x each side
+       (9:16 -> 2160x3840, 16:9 -> 3840x2160). All drawing uses W/H, so
+       it scales; only the capture size and recorder bitrate change. */
+    var base = aspectSize();
+    var resScale = exportRes() === '4k' ? 2 : 1;
+    var W = base[0] * resScale, H = base[1] * resScale;
     var fps = parseInt($('fpsSel').value, 10) || 30;
     var tl = buildTimeline();
     var total = tl.total;
@@ -4750,26 +5163,43 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }
 
       /* ---- canvas + recorder ---- */
-      var canvas = document.createElement('canvas');
-      canvas.width = W; canvas.height = H;
-      var ctx = canvas.getContext('2d');
-      var offA = document.createElement('canvas'); offA.width = W; offA.height = H;
-      var offB = document.createElement('canvas'); offB.width = W; offB.height = H;
-      var ctxA = offA.getContext('2d'), ctxB = offB.getContext('2d');
-
-      var stream = canvas.captureStream(fps);
-      var tracks = stream.getVideoTracks().slice();
-      dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
-      var combined = new MediaStream(tracks);
-      var mime = pickRecorderMime();
-      var rec;
-      try {
-        rec = mime ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 8000000 }) : new MediaRecorder(combined);
-      } catch (e) {
-        throw new Error('এই ব্রাউজারে ভিডিও রেকর্ড করা যাচ্ছে না: ' + (e.message || e));
+      function setupCapture(w, h) {
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        var offA = document.createElement('canvas'); offA.width = w; offA.height = h;
+        var offB = document.createElement('canvas'); offB.width = w; offB.height = h;
+        var ctxA = offA.getContext('2d'), ctxB = offB.getContext('2d');
+        var stream = canvas.captureStream(fps);
+        var tracks = stream.getVideoTracks().slice();
+        dest.stream.getAudioTracks().forEach(function (t) { tracks.push(t); });
+        var combined = new MediaStream(tracks);
+        var mime = pickRecorderMime();
+        var rec;
+        try {
+          /* 4K needs a higher bitrate; 1080p keeps the old 8 Mbps. */
+          rec = mime ? new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: (w > 1920 ? 20000000 : 8000000) }) : new MediaRecorder(combined);
+        } catch (e) {
+          throw new Error('এই ব্রাউজারে ভিডিও রেকর্ড করা যাচ্ছে না: ' + (e.message || e));
+        }
+        var chunks = [];
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        return { canvas: canvas, ctx: ctx, offA: offA, offB: offB, ctxA: ctxA, ctxB: ctxB, mime: mime, rec: rec, chunks: chunks };
       }
-      var chunks = [];
-      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      var cap = null, resFellBack = false;
+      try {
+        cap = setupCapture(W, H);
+      } catch (e) {
+        if (resScale === 2) {
+          /* Phase 19 escape hatch: 4K capture failed in this browser —
+             fall back to 1080p instead of failing the whole render. */
+          resScale = 1; W = base[0]; H = base[1]; resFellBack = true;
+          setStatus('৪K রেকর্ড এই ব্রাউজারে চালু হয়নি — 1080p-তে বানানো হচ্ছে।', 'busy');
+          cap = setupCapture(W, H);
+        } else { throw e; }
+      }
+      var canvas = cap.canvas, ctx = cap.ctx, offA = cap.offA, offB = cap.offB;
+      var ctxA = cap.ctxA, ctxB = cap.ctxB, mime = cap.mime, rec = cap.rec, chunks = cap.chunks;
 
       var rafId = 0;
       var finished = false;
@@ -4927,6 +5357,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         /* Real container from the recorder itself, not the request. */
         var info = mimeInfo(rec.mimeType || mime);
         var rawBlob = new Blob(chunks, { type: info.type });
+        /* Phase 19: an empty recording (0 bytes — seen when the recorder
+           cannot encode at all, e.g. 4K software VP9 in a headless or
+           slow browser) is not a video. Say so honestly instead of
+           offering a 0-byte download; for 4K, point back to 1080p. */
+        if (!rawBlob.size) {
+          finalizeRender();
+          setStatus('ভিডিও রেকর্ড হয়নি — ফাইলটি খালি এসেছে।' + (resScale === 2 ? ' এই ব্রাউজারে ৪K রেকর্ড হচ্ছে না — 1080p বেছে আবার চেষ্টা করুন।' : ' আবার রেন্ডার করে দেখুন।'), 'err');
+          return;
+        }
+        /* Phase 19 fix (defect 3): video-track guard — do not show,
+           announce or offer a download until the blob is proven to
+           carry a video track. An audio-only file (4K in this browser)
+           fails honestly here, with a pointer back to 1080p. The rest
+           of onstop runs inside this .then, only when the guard passes. */
+        hasVideoTrack(rawBlob).then(function (hasVideo) {
+          if (!hasVideo) {
+            finalizeRender();
+            setStatus('ভিডিও রেকর্ড হয়নি — ফাইলে কোনো ছবি (ভিডিও ট্র্যাক) নেই, শুধু শব্দ আছে।' + (resScale === 2 ? ' এই ব্রাউজারে ৪K রেকর্ড হচ্ছে না — 1080p বেছে আবার চেষ্টা করুন।' : ' আবার রেন্ডার করে দেখুন।'), 'err');
+            return;
+          }
         /* Fix R3-1: the recording is shown FIRST, from the raw blob —
            the tab never sits without a player/download while the
            Duration patch runs. The patch is head-only (first 1 MB),
@@ -4943,15 +5393,53 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         var schedDt2 = $('schedDateTime');
         if (schedDt2 && !schedDt2.value) schedDt2.value = tomorrowAt10Value();
         $('renderProgress').value = 100;
-        $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
+        $('renderFormat').textContent = 'ফরম্যাট: ' + info.label + ' ' + W + '×' + H + ' (আসল ফরম্যাট — রেকর্ডার থেকে নেওয়া)';
         var c = voiceCounts();
         var voiceBit = (c.done === 0)
           ? 'ভয়েস ছাড়া — কোনো দৃশ্যে ভয়েস নেই, ভিডিওটি নীরব'
           : ('ভয়েস: ' + bnNum(c.total) + 'টি দৃশ্যের মধ্যে ' + bnNum(c.done) + 'টিতে আছে' + (c.failed ? ', ' + bnNum(c.failed) + 'টিতে ব্যর্থ' : ''));
-        var baseMsg = 'ভিডিও তৈরি! (' + (rawBlob.size / 1048576).toFixed(1) + ' MB, ' + info.label + ', মোট ' + bnNum(total.toFixed(1)) + ' সেকেন্ড) — নিচে দেখুন ও ডাউনলোড করুন। ' + voiceBit + '।';
+        var baseMsg = 'ভিডিও তৈরি! (' + (rawBlob.size / 1048576).toFixed(1) + ' MB, ' + info.label + ' ' + W + '×' + H + ', মোট ' + bnNum(total.toFixed(1)) + ' সেকেন্ড) — নিচে দেখুন ও ডাউনলোড করুন। ' + voiceBit + '।' + (resFellBack ? ' (৪K হয়নি — 1080p-তে বানানো হয়েছে।)' : '');
         if (rafStalled) baseMsg += ' (ট্যাব ব্যাকগ্রাউন্ডে থাকায় rAF থেমে গিয়েছিল — ওয়াচডগ দিয়ে পুরো দৈর্ঘ্য রেকর্ড হয়েছে।)';
         setStatus(baseMsg + (info.ext === 'webm' ? ' দৈর্ঘ্যের তথ্য ঠিক করা হচ্ছে…' : ''), 'ok');
         finalizeRender();
+        /* Phase 19: after the WebM is shown, transcode it to a real
+           H.264 + AAC MP4 in the browser. The download button stays
+           disabled until the transcode settles, so the user can never
+           download a WebM labelled MP4. On failure the honest WebM
+           stays downloadable. */
+        var tryMp4 = function (blob) {
+          /* Phase 19 fix (defect 2): skip the transcode ONLY when the
+             recorder mime proves H.264 (avc1). A bare video/mp4 is VP9
+             + Opus in an MP4 container and must be transcoded like
+             WebM — offering it as "MP4 (H.264)" was the mislabel. */
+          if (info.h264) return;
+          var dl = $('btnDownloadVideo');
+          dl.disabled = true;
+          dl.textContent = '⏳ MP4 বানানো হচ্ছে… (ffmpeg.wasm)';
+          setStatus('MP4 বানানো হচ্ছে… (ffmpeg.wasm — প্রথমবার ~৩২ MB লোড হবে, একটু সময় লাগবে)', 'busy');
+          var mp4Failed = function (err) {
+            dl.disabled = false;
+            dl.textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
+            setStatus('MP4 বানানো যায়নি (' + (err.message || err) + ') — ' + info.label + ' ফাইলটিই ডাউনলোড করুন (ফরম্যাট সৎভাবে লেখা আছে)।' + (resScale === 2 ? ' ৪K-তে সমস্যা হলে 1080p বেছে আবার চেষ্টা করুন।' : ''), 'err');
+          };
+          transcodeToMp4(blob, resScale === 2).then(function (mp4) {
+            /* Guard the transcode output too: a real MP4 must carry a
+               video track — if it somehow does not, keep the honest
+               raw file instead of announcing a broken MP4. */
+            return hasVideoTrack(mp4.blob).then(function (ok) {
+              if (!ok) throw new Error('MP4-এ ভিডিও ট্র্যাক পাওয়া যায়নি');
+              renderResult = { blob: mp4.blob, ext: 'mp4' };
+              var mp4Url = URL.createObjectURL(mp4.blob);
+              var oldUrl = pv.src;
+              pv.src = mp4Url;
+              if (oldUrl) URL.revokeObjectURL(oldUrl);
+              dl.disabled = false;
+              dl.textContent = '⬇ ভিডিও ডাউনলোড করুন (.mp4)';
+              $('renderFormat').textContent = 'ফরম্যাট: MP4 (H.264 + AAC) ' + W + '×' + H + ' — আসল MP4';
+              setStatus('আসল MP4 (H.264 + AAC) তৈরি! (' + (mp4.blob.size / 1048576).toFixed(1) + ' MB) — ডাউনলোড করুন।', 'ok');
+            });
+          }).catch(mp4Failed);
+        };
         var showDone = function (fixed) {
           var blob = fixed.blob;
           var url = rawUrl;
@@ -4966,6 +5454,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             doneMsg += fixed.fixed ? ' (দৈর্ঘ্যের তথ্য ঠিক করা হয়েছে।)' : ' (সতর্কতা: দৈর্ঘ্যের তথ্য লেখা যায়নি — প্লেয়ারে মোট সময় 0:00 দেখাতে পারে।)';
           }
           setStatus(doneMsg, 'ok');
+          /* tryMp4 last: it overwrites the status with "MP4 বানানো
+             হচ্ছে…" while transcoding, then with the real result. */
+          tryMp4(blob);
           /* Duration self-check: a real file must span ~total. If the
              browser reports a finite duration far from total, say so
              honestly instead of claiming success. */
@@ -4990,6 +5481,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         } else {
           showDone({ blob: rawBlob, fixed: false, reason: '' });
         }
+        }); /* end hasVideoTrack guard (defect 3) */
       };
 
       function tick() {
@@ -5019,7 +5511,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }
 
       var fmtInfo = mimeInfo(mime);
-      $('renderFormat').textContent = 'ফরম্যাট: ' + fmtInfo.label + ' (এই ব্রাউজারে এটাই রেকর্ড হবে)';
+      $('renderFormat').textContent = 'ফরম্যাট: ' + fmtInfo.label + ' ' + W + '×' + H + ' (এই ব্রাউজারে এটাই রেকর্ড হবে' + (fmtInfo.h264 ? '' : ' — তারপর আসল MP4 (H.264) বানানো হবে') + ')';
       $('totalDuration').textContent = 'মোট দৈর্ঘ্য: ~' + total.toFixed(1) + ' সেকেন্ড (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
       updateVoiceSummary();
       rec.start(500);
@@ -5037,7 +5529,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       state.rendering = false;
       $('btnRender').disabled = false;
       $('btnCancelRender').hidden = true;
-      setStatus(err.message || String(err), 'err');
+      var m = err.message || String(err);
+      if (exportRes() === '4k') m += ' — ৪K হয়নি, 1080p বেছে আবার চেষ্টা করুন।';
+      setStatus(m, 'err');
     });
   }
 
@@ -5054,7 +5548,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     gv.value = 'Fenrir';
 
     document.querySelectorAll('input[name="imgSource"]').forEach(function (r) {
-      r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
+      r.addEventListener('change', function () { refreshKeyState(); saveProject(); renderScenes(); /* Phase 19: refresh the Pollinations character warning */ });
     });
     document.querySelectorAll('input[name="voiceEngine"]').forEach(function (r) {
       r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
@@ -5078,7 +5572,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         $('musicName').textContent = 'মিউজিক: ' + label + ' (ফ্রি লাইব্রেরি)';
       }).catch(function (err) {
         state.music = { blob: null, name: '', url: '' };
-        $('musicLib').value = '';
+        /* Phase 19 fix (pre-existing Phase 18 bug): do NOT clear the
+           select — clearing it let a later autosave persist '' and
+           silently erase the stored track. Keep the failed track
+           selected, so the next restore retries the download. */
         $('musicName').textContent = 'মিউজিক ডাউনলোড হয়নি: ' + (err.message || err) + ' — আবার চেষ্টা করুন বা নিজের ফাইল আপলোড করুন।';
       });
     });
@@ -5138,6 +5635,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       state.scenes.push(newScene(''));
       renderScenes();
     });
+    /* Phase 19: Characters + export resolution. */
+    $('btnAddCharacter').addEventListener('click', function () {
+      state.characters.push({ id: newCharacterId(), name: '', desc: '', refImage: '', refMime: 'image/jpeg' });
+      saveProject(); buildCharactersBox(); renderScenes();
+    });
+    $('resSel').addEventListener('change', function () { saveProject(); });
     $('btnVoiceAll').addEventListener('click', function () { genAllVoices(this); });
     $('btnExportFlowTxt').addEventListener('click', function () {
       if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
