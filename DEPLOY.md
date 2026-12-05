@@ -40,3 +40,13 @@
 ## সত্যি কথা
 
 এই লিংকটি **ব্রাউজার-অনলি Creative Studio** — বন্ধু এতে মোশন বানাতে ও প্রম্পট সাজাতে পারবে, কিন্তু ফুল ভিডিও রেন্ডার, 4K আপস্কেল বা ভয়েসওভারের জন্য পুরো ডেস্কটপ অ্যাপ (Windows) লাগবে। কোনো লগইন, পেমেন্ট বা API Key ছাড়াই লিংকটি খুলবে।
+
+## প্রতি ফেজে ডেস্কটপ সিঙ্ক চেকলিস্ট (Phase 22 থেকে)
+
+ওয়েব রিপো (`munajat-web-v2`) থেকে ডেস্কটপ ট্রি (`~/workspace/munajat-final-v1/app/web/`) — প্রতি ফেজে এই ৩ ফাইল byte-identical কপি করতে হয়:
+
+- `ai-video-maker/ai-video-maker.html`
+- `js/tts.js`
+- `version.json` ← **প্রতি ফেজে কপি করতে হয়** — Phase 17-এ ডেস্কটপ কপি আটকে গিয়েছিল, ওয়েব তখন Phase 21-এ ছিল। `sync-from-web.sh` শুধু Android-এর জন্য, `version.json` সেখানে নেই — ডেস্কটপ কপি হাতে কপি করুন।
+
+তারপর: একই file ID-তে Drive update in place + মোবাইল `sync-from-web.sh` + `cap sync` (APK নয়)।

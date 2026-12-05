@@ -55,6 +55,7 @@
   .pill.idle { background: #334155; color: #94a3b8; }
   progress { width: 100%; height: 14px; }
   video { width: 100%; max-width: 480px; border-radius: 10px; border: 1px solid #334155; margin-top: 10px; display: block; }
+  video[hidden]{display:none;} /* Phase 22 (Fix 1): উপরের display:block UA-র [hidden]{display:none} হারিয়ে দেয় — এই নিয়মে hidden ভিডিও আসলেই লুকায়। */
   input[type="range"] { width: 100%; }
   input[type="file"] { color: #cbd5e1; }
 body{font-family:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;}
@@ -359,7 +360,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div class="radio-row">
       <label><input type="radio" name="imgSource" value="pollinations" checked> Pollinations.ai — FREE (কোনো key লাগে না; চরিত্র একই থাকে না)</label>
       <label><input type="radio" name="imgSource" value="gemini"> Gemini image (Nano Banana) — চরিত্রের রেফারেন্স ছবি যায়, একই চরিত্র থাকে (আপনার নিজের key — BYOK, ব্যবহার অনুযায়ী চার্জ হতে পারে)</label>
-      <label><input type="radio" name="imgSource" value="together"> Together AI (FLUX Kontext) — চরিত্রের রেফারেন্স ছবি যায় (ফ্রি ক্রেডিট: $25 সাইনআপ + $1/মাস — ফ্রি চিরদিন নয়)</label>
+      <label><input type="radio" name="imgSource" value="together"> Together AI (FLUX Kontext) — চরিত্রের রেফারেন্স ছবি যায় (PAID — key পেতে $25 কিনতে হয়, কোনো ফ্রি ক্রেডিট নেই)</label>
       <label><input type="radio" name="imgSource" value="cloudflare"> Cloudflare Workers AI (FLUX.2) — চরিত্রের রেফারেন্স ছবি যায়, ফ্রি (দিনে ১০,০০০ Neurons; শুধু ডেস্কটপ অ্যাপে)</label>
       <label><input type="radio" name="imgSource" value="flow"> Google Flow — FREE (guided / নিজে বানিয়ে আনবেন)</label>
     </div>
@@ -385,7 +386,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <label for="togetherKey2">আপনার Together API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
       <div style="display:flex; gap:8px">
         <input type="password" id="togetherKey2" placeholder="…" autocomplete="off">
-        <input type="text" id="togetherKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <input type="text" id="togetherKeyLabel2" placeholder="নাম: key" autocomplete="off" style="max-width:140px">
         <button type="button" class="btn ghost" id="btnSaveTogetherKey2">＋ যোগ করুন</button>
       </div>
       <div style="display:flex; gap:8px; margin-top:8px">
@@ -395,7 +396,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div class="muted" id="togetherKeyCheck2"></div>
       <div class="muted" id="togetherKeyState2"></div>
-      <div class="muted">ফ্রি ক্রেডিট নিন: <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">api.together.ai/settings/api-keys</a> — সাইনআপে $25 ফ্রি ক্রেডিট, তারপর $1/মাস — <b>ফ্রি চিরদিন নয়</b>, ক্রেডিট শেষ হলে কিনতে হয়। মডেল: FLUX.1 Kontext Pro — চরিত্রের রেফারেন্স ছবি যায়। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
+      <div class="muted">PAID: <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">api.together.ai/settings/api-keys</a> — সাইনআপে $0 ফ্রি ক্রেডিট; API key বানাতে $25 কিনতে হয়। মডেল: FLUX.1 Kontext Pro — চরিত্রের রেফারেন্স ছবি যায়। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
     </div>
 
     <div id="cloudflareKeyBox2" hidden>
@@ -969,6 +970,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (pv) {
       if (pv.src) { try { URL.revokeObjectURL(pv.src); } catch (e) {} }
       pv.removeAttribute('src');
+      /* Phase 22 (Fix 1): শুধু src মোছা যথেষ্ট নয় — পুরোনো ভিডিও লোডেড/
+         চালু অবস্থায় থেকে যেত। pause + load দিয়ে আনলোড করুন, আর
+         display:none দিয়ে লুকান (CSS নিয়ম video[hidden] দেখুন)। */
+      try { pv.pause(); } catch (e) {}
+      try { pv.load(); } catch (e) {}
+      pv.style.display = 'none';
       pv.hidden = true;
     }
     var dl = $('btnDownloadVideo');
@@ -1054,9 +1061,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      confirm() is auto-dismissed by automation and gives no context,
      so project delete and the pre-render voice gate both use this
      overlay instead (project name / message shown, two explicit
-     buttons). Built lazily on first use. The two key-delete confirms
-     are left as-is (out of scope). */
-  var appConfirmEl = null, appConfirmMsgEl = null, appConfirmPrimaryBtn = null, appConfirmSecondaryBtn = null;
+     buttons). Built lazily on first use. Phase 22 (Fix 2): the two
+     key-delete confirms are migrated here too, and showAppPrompt
+     below adds an input-capable variant for project rename — after
+     this phase NO native prompt()/confirm() call is left in this file. */
+  var appConfirmEl = null, appConfirmMsgEl = null, appConfirmInputEl = null, appConfirmPrimaryBtn = null, appConfirmSecondaryBtn = null;
   var appConfirmOnPrimary = null, appConfirmOnSecondary = null;
   function showAppConfirm(msg, primaryLabel, secondaryLabel, onPrimary, onSecondary, primaryClass) {
     if (!appConfirmEl) {
@@ -1067,6 +1076,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       appConfirmMsgEl = document.createElement('div');
       appConfirmMsgEl.style.cssText = 'font-size:15px; line-height:1.6; margin-bottom:16px; white-space:pre-wrap;';
       box.appendChild(appConfirmMsgEl);
+      appConfirmInputEl = document.createElement('input');
+      appConfirmInputEl.type = 'text';
+      appConfirmInputEl.style.cssText = 'width:100%; padding:10px 12px; font-size:15px; margin-bottom:16px; background:#1e293b; color:#f1f5f9; border:1px solid #475569; border-radius:8px; box-sizing:border-box; display:none;';
+      box.appendChild(appConfirmInputEl);
       var row = document.createElement('div');
       row.style.cssText = 'display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;';
       appConfirmPrimaryBtn = document.createElement('button');
@@ -1080,6 +1093,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       appConfirmEl.appendChild(box);
       document.body.appendChild(appConfirmEl);
     }
+    if (appConfirmInputEl) appConfirmInputEl.style.display = 'none'; /* plain confirm: no input */
     appConfirmMsgEl.textContent = msg;
     appConfirmPrimaryBtn.textContent = primaryLabel;
     appConfirmPrimaryBtn.className = primaryClass || 'btn green';
@@ -1088,7 +1102,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     appConfirmOnSecondary = onSecondary || null;
     appConfirmEl.style.display = 'flex';
   }
-  function hideAppConfirm() { if (appConfirmEl) appConfirmEl.style.display = 'none'; }
+  function hideAppConfirm() { if (appConfirmEl) appConfirmEl.style.display = 'none'; if (appConfirmInputEl) appConfirmInputEl.style.display = 'none'; }
+  /* Phase 22 (Fix 2): input-capable prompt variant of the in-app modal —
+     native prompt() is suppressed/auto-dismissed in automation/embedded
+     contexts, so project rename uses this instead. onPrimary receives
+     the typed value; Cancel (secondary) calls onSecondary with no value. */
+  function showAppPrompt(msg, defaultValue, primaryLabel, secondaryLabel, onPrimary, onSecondary) {
+    showAppConfirm(msg, primaryLabel, secondaryLabel, function () { if (onPrimary) onPrimary(appConfirmInputEl ? appConfirmInputEl.value : ''); }, onSecondary, 'btn green');
+    if (appConfirmInputEl) { appConfirmInputEl.style.display = 'block'; appConfirmInputEl.value = defaultValue || ''; appConfirmInputEl.focus(); }
+  }
   /* Fix 7: split on every line-break form. The old split('\n') lost breaks
      pasted from Word / Google Docs / Facebook / mobile keyboards, which use
      \r-only or U+2028/U+2029 separators — two visual lines then became ONE
@@ -1488,10 +1510,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var list = TTS.getKeyEntries(engine);
       var label = '';
       list.forEach(function (e) { if (e.id === id) label = e.label; });
-      if (!window.confirm('"' + label + '" key-টি মুছে ফেলবেন?')) return;
-      TTS.deleteKeyEntry(engine, id);
-      refreshKeyState();
-      setStatus(engineBn + ' key "' + label + '" মোছা হয়েছে।', 'ok');
+      /* Phase 22 (Fix 2): native confirm() নয় — ইন-অ্যাপ মোডাল। */
+      showAppConfirm('"' + label + '" key-টি মুছে ফেলবেন?', 'মুছুন', 'বাতিল', function () {
+        TTS.deleteKeyEntry(engine, id);
+        refreshKeyState();
+        setStatus(engineBn + ' key "' + label + '" মোছা হয়েছে।', 'ok');
+      }, function () { setStatus('key মোছা হয়নি।', ''); }, 'btn red');
     });
   }
   function refreshKeyState() {
@@ -1730,8 +1754,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      fetch); if the API answers with a URL instead, it is fetched.
      If the API rejects the data-URL reference, the error is surfaced
      honestly and the image is NOT silently generated without the
-     reference. Honest label: free credits ($25 signup + $1/month),
-     NOT free forever. */
+     reference. Honest label: PAID — $0 free credit; an API key requires a $25 purchase (account mygpt5.2@gmail.com got $0.00). */
   var TOGETHER_IMAGE_MODEL = 'black-forest-labs/FLUX.1-kontext-pro';
   var TOGETHER_IMAGE_URL = 'https://api.together.xyz/v1/images/generations';
   function togetherImageSize() {
@@ -1959,12 +1982,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('btnDelCfKey2').addEventListener('click', function () {
       var id = $('cfKeySel2').value;
       if (!id) { setStatus('মোছার মতো কোনো key নেই।', 'err'); return; }
-      if (!window.confirm('এই Cloudflare key-টি মুছে ফেলবেন?')) return;
-      cfCall('/api/cloudflare/keys/delete', 'POST', { id: id }, 15000).then(function (j) {
-        if (j && j.ok === false) { setStatus('Key মোছা যায়নি: ' + (j.error || ''), 'err'); return; }
-        refreshCloudflareKeys();
-        setStatus('Cloudflare key মোছা হয়েছে।', 'ok');
-      }).catch(function (err) { setStatus('Key মোছা যায়নি: ' + (err.message || err), 'err'); });
+      /* Phase 22 (Fix 2): native confirm() নয় — ইন-অ্যাপ মোডাল। */
+      showAppConfirm('এই Cloudflare key-টি মুছে ফেলবেন?', 'মুছুন', 'বাতিল', function () {
+        cfCall('/api/cloudflare/keys/delete', 'POST', { id: id }, 15000).then(function (j) {
+          if (j && j.ok === false) { setStatus('Key মোছা যায়নি: ' + (j.error || ''), 'err'); return; }
+          refreshCloudflareKeys();
+          setStatus('Cloudflare key মোছা হয়েছে।', 'ok');
+        }).catch(function (err) { setStatus('Key মোছা যায়নি: ' + (err.message || err), 'err'); });
+      }, function () { setStatus('key মোছা হয়নি।', ''); }, 'btn red');
     });
   }
   /* Generate ONE reference image for a character from its description,
@@ -1994,6 +2019,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       });
     };
     if (source === 'pollinations') {
+      pollinationsRetryInfo = { waitSecs: 0, attempts: 0 };
       fetchPollinations(pollinationsUrl(prompt, getImgSeed()), false).then(store)
         .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
       return;
@@ -2456,18 +2482,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var found = null;
     lib.projects.forEach(function (p) { if (p.id === id) found = p; });
     if (!found) return;
-    var name = prompt('প্রজেক্টের নতুন নাম দিন:', found.name || '');
-    if (name === null) return;
-    name = String(name).trim().slice(0, 80);
-    if (!name) { setStatus('নাম খালি রাখা যায় না — নাম বদলানো হয়নি।', 'err'); return; }
-    found.name = name;
-    found.updatedAt = Date.now();
-    var data = readProjectData(id);
-    if (data) { data.title = name; writeProjectData(id, data, true); }
-    if (id === lib.activeId) { $('projTitle').value = name; saveProjectNow(true); }
-    saveLibrary(lib);
-    renderProjectPicker();
-    setStatus('নাম বদলানো হয়েছে: ' + name, 'ok');
+    /* Phase 22 (Fix 2): native prompt() নয় — ইন-অ্যাপ মোডাল। "বাতিল"
+       করলে নাম বদলায় না, শুধু স্ট্যাটাস জানানো হয়। */
+    showAppPrompt('প্রজেক্টের নতুন নাম দিন:', found.name || '', 'নাম বদলান', 'বাতিল', function (name) {
+      name = String(name || '').trim().slice(0, 80);
+      if (!name) { setStatus('নাম খালি রাখা যায় না — নাম বদলানো হয়নি।', 'err'); return; }
+      found.name = name;
+      found.updatedAt = Date.now();
+      var data = readProjectData(id);
+      if (data) { data.title = name; writeProjectData(id, data, true); }
+      if (id === lib.activeId) { $('projTitle').value = name; saveProjectNow(true); }
+      saveLibrary(lib);
+      renderProjectPicker();
+      setStatus('নাম বদলানো হয়েছে: ' + name, 'ok');
+    }, function () { setStatus('নাম বদলানো হয়নি।', ''); });
   }
   function deleteProject(id) {
     var lib = getLibrary();
@@ -3380,6 +3408,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
         sc.imgBlob = f; sc.imgUrl = URL.createObjectURL(f); sc.imgStatus = 'done'; sc.imgError = '';
         renderScenes();
+        clearMissingImageStatusIfFixed();
       });
       fileLbl.appendChild(fileIn);
       imgRow.appendChild(fileLbl);
@@ -4123,24 +4152,37 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt)
       + '?width=' + size[0] + '&height=' + size[1] + '&seed=' + seed + '&nologo=true';
   }
-  function pollinationsRetryDelayMs(errText) {
-    /* Pollinations free-tier errors say "Retry after Ns" in the JSON. */
+  /* Phase 22 (Fix 4): FULL server delay মানুন — পুরোনো 30s cap-এ
+     "Retry after 33s" সীমা ওঠার ~3s আগেই আবার চেষ্টা হতো, আর একই
+     মেসেজে আবার ব্যর্থ হতো। Body-র "Retry after Ns" প্রথমে; না
+     থাকলে Retry-After response header; +2s বাফার। */
+  var pollinationsRetryInfo = { waitSecs: 0, attempts: 0 };
+  function pollinationsRetryDelayMs(errText, retryAfterHeader) {
     var m = /retry after (\d+)s/i.exec(String(errText || ''));
-    if (!m) return 8000;
-    return Math.min(30000, parseInt(m[1], 10) * 1000);
+    if (m) return parseInt(m[1], 10) * 1000 + 2000;
+    var h = parseInt(String(retryAfterHeader || ''), 10);
+    if (!isNaN(h) && h > 0) return h * 1000 + 2000;
+    return 8000;
   }
   function fetchPollinations(url, retried) {
     return fetch(url).then(function (r) {
       if (r.ok) return r.blob();
+      var retryAfter = '';
+      try { retryAfter = r.headers ? (r.headers.get('Retry-After') || '') : ''; } catch (e) {}
       return r.text().then(function (t) {
         var msg = 'Pollinations ব্যর্থ (' + r.status + ')';
         try { var j = JSON.parse(t); if (j.error && j.error.message) msg = j.error.message; } catch (e) {}
         if (!retried && (r.status === 402 || r.status === 429 || r.status === 503)) {
-          var wait = pollinationsRetryDelayMs(msg);
+          var wait = pollinationsRetryDelayMs(msg, retryAfter);
+          pollinationsRetryInfo.waitSecs = Math.round(wait / 1000);
+          pollinationsRetryInfo.attempts += 1;
+          setStatus('Pollinations ব্যস্ত — ' + bnNum(pollinationsRetryInfo.waitSecs) + ' সেকেন্ড পরে আবার চেষ্টা করা হচ্ছে…', 'busy');
           return new Promise(function (res) { setTimeout(res, wait); })
             .then(function () { return fetchPollinations(url, true); });
         }
-        throw new Error(msg + ' — আবার চেষ্টা করুন।');
+        var detail = '';
+        if (pollinationsRetryInfo.attempts > 0) detail = ' (' + bnNum(pollinationsRetryInfo.waitSecs) + ' সেকেন্ড অপেক্ষা + ' + bnNum(pollinationsRetryInfo.attempts + 1) + ' নম্বর চেষ্টার পরেও ব্যর্থ)';
+        throw new Error(msg + detail + ' — আবার চেষ্টা করুন।');
       });
     });
   }
@@ -4159,10 +4201,22 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        দেয় না। "বাতিল" করলে ছবি বানানোই হবে না। */
     if (source === 'pollinations' && pollinationsWarnedFor !== getActiveProjectId()) {
       pollinationsWarnedFor = getActiveProjectId();
-      showAppConfirm('Pollinations-এ একই চরিত্রের গ্যারান্টি নেই — ভুল ছবি এলে আবার বানাতে হবে। Gemini key থাকলে Gemini বাছুন।', 'তবুও Pollinations-এ বানান', 'বাতিল', function () { genImageGo(i, btn); }, function () {});
+      showAppConfirm('Pollinations-এ একই চরিত্রের গ্যারান্টি নেই — ভুল ছবি এলে আবার বানাতে হবে। Gemini key থাকলে Gemini বাছুন।', 'তবুও Pollinations-এ বানান', 'বাতিল', function () { genImageGo(i, btn); }, function () { setStatus('ছবি বানানো হয়নি — বাতিল করা হয়েছে।', ''); });
       return Promise.resolve();
     }
     return genImageGo(i, btn);
+  }
+  /* Phase 22 (Fix 3): render-এর "ছবি নেই" ভ্যালিডেশন মেসেজ পুরোনো হয়ে
+     ঝুলে থাকত — ছবি তৈরি/আপলোডের পর সব দৃশ্যে ছবি থাকলে এবং
+     #renderStatus-এ এখনো সেই মেসেজটাই থাকলে তবেই মুছুন। অন্য কোনো
+     এরর (ভয়েস/রেন্ডার/ভয়েস গেট) কখনো মোছা হয় না। */
+  function clearMissingImageStatusIfFixed() {
+    var e = $('renderStatus');
+    if (!e) return;
+    if (e.textContent.indexOf('ছবি নেই') === -1) return;
+    var missing = false;
+    (state.scenes || []).forEach(function (sc) { if (!sc.imgBlob) missing = true; });
+    if (!missing) setStatus('ছবি তৈরি হয়েছে।', 'ok');
   }
   function genImageGo(i, btn) {
     var sc = state.scenes[i];
@@ -4171,17 +4225,18 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var prompt = scenePrompt(sc, i);
     sc.imgStatus = 'waiting'; sc.imgError = ''; renderScenes();
     if (btn) btn.disabled = true;
-    var done = function () { if (btn) btn.disabled = false; renderScenes(); };
+    var done = function () { if (btn) btn.disabled = false; renderScenes(); clearMissingImageStatusIfFixed(); };
 
     if (source === 'pollinations') {
       var url = pollinationsUrl(prompt, getImgSeed());
       $('imgSeedInput').value = String(getImgSeed());
+      pollinationsRetryInfo = { waitSecs: 0, attempts: 0 };
       return fetchPollinations(url, false).then(function (blob) {
         if (!/^image\//.test(blob.type) || blob.size < 3000) throw new Error('Pollinations থেকে ছবি আসেনি — আবার চেষ্টা করুন।');
         if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
         sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
         done();
-      }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
+      }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); setStatus('ছবি বানানো হয়নি: ' + sc.imgError, 'err'); done(); });
     }
 
     /* Phase 20: Together — FLUX.1 Kontext Pro with the character
@@ -5849,7 +5904,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('renderProgress').hidden = false;
     $('renderProgress').value = 0;
     $('btnDownloadVideo').hidden = true;
-    $('renderPreview').hidden = true;
+    $('renderPreview').hidden = true; $('renderPreview').style.display = 'none'; /* Phase 22 (Fix 1): রেন্ডার শুরুতেও পুরোনো প্রিভিউ লুকান। */
     state.rendering = true; state.cancelRender = false;
 
     imgsReady.then(function () {
@@ -6215,7 +6270,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         renderResult = { blob: rawBlob, ext: info.ext };
         var rawUrl = URL.createObjectURL(rawBlob);
         var pv = $('renderPreview');
-        pv.src = rawUrl; pv.hidden = false;
+        pv.src = rawUrl; pv.style.display = ''; pv.hidden = false; /* Phase 22 (Fix 1): clearRenderState/startRender-এর display:none ফিরিয়ে নিন। */
         $('btnDownloadVideo').hidden = false;
         $('btnDownloadVideo').textContent = '⬇ ভিডিও ডাউনলোড করুন (.' + info.ext + ')';
         $('btnAddToScheduler').hidden = false;

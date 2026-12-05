@@ -670,8 +670,9 @@
   /* Phase 20: Together AI (image engine) — browser-direct calls work
      (CORS verified 2026-12-05 by curl: OPTIONS on
      /v1/images/generations returns Access-Control-Allow-Origin: *,
-     POST/OPTIONS + authorization/content-type allowed). Free credits:
-     $25 signup + $1/month recurring — NOT free forever. */
+     POST/OPTIONS + authorization/content-type allowed). PAID: $0 free
+     credit — an API key requires a $25 purchase (account
+     mygpt5.2@gmail.com got $0.00, no free credit). */
   var TOGETHER_BASE = 'https://api.together.xyz';
   function getFishKey() { return getActiveKey('fish'); }
   function setFishKey(k) { _setActiveKeyValue('fish', k); }
