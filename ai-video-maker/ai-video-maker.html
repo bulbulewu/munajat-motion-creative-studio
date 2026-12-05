@@ -980,6 +980,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      localStorage-এ থাকে না) — মুছে ফেলাই সঠিক সমাধান। */
   function clearRenderState() {
     renderResult = null;
+    renderStatusOwnsMissing = false; /* Phase 24 (Fix 2): পুরোনো প্রজেক্টের ভ্যালিডেশন নতুন প্রজেক্টে নয় */
     var pv = $('renderPreview');
     if (pv) {
       if (pv.src) { try { URL.revokeObjectURL(pv.src); } catch (e) {} }
@@ -2705,6 +2706,47 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !data.scenes) return 0;
     return applyProjectData(data, id);
   }
+  /* Phase 24 (Fix 3): প্রজেক্ট বদলে আগের প্রজেক্টের জিনিস নতুন
+     প্রজেক্টে "লিক" করা আটকান — এই তিনটি রিসেট applyProjectData
+     থেকে ডাকা হয়। projectData() এগুলো সংরক্ষণ করে না (মিউজিক
+     লাইব্রেরির মান ছাড়া), তাই বদলের সময় স্পষ্টভাবে রিসেটই সঠিক। */
+  function resetMusicSelection(value) {
+    var sel = $('musicLib');
+    if (sel) sel.value = value || '';
+    if (value) {
+      /* সংরক্ষিত ট্র্যাক আছে — আগের মতো change হ্যান্ডলার দিয়ে
+         আবার ডাউনলোড করুন। */
+      if (sel) sel.dispatchEvent(new Event('change'));
+      return;
+    }
+    state.music = { blob: null, name: '', url: '' };
+    var mn = $('musicName');
+    if (mn) mn.textContent = 'কোনো মিউজিক বাছা হয়নি।';
+    var mf = $('musicFile');
+    if (mf) mf.value = '';
+  }
+  function resetLegacyCharacterRef() {
+    /* পুরোনো একক-চরিত্র রেফারেন্স (state.character) projectData-তে
+       সংরক্ষিত হয় না — বদলের সময় মুছে ফেলুন, নইলে Gemini refParts
+       (লাইন 4618) আর firstRefDataUrl-এ আগের প্রজেক্টের ছবি ঢুকে যায়। */
+    state.character = { imageBase64: '', imageMime: '', name: '' };
+    var inp = $('refImage');
+    if (inp) inp.value = '';
+    var pv = $('refPreview');
+    if (pv) {
+      try { pv.removeAttribute('src'); } catch (e) {}
+      pv.style.display = 'none';
+    }
+  }
+  function resetWatermarkImage(pos) {
+    /* ওয়াটারমার্ক ছবিও projectData-তে সংরক্ষিত হয় না (শুধু pos);
+       ছবি মুছুন, pos নতুন প্রজেক্টেরটা রাখুন। */
+    state.watermark = { img: null, blob: null, name: '', pos: pos || 'top-left' };
+    var wf = $('watermarkFile');
+    if (wf) wf.value = '';
+    var wn = $('watermarkName');
+    if (wn) wn.textContent = 'কোনো লোগো দেওয়া হয়নি।';
+  }
   function applyProjectData(data, projectId) {
     try {
       /* Phase 23 (Fix 2c): পুরোনো প্রজেক্টের ছবির object URL revoke
@@ -2788,11 +2830,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         }
         return sc;
       });
-      if (data.musicLib) {
-        /* Re-download the library track via the existing handler. */
-        $('musicLib').value = data.musicLib;
-        $('musicLib').dispatchEvent(new Event('change'));
-      }
+      /* Phase 24 (Fix 3): শর্ত ছাড়া — সংরক্ষিত '' ("কোনোটিই নয়")
+         falsy বলে আগের `if (data.musicLib)` ব্লক চলত না, select-এ
+         আগের প্রজেক্টের ট্র্যাক থেকে যেত আর projectData() সেটা পড়ে
+         পরের সংরক্ষণে ভুল মিউজিক লিখে ফেলত। */
+      resetMusicSelection(data.musicLib || '');
+      resetLegacyCharacterRef();
+      resetWatermarkImage(data.watermarkPos || 'top-left');
       /* Phase 21 (Bug 11): এইমাত্র লোড করা প্রজেক্টই সংরক্ষিত অবস্থা —
          snapshot নিন, যাতে খোলার সময়কার renderScenes / musicLib
          change / beforeunload সংরক্ষণ updatedAt না বাড়ায়। */
@@ -4301,13 +4345,32 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      LIVE আপডেট হয়: এখনো ছবি নেই এমন দৃশ্যের নম্বরই শুধু দেখায়
      (যেমন দৃশ্য ১-এর ছবি এলে "দৃশ্য 1, 2-এ ছবি নেই" থেকে
      "দৃশ্য 2-এ ছবি নেই" হয়)। */
+  /* Phase 24 (Fix 2): #renderStatus একটি শেয়ার্ড এলিমেন্ট — 429-retry,
+     cancel, warnImageDbUnavailable, failover নোট নানা জায়গা থেকে
+     সেটা ওভাররাইট করে। তাই "ছবি নেই" বার্তা এখনো দেখাচ্ছে কি না,
+     তা textContent শুঁকে বোঝা যায় না (পুরোনো গার্ড লাইন 4307)।
+     বদলে এই ফ্ল্যাগটাই সত্যের উৎস: startRender "ছবি নেই" ভ্যালিডেশন
+     লিখলেই true হয়; ছবি সব ঠিক হলে, রেন্ডার শুরু হলে, বা
+     clearRenderState (প্রজেক্ট বদল) হলে false হয়। অন্য কোনো
+     setStatus() কল ফ্ল্যাগটি ছোঁয় না — মাঝখানে 429-এর লেখা এলেও
+     narrowing হারায় না। */
+  var renderStatusOwnsMissing = false;
   function clearMissingImageStatusIfFixed() {
     var e = $('renderStatus');
     if (!e) return;
-    if (e.textContent.indexOf('ছবি নেই') === -1) return;
+    /* Phase 24 (Fix 2): শুধু ফ্ল্যাগ দেখুন — textContent যাই থাকুক
+       (429-retry বা অন্য বার্তায় ওভাররাইট হলেও) missing তালিকা
+       আবার হিসাব করে সরু (narrow) বার্তা লিখুন। রেন্ডার চলার সময়
+       নয় — তখন স্ট্যাটাসে রেন্ডারের অগ্রগতি থাকে। */
+    if (!renderStatusOwnsMissing) return;
+    if (state.rendering) return;
     var missing = missingImageScenes(state.scenes || []);
-    if (!missing.length) setStatus('ছবি তৈরি হয়েছে।', 'ok');
-    else setStatus(missingImageMessage(missing), 'err');
+    if (!missing.length) {
+      renderStatusOwnsMissing = false;
+      setStatus('ছবি তৈরি হয়েছে।', 'ok');
+    } else {
+      setStatus(missingImageMessage(missing), 'err');
+    }
   }
   /* ================= Phase 23 (Fix 2a + 2c): ছবির ভ্যালিডেশন ও সংরক্ষণ =================
      2a: missingImageScenes / missingImageMessage — pure helpers; startRender
@@ -4356,6 +4419,29 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   var imageDbUnavailable = false; /* IndexedDB খোলা যায়নি — in-memory আচরণ, সতর্কবার্তা সহ */
   var imageDbWarned = false;
   var imageDbPromise = null;
+  /* Phase 24 (Fix 1d): in-memory / session ছবি-ক্যাশ — IndexedDB বন্ধ
+     থাকলেও প্রজেক্ট বদলে ছবি হারায় না। key: projectId::sceneId
+     (sceneImageKey-ই)। blob এখানে থাকে, object URL নয় — তাই
+     applyProjectData-র object-URL revoke ক্যাশের blob ছোঁয় না।
+     পেজ রিলোডে ক্যাশ মুছে যায় (সেশন-মাত্র); স্থায়ী পথ IndexedDB-ই। */
+  var sceneImageCache = new Map();
+  function cacheSceneImage(projectId, sceneId, blob, provider) {
+    if (!projectId || sceneId == null || !blob) return;
+    sceneImageCache.set(sceneImageKey(projectId, sceneId), { blob: blob, provider: provider || '' });
+  }
+  function getCachedSceneImage(projectId, sceneId) {
+    if (!projectId || sceneId == null) return null;
+    return sceneImageCache.get(sceneImageKey(projectId, sceneId)) || null;
+  }
+  function evictCachedSceneImage(projectId, sceneId) {
+    if (!projectId || sceneId == null) return;
+    sceneImageCache.delete(sceneImageKey(projectId, sceneId));
+  }
+  function evictCachedProjectImages(projectId) {
+    if (!projectId) return;
+    var prefix = String(projectId) + '::';
+    sceneImageCache.forEach(function (_v, k) { if (String(k).indexOf(prefix) === 0) sceneImageCache.delete(k); });
+  }
   function openImageDb() {
     if (typeof indexedDB === 'undefined') {
       imageDbUnavailable = true;
@@ -4363,9 +4449,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
     if (imageDbPromise) return imageDbPromise;
     imageDbPromise = new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        /* Phase 24 (Fix 1c): আরেক ট্যাবে পুরোনো DB খোলা থাকলে open
+           চিরকাল আটকে থাকতে পারে — ৫ সেকেন্ডে পরিষ্কারভাবে ব্যর্থ
+           হোন, যাতে Pollinations ফলব্যাক / in-memory ক্যাশ চলতে পারে। */
+        if (settled) return;
+        settled = true;
+        imageDbUnavailable = true; imageDbPromise = null;
+        reject(new Error('IndexedDB খুলতে সময় লেগে গেল (আরেক ট্যাবে ডাটাবেস আটকে থাকতে পারে) — ছবি শুধু এই সেশনে থাকবে।'));
+      }, 5000);
+      var done = function (fn, arg) { if (settled) return; settled = true; clearTimeout(timer); fn(arg); };
       var req;
       try { req = indexedDB.open(IMG_DB_NAME, IMG_DB_VERSION); }
-      catch (e) { imageDbUnavailable = true; imageDbPromise = null; reject(e); return; }
+      catch (e) { imageDbUnavailable = true; imageDbPromise = null; done(reject, e); return; }
       req.onupgradeneeded = function () {
         /* tts.js-এর মতোই: 'voices' না থাকলে সেটাও বানান (যে দিক
            থেকে আগে খুলুক, দুই store-ই থাকবে), 'images' না থাকলে
@@ -4377,10 +4474,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           req.result.createObjectStore(IMG_DB_STORE, { keyPath: 'id' });
         }
       };
-      req.onsuccess = function () { resolve(req.result); };
+      req.onsuccess = function () { done(resolve, req.result); };
       req.onerror = function () {
         imageDbUnavailable = true; imageDbPromise = null;
-        reject(new Error('IndexedDB খোলা যায়নি: ' + (req.error && req.error.message)));
+        done(reject, new Error('IndexedDB খোলা যায়নি: ' + (req.error && req.error.message)));
+      };
+      req.onblocked = function () {
+        /* Phase 24 (Fix 1c): আরেক ট্যাবে এই DB-র পুরোনো সংস্করণ খোলা
+           থাকলে open আটকে যায় — উপরের ৫ সেকেন্ডের টাইমার সেটা
+           পরিষ্কারভাবে ব্যর্থ করবে; এখানে শুধু নোট রাখুন। */
+        imageDbUnavailable = true;
       };
     });
     return imageDbPromise;
@@ -4436,7 +4539,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   function warnImageDbUnavailable() {
     if (imageDbWarned) return;
     imageDbWarned = true;
-    setStatus('⚠ ব্রাউজারের ছবি-সংরক্ষণ (IndexedDB) চলছে না — এই ছবিটি প্রজেক্ট বদলালে বা পেজ রিলোড করলে হারিয়ে যাবে, আবার বানাতে হবে।', 'err');
+    var warn = '⚠ ব্রাউজারের ছবি-সংরক্ষণ (IndexedDB) চলছে না — এই ছবিটি শুধু এই সেশনে থাকবে (প্রজেক্ট বদলালে ফিরে আসবে), পেজ রিলোড করলে হারিয়ে যাবে, আবার বানাতে হবে।';
+    /* Phase 24 (Fix 2): ভ্যালিডেশন বার্তা থাকলে সেটা মুছে ফেলবেন না —
+       দুটো বার্তা একসঙ্গে দেখান, ভ্যালিডেশনের মালিকানা রেখে। */
+    if (renderStatusOwnsMissing) {
+      var missing = missingImageScenes(state.scenes || []);
+      setStatus((missing.length ? missingImageMessage(missing) + ' ' : '') + warn, 'err');
+      return;
+    }
+    setStatus(warn, 'err');
   }
   /* পুরোনো object URL revoke করে নতুন ছবি বসান (সব provider-এর
      success পথ + আপলোড — এক জায়গায়, যাতে revoke ভুলে না যায়)। */
@@ -4460,6 +4571,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       try { if (saveProjectNow(true)) pid = getActiveProjectId(); } catch (e) {}
     }
     if (!pid || sc.id == null) return Promise.resolve(false);
+    /* Phase 24 (Fix 1d): IndexedDB-তে লেখার আগেই in-memory ক্যাশে
+       রাখুন — IDB লেখা ব্যর্থ হলেও (বা বন্ধ থাকলেও) এই সেশনে
+       প্রজেক্ট বদলে ছবি ফিরে আসবে। */
+    cacheSceneImage(pid, sc.id, sc.imgBlob, provider || sc.imgProvider || imgSource());
     var prompt = '';
     try { prompt = scenePrompt(sc, state.scenes.indexOf(sc)); } catch (e) { prompt = sc.prompt || ''; }
     var size = [1080, 1920];
@@ -4474,12 +4589,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
   function deleteSceneImage(projectId, sceneId) {
     if (!projectId || sceneId == null) return Promise.resolve(false);
+    evictCachedSceneImage(projectId, sceneId); /* Phase 24 (Fix 1d): ক্যাশ থেকেও মুছুন */
     return imageDbDelete(sceneImageKey(projectId, sceneId)).then(function () { return true; }).catch(function () { return false; });
   }
   /* পুরো প্রজেক্টের ছবি মুছুন — শুধু এই projectId-র রেকর্ড; অন্য
      প্রজেক্টের ছবি ছোঁয়া হয় না। */
   function deleteProjectImages(projectId) {
     if (!projectId) return Promise.resolve(0);
+    evictCachedProjectImages(projectId); /* Phase 24 (Fix 1d): ক্যাশ থেকেও মুছুন */
     return imageDbListProject(projectId).then(function (recs) {
       var jobs = recs.map(function (r) { return imageDbDelete(r.id); });
       return Promise.all(jobs).then(function () { return recs.length; });
@@ -4494,51 +4611,109 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      কিছু আনা হয় না। */
   function restoreSceneImages(projectId) {
     if (!projectId || !state.scenes.length) return Promise.resolve(0);
-    if (typeof indexedDB === 'undefined') { imageDbUnavailable = true; return Promise.resolve(0); }
-    var hadAny = state.scenes.some(function (sc) { return sc.hadImage; });
-    return imageDbListProject(projectId).then(function (recs) {
+    /* Phase 24 (Fix 1e): কলের সময়কার দৃশ্য-তালিকার রেফারেন্স ধরে
+       রাখুন (slice() নয় — slice নতুন অ্যারে বানায়, তাতে নিচের
+       identity-তুলনা সবসময় "বদলে গেছে" দেখাত)। দ্রুত A→B→A বদলে
+       applyProjectData state.scenes-এ নতুন অ্যারে বসায়, তাই পুরোনো
+       রেফারেন্স আর বর্তমান না মিললে A-র ছবি B-র দৃশ্যে (id ১, ২, ৩…
+       মিলে যায়) বসবে না, UI-ও ছোঁয়া হবে না। */
+    var snapshotScenes = state.scenes;
+    var snapshotProjectId = projectId;
+    var hadAny = snapshotScenes.some(function (sc) { return sc.hadImage; });
+    var restored = 0;
+    var doneScenes = {};
+    /* Phase 24 (Fix 1d): সবার আগে in-memory ক্যাশ — IndexedDB বন্ধ
+       থাকলেও, এমনকি indexedDB undefined হলেও, ক্যাশের ছবি ফেরে। */
+    snapshotScenes.forEach(function (sc) {
+      var cached = getCachedSceneImage(snapshotProjectId, sc.id);
+      if (cached && cached.blob) {
+        setSceneImage(sc, cached.blob, cached.provider || '');
+        restored++;
+        doneScenes[String(sc.id)] = true;
+      }
+    });
+    /* Phase 24 (Fix 1a): IDB তালিকা-পড়া ব্যর্থ হলেও ফলব্যাক চলবে —
+       তালিকাটা আলাদা ধাপে পড়ুন; ব্যর্থ হলে recs = [] ধরে এগোন। */
+    var listPromise;
+    if (typeof indexedDB === 'undefined') {
+      imageDbUnavailable = true;
+      listPromise = Promise.resolve([]);
+    } else {
+      listPromise = imageDbListProject(snapshotProjectId).catch(function () { return []; });
+    }
+    return listPromise.then(function (recs) {
       var byScene = {};
-      recs.forEach(function (r) { byScene[String(r.sceneId)] = r; });
-      if (!recs.length && !hadAny) return 0;
-      setStatus('ছবি ফিরিয়ে আনা হচ্ছে…', 'busy');
-      var restored = 0;
-      var jobs = state.scenes.map(function (sc, i) {
+      (recs || []).forEach(function (r) { byScene[String(r.sceneId)] = r; });
+      if (!recs.length && !hadAny && restored === 0) return 0;
+      var jobs = snapshotScenes.map(function (sc, i) {
+        if (doneScenes[String(sc.id)]) return Promise.resolve(true);
         var rec = byScene[String(sc.id)];
         if (rec && rec.blob) {
           setSceneImage(sc, rec.blob, rec.provider || '');
+          cacheSceneImage(snapshotProjectId, sc.id, rec.blob, rec.provider || '');
           restored++;
           return Promise.resolve(true);
         }
-        /* Fallback: Pollinations — একই prompt + seed + size URL। */
-        if (sc.hadImage && imgSource() === 'pollinations') {
-          var size = aspectSize();
+        /* Fallback: Pollinations — শুধু Pollinations দৃশ্যে, URL থেকে
+           আবার আনুন (নতুন generation নয়, কোটা খরচ হয় না) — শুধু
+           তখনই, যখন দৃশ্যটিতে আগে ছবি ছিল (hadImage)।
+           Phase 24 (Fix 1f): সংরক্ষিত রেকর্ডের prompt / seed / size
+           ব্যবহার করুন — গ্লোবাল getImgSeed() বা নতুন প্রম্পট নয়।
+           Phase 24 (Fix 1h): Gemini / Together / Cloudflare / আপলোড
+           ছবির কোনো URL নেই — সেগুলোর একমাত্র পথ ক্যাশ + IndexedDB;
+           ফলব্যাক না পেলে সৎভাবে ছবিহীনই থাকে। */
+        var canPollinationsFallback = (rec && rec.provider === 'pollinations') || imgSource() === 'pollinations';
+        if (sc.hadImage && canPollinationsFallback) {
+          var size = (rec && rec.width && rec.height) ? [rec.width, rec.height] : aspectSize();
           var prompt = '';
-          try { prompt = scenePrompt(sc, i); } catch (e) { prompt = sc.prompt || ''; }
+          if (rec && rec.prompt) prompt = rec.prompt;
+          else { try { prompt = scenePrompt(sc, i); } catch (e) { prompt = sc.prompt || ''; } }
+          var seed = (rec && rec.seed) ? rec.seed : getImgSeed();
           if (!prompt) return Promise.resolve(false);
-          return fetch(pollinationsRestoreUrl(prompt, getImgSeed(), size[0], size[1]))
+          return fetch(pollinationsRestoreUrl(prompt, seed, size[0], size[1]))
             .then(function (r) { if (!r.ok) throw new Error('fetch ' + r.status); return r.blob(); })
             .then(function (blob) {
               if (!/^image\//.test(blob.type) || blob.size < 3000) return false;
               setSceneImage(sc, blob, 'pollinations');
+              cacheSceneImage(snapshotProjectId, sc.id, blob, 'pollinations');
               restored++;
-              persistSceneImage(sc, 'pollinations');
+              /* স্ন্যাপশটের প্রজেক্ট id দিয়েই IndexedDB-তে লিখুন —
+                 persistSceneImage() সক্রিয় প্রজেক্টের id নেয়, মাঝখানে
+                 প্রজেক্ট বদলে গেলে ভুল প্রজেক্টে লেখা হতো। */
+              imageDbPut(sceneImageRecord(snapshotProjectId, sc.id, blob, 'pollinations', prompt, seed, size[0], size[1])).catch(function () {});
               return true;
             }).catch(function () { return false; });
         }
         return Promise.resolve(false);
       });
       return Promise.all(jobs).then(function () {
+        /* Phase 24 (Fix 1e): মাঝখানে প্রজেক্ট বদলে গেলে এই স্ন্যাপশট
+           আর বর্তমান নয় — renderScenes / স্ট্যাটাস ছোঁয়া হবে না
+           (স্ন্যাপশটের দৃশ্য-অবজেক্টে লেখা ছবি এমনিতেই নিরাপদ)। */
+        if (state.scenes !== snapshotScenes) return restored;
         if (restored > 0) {
           renderScenes();
           var stillMissing = missingImageScenes(state.scenes);
           if (!stillMissing.length) setStatus('ছবি ফিরিয়ে আনা হয়েছে: ' + bnNum(restored) + 'টি দৃশ্য।', 'ok');
           else setStatus('ছবি ফিরিয়ে আনা হয়েছে: ' + bnNum(restored) + 'টি দৃশ্য। ' + missingImageMessage(stillMissing), 'err');
         } else if (hadAny) {
-          setStatus('সংরক্ষিত ছবি ফিরিয়ে আনা যায়নি — ছবি নেই এমন দৃশ্যগুলো আবার বানান।', 'err');
+          setStatus('সংরক্ষিত ছবি ফিরিয়ে আনা যায়নি — ছবি নেই এমন দৃশ্যগুলো আবার বানান। (Gemini / Together / Cloudflare / আপলোড ছবি URL থেকে ফেরানো যায় না — সেগুলো শুধু IndexedDB বা এই সেশনের ক্যাশ থেকে ফেরে।)', 'err');
         }
+        /* Phase 24 (Fix 1g): ফেরানোর পর ভ্যালিডেশন সরু করুন — যেমন
+           startRender-এর "ছবি নেই" বার্তা থাকলে সেটা এখনকার missing
+           তালিকায় নামিয়ে আনুন (ফ্ল্যাগ না থাকলে কিছু করে না)। */
+        clearMissingImageStatusIfFixed();
         return restored;
       });
-    }).catch(function () { return 0; });
+    }).catch(function () {
+      /* Phase 24 (Fix 1b): নীরবে 0 নয় — সৎ বার্তা দিন। (তালিকা-পড়া
+         ব্যর্থ হলে উপরে [] ধরে ফলব্যাক চলেছে; এখানে আসা মানে তার
+         পরেও কিছু ভেঙেছে।) */
+      if (state.scenes === snapshotScenes && hadAny) {
+        setStatus('ছবি ফিরিয়ে আনতে সমস্যা হয়েছে — ছবি নেই এমন দৃশ্যগুলো আবার বানান।', 'err');
+      }
+      return 0;
+    });
   }
   /* প্রজেক্ট বদলের আগে: IndexedDB বন্ধ থাকলে আর বর্তমান প্রজেক্টে
      in-memory ছবি থাকলে, সত্যিটা জানান (blocking modal নয় — শুধু
@@ -4546,7 +4721,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
      দেখায়। */
   function outgoingImagesAtRisk() {
     if (!imageDbUnavailable) return false;
-    return (state.scenes || []).some(function (sc) { return !!sc.imgBlob; });
+    /* Phase 24 (Fix 1d): in-memory ক্যাশে থাকা ছবি ঝুঁকিতে নেই —
+       প্রজেক্ট বদলালে ক্যাশ থেকেই ফিরে আসবে; শুধু ক্যাশে নেই এমন
+       in-memory ছবিই (যেমন এই সেশনে IDB বন্ধ থাকায় persist হয়নি
+       এমন ছবি — তবে persistSceneImage ক্যাশে লেখে, তাই বাস্তবে
+       এটা প্রায় কখনোই ঘটে না) ঝুঁকিতে থাকে। */
+    var pid = '';
+    try { pid = getActiveProjectId(); } catch (e) { pid = ''; }
+    return (state.scenes || []).some(function (sc) {
+      return !!sc.imgBlob && !getCachedSceneImage(pid, sc.id);
+    });
   }
   function genImageGo(i, btn) {
     var sc = state.scenes[i];
@@ -6281,9 +6465,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
     var missing = missingImageScenes(state.scenes);
     if (missing.length) {
+      renderStatusOwnsMissing = true; /* Phase 24 (Fix 2): ভ্যালিডেশন বার্তার মালিকানা চিহ্নিত করুন */
       setStatus(missingImageMessage(missing), 'err');
       return;
     }
+    renderStatusOwnsMissing = false; /* ভ্যালিডেশন পেরিয়ে গেছে — স্ট্যাটাস এখন রেন্ডারের */
     /* Phase 21 (Bug 1c): ভয়েস গেট — কোনো ভয়েস না থাকলে, বা কিছু
        দৃশ্যে ভয়েস ব্যর্থ হলে, না জিজ্ঞেস করে নীরব রেন্ডার নয়। */
     var vc = voiceCounts();
