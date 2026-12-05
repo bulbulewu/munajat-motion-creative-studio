@@ -217,7 +217,12 @@
     gemini:     { single: 'munajat-gemini-key',     list: 'munajat-gemini-keys',     active: 'munajat-gemini-keys-active' },
     elevenlabs: { single: 'munajat-elevenlabs-key', list: 'munajat-elevenlabs-keys', active: 'munajat-elevenlabs-keys-active' },
     cartesia:   { single: 'munajat-cartesia-key',   list: 'munajat-cartesia-keys',   active: 'munajat-cartesia-keys-active' },
-    fish:       { single: 'munajat-fish-key',       list: 'munajat-fish-keys',       active: 'munajat-fish-keys-active' }
+    fish:       { single: 'munajat-fish-key',       list: 'munajat-fish-keys',       active: 'munajat-fish-keys-active' },
+    /* Phase 20: Together AI (image engine) — single Bearer key, same
+       list/active/single shape as the voice engines. Cloudflare keys
+       are NOT kept here: they live in the desktop server's .env only
+       (server-side), and the page reaches them via /api/cloudflare/*. */
+    together:   { single: 'munajat-together-key',   list: 'munajat-together-keys',   active: 'munajat-together-keys-active' }
   };
   function _newKeyEntryId() {
     return 'k-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
@@ -228,6 +233,10 @@
       return e && typeof e.id === 'string' && e.id && typeof e.key === 'string' && e.key.trim();
     }).map(function (e) {
       var out = { id: e.id, label: (typeof e.label === 'string' && e.label.trim()) ? e.label.trim() : 'Key', key: e.key.trim() };
+      /* Phase 20: pair keys carry an Account ID alongside the token
+         (Cloudflare) — the token stays masked, the Account ID is
+         shown plainly (it is not secret the same way). */
+      if (typeof e.accountId === 'string' && e.accountId.trim()) out.accountId = e.accountId.trim();
       /* key-check outcome (Phase 17) — carried through so the dropdown
          can show a ✅ / ⚠️ badge */
       if (typeof e.lastChecked === 'number') out.lastChecked = e.lastChecked;
@@ -305,7 +314,7 @@
     }
     try { return localStorage.getItem(cfg.single) || ''; } catch (e) { return ''; }
   }
-  function addKeyEntry(engine, label, key) {
+  function addKeyEntry(engine, label, key, extra) {
     var cfg = KEY_STORE_ENGINES[engine];
     if (!cfg) return { ok: false, error: 'অজানা ইঞ্জিন।' };
     key = (key || '').trim();
@@ -315,6 +324,9 @@
       if (list[i].key === key) return { ok: false, dup: true, error: 'এই key-টি আগেই আছে।' };
     }
     var entry = { id: _newKeyEntryId(), label: (label || '').trim() || ('Key ' + (list.length + 1)), key: key };
+    /* Phase 20: optional pair-key Account ID (Cloudflare) — carried
+       on the entry, never mixed into the token. */
+    if (extra && typeof extra.accountId === 'string' && extra.accountId.trim()) entry.accountId = extra.accountId.trim();
     list.push(entry);
     _writeKeyList(engine, list);
     setActiveKeyId(engine, entry.id);
@@ -655,6 +667,12 @@
      browser calls work. Free tier: sign up at fish.audio. */
   var FISH_BASE = 'https://api.fish.audio';
   var FISH_MODEL = 's3-pro-free';
+  /* Phase 20: Together AI (image engine) — browser-direct calls work
+     (CORS verified 2026-12-05 by curl: OPTIONS on
+     /v1/images/generations returns Access-Control-Allow-Origin: *,
+     POST/OPTIONS + authorization/content-type allowed). Free credits:
+     $25 signup + $1/month recurring — NOT free forever. */
+  var TOGETHER_BASE = 'https://api.together.xyz';
   function getFishKey() { return getActiveKey('fish'); }
   function setFishKey(k) { _setActiveKeyValue('fish', k); }
   function fishVoices(apiKey) {
@@ -797,6 +815,15 @@
     else if (engine === 'fish') { url = FISH_BASE + '/model?page_size=1'; headers = { 'Authorization': 'Bearer ' + k }; }
     else if (engine === 'cartesia') { url = CARTESIA_BASE + '/voices?limit=1'; headers = cartesiaHeaders(k); }
     else if (engine === 'gemini') { url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(k); headers = {}; }
+    else if (engine === 'together') { url = TOGETHER_BASE + '/v1/models'; headers = { 'Authorization': 'Bearer ' + k }; }
+    else if (engine === 'cloudflare') {
+      /* No browser probe exists: api.cloudflare.com answers 405 to
+         OPTIONS, so a browser-direct check is CORS-blocked. The key
+         is checked server-side on desktop (POST
+         /api/cloudflare/keys/check) — never pretend a browser check
+         ran. */
+      return Promise.resolve({ ok: false, status: 0, message: 'Cloudflare key যাচাই শুধু ডেস্কটপ অ্যাপে হয় — ব্রাউজার থেকে Cloudflare API-তে সরাসরি যাওয়া যায় না।' });
+    }
     else return Promise.resolve({ ok: false, status: 0, message: 'অজানা ইঞ্জিন।' });
     return fetch(url, { headers: headers }).then(function (r) {
       return { ok: r.ok, status: r.status, message: r.ok ? '✅ Key কাজ করছে' : _checkMessage(r.status) };
@@ -1766,7 +1793,10 @@
        builds the Bangla note for a result that used a fallback key;
        checkApiKey() is a cheap read-only validation (no TTS, no
        credits burned); recordKeyCheckResult() stores the outcome on
-       the saved entry so the dropdown can show a ✅ / ⚠️ badge */
+       the saved entry so the dropdown can show a ✅ / ⚠️ badge.
+       Phase 20: withKeyFailover() is also exported so the page can
+       wrap IMAGE calls (Gemini / Together) in the same failover. */
+    withKeyFailover: _withKeyFailover,
     failoverNote: failoverNote,
     checkApiKey: checkApiKey,
     recordKeyCheckResult: recordKeyCheckResult,

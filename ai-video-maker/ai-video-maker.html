@@ -357,15 +357,20 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div class="note warn" style="margin-top:10px">
       <b>⚠ ফ্রি Pollinations ছবি নিয়ে সৎ কথা:</b> ফ্রি ছবিতে চরিত্র সবসময় একরকম নাও থাকতে পারে —
       টুপি পরা ছেলের বদলে মেয়ে/হিজাবের ছবি আসতে পারে, আর ফ্রি সীমা (প্রতি মিনিটে কয়েকটি ছবি) শেষ
-      হলে "Retry after" বলে থেমে যাবে। ছবি ভুল এলে আবার বানান বা seed বদলে দেখুন। <b>একদম একই চরিত্র
+      হলে "Retry after" বলে থেমে যাবে। <b>Pollinations-এ চরিত্রের রেফারেন্স ছবি কাজ করে না</b> —
+      তাই একই চরিত্র সব দৃশ্যে একইরকম থাকবে না। একই চরিত্র চাইলে নিচে <b>Gemini (Nano Banana)</b> বা
+      <b>Together</b> বাছুন — সেখানে চরিত্রের রেফারেন্স ছবি যায় (ডেস্কটপ অ্যাপে Cloudflare-ও চলে)।
+      ছবি ভুল এলে আবার বানান বা seed বদলে দেখুন। <b>একদম একই চরিত্র
       নিশ্চিত করতে Google Flow-তে ছবি বানিয়ে প্রতিটি দৃশ্যের "ছবি আপলোড" দিয়ে আনুন — সেটাই
       সবচেয়ে নির্ভরযোগ্য পথ।</b>
     </div>
 
     <label>ছবি বানানোর মাধ্যম / Image generation — প্রজেক্টের জন্য একটি বেছে নিন</label>
     <div class="radio-row">
-      <label><input type="radio" name="imgSource" value="pollinations" checked> Pollinations.ai — FREE (কোনো key লাগে না; ডিফল্ট)</label>
-      <label><input type="radio" name="imgSource" value="gemini"> Gemini image — PAID, আপনার নিজের key (BYOK)</label>
+      <label><input type="radio" name="imgSource" value="pollinations" checked> Pollinations.ai — FREE (কোনো key লাগে না; চরিত্র একই থাকে না)</label>
+      <label><input type="radio" name="imgSource" value="gemini"> Gemini image (Nano Banana) — চরিত্রের রেফারেন্স ছবি যায়, একই চরিত্র থাকে (আপনার নিজের key — BYOK, ব্যবহার অনুযায়ী চার্জ হতে পারে)</label>
+      <label><input type="radio" name="imgSource" value="together"> Together AI (FLUX Kontext) — চরিত্রের রেফারেন্স ছবি যায় (ফ্রি ক্রেডিট: $25 সাইনআপ + $1/মাস — ফ্রি চিরদিন নয়)</label>
+      <label><input type="radio" name="imgSource" value="cloudflare"> Cloudflare Workers AI (FLUX.2) — চরিত্রের রেফারেন্স ছবি যায়, ফ্রি (দিনে ১০,০০০ Neurons; শুধু ডেস্কটপ অ্যাপে)</label>
       <label><input type="radio" name="imgSource" value="flow"> Google Flow — FREE (guided / নিজে বানিয়ে আনবেন)</label>
     </div>
 
@@ -384,6 +389,52 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="muted" id="geminiKeyCheck2"></div>
       <div class="muted" id="keyState2"></div>
       <div class="muted">ফ্রি key নিন: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> — Google সাইন-ইন, কোনো কার্ড লাগে না। মডেল: gemini-3.8-flash-tts। <b>সতর্কতা: ফ্রি সীমা দিনে প্রায় ১০টি অনুরোধ</b> — ১২ দৃশ্যের ভিডিও একদিনের সীমা ছাড়িয়ে যেতে পারে; তখন পরের দিন আবার চেষ্টা করুন বা ElevenLabs / Cartesia / Fish Audio / Edge ব্যবহার করুন। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
+    </div>
+
+    <div id="togetherKeyBox2" hidden>
+      <label for="togetherKey2">আপনার Together API key (শুধু এই ব্রাউজারে সংরক্ষিত হয়)</label>
+      <div style="display:flex; gap:8px">
+        <input type="password" id="togetherKey2" placeholder="…" autocomplete="off">
+        <input type="text" id="togetherKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+        <button type="button" class="btn ghost" id="btnSaveTogetherKey2">＋ যোগ করুন</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px">
+        <select id="togetherKeySel2" style="flex:1"></select>
+        <button type="button" class="btn ghost" id="btnCheckTogetherKey2">🔍 যাচাই করুন</button>
+        <button type="button" class="btn ghost" id="btnDelTogetherKey2">🗑 মুছুন</button>
+      </div>
+      <div class="muted" id="togetherKeyCheck2"></div>
+      <div class="muted" id="togetherKeyState2"></div>
+      <div class="muted">ফ্রি ক্রেডিট নিন: <a href="https://api.together.ai/settings/api-keys" target="_blank" rel="noopener">api.together.ai/settings/api-keys</a> — সাইনআপে $25 ফ্রি ক্রেডিট, তারপর $1/মাস — <b>ফ্রি চিরদিন নয়</b>, ক্রেডিট শেষ হলে কিনতে হয়। মডেল: FLUX.1 Kontext Pro — চরিত্রের রেফারেন্স ছবি যায়। একাধিক key রাখা যায় — তালিকা থেকে যেটা খুশি সক্রিয় করুন।</div>
+    </div>
+
+    <div id="cloudflareKeyBox2" hidden>
+      <div class="note" id="cfDesktopNote" hidden style="margin-top:0">
+        <b>🖥️ Cloudflare ছবি শুধু ডেস্কটপ অ্যাপে চলে</b> — ব্রাউজার (Vercel) থেকে Cloudflare API-তে সরাসরি যাওয়া যায় না (Cloudflare ব্রাউজার-কল ব্লক করে)। ডেস্কটপ অ্যাপে (Munajat Motion Video Studio) খুলে নিচে Account ID + API token দিলে ছবি বানানো যাবে।
+      </div>
+      <div id="cfForm2" hidden>
+        <label for="cfAccountId2">Cloudflare Account ID (এটি গোপন নয় — তালিকায় দেখানো হয়)</label>
+        <input type="text" id="cfAccountId2" placeholder="৩২ অক্ষরের Account ID — Cloudflare ড্যাশবোর্ড → Workers AI" autocomplete="off">
+        <label for="cfKey2" style="margin-top:8px">Cloudflare API token — Workers AI Edit অনুমতি (শুধু এই PC-তে সংরক্ষিত হয়, ব্রাউজারে নয়)</label>
+        <div style="display:flex; gap:8px">
+          <input type="password" id="cfKey2" placeholder="…" autocomplete="off">
+          <input type="text" id="cfKeyLabel2" placeholder="নাম: ফ্রি key" autocomplete="off" style="max-width:140px">
+          <button type="button" class="btn ghost" id="btnSaveCfKey2">＋ যোগ করুন</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <select id="cfKeySel2" style="flex:1"></select>
+          <button type="button" class="btn ghost" id="btnCheckCfKey2">🔍 যাচাই করুন</button>
+          <button type="button" class="btn ghost" id="btnDelCfKey2">🗑 মুছুন</button>
+        </div>
+        <div class="muted" id="cfKeyCheck2"></div>
+        <div class="muted" id="cfKeyState2"></div>
+        <label for="cfModelSel2" style="margin-top:8px">মডেল / Model</label>
+        <select id="cfModelSel2">
+          <option value="@cf/black-forest-labs/flux-2-dev">FLUX.2 [dev] — সেরা মান (ধীর)</option>
+          <option value="@cf/black-forest-labs/flux-2-klein-4b">FLUX.2 [klein] 4B — সস্তা, দ্রুত (~১০০টি/দিন ফ্রি)</option>
+        </select>
+        <div class="muted">Account ID + token নিন: <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare ড্যাশবোর্ড → Workers AI → Use REST API</a> — token-এ <b>Workers AI Edit</b> অনুমতি লাগে। ফ্রি: দিনে ১০,০০০ Neurons, কোনো কার্ড লাগে না। চরিত্রের রেফারেন্স ছবি যায় (সর্বোচ্চ ৪টি)। key ডেস্কটপ সার্ভারের .env-এ থাকে — ব্রাউজারে সংরক্ষিত হয় না।</div>
+      </div>
     </div>
 
     <div id="flowSourceBox" hidden>
@@ -920,6 +971,24 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var r = document.querySelector('input[name="imgSource"]:checked');
     return r ? r.value : 'pollinations';
   }
+  /* Phase 20: desktop signal — the page is served from localhost only
+     inside the desktop app (Web Creative Studio :8038 / studio
+     :8030); the hosted Vercel page has a public hostname. Cloudflare
+     image generation is desktop-only (its API blocks browser calls). */
+  function isDesktopHost() {
+    var h = (window.location && window.location.hostname) || '';
+    return h === '127.0.0.1' || h === 'localhost';
+  }
+  /* Phase 20: fresh/new projects default to Gemini image (Nano Banana)
+     when a Gemini key is saved — the reference image keeps the
+     character the same in every scene. Without a key, Pollinations
+     stays the default (honest: it cannot keep a character consistent).
+     An EXISTING project's saved imgSource is never rewritten here. */
+  function defaultImageSource() { return TTS.getGeminiKey() ? 'gemini' : 'pollinations'; }
+  function setImgSourceRadio(v) {
+    var r = document.querySelector('input[name="imgSource"][value="' + v + '"]');
+    if (r) r.checked = true;
+  }
   function voiceEngine() {
     var r = document.querySelector('input[name="voiceEngine"]:checked');
     return r ? r.value : 'edge';
@@ -1314,7 +1383,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       setStatus(res.ok ? engineBn + ' key কাজ করছে ✅' : '⚠️ ' + engineBn + ' key যাচাই ব্যর্থ: ' + res.message, res.ok ? 'ok' : 'err');
     });
   }
-  function wireKeyBox2(engine, keyInputId, labelInputId, selId, saveBtnId, delBtnId, engineBn, checkBtnId, checkElId) {
+  function wireKeyBox2(engine, keyInputId, labelInputId, selId, saveBtnId, delBtnId, engineBn, checkBtnId, checkElId, afterSave) {
     $(saveBtnId).addEventListener('click', function () {
       var key = $(keyInputId).value.trim();
       if (!key) { setStatus(engineBn + ' key লিখুন — key-র ঘরে পেস্ট করুন।', 'err'); return; }
@@ -1324,6 +1393,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       $(labelInputId).value = '';
       refreshKeyState();
       setStatus(engineBn + ' key যোগ হয়েছে — "' + r.entry.label + '" এখন সক্রিয় (শুধু এই ব্রাউজারে)। যাচাই করা হচ্ছে…', 'ok');
+      /* Phase 20: optional after-save hook (e.g. Gemini: first key
+         saved on a fresh project auto-switches the image engine). */
+      if (typeof afterSave === 'function') { try { afterSave(r.entry); } catch (e) {} }
       /* save is never blocked by a failed check — the key stays saved
          with a ⚠️ badge and an unmissable warning */
       TTS.checkApiKey(engine, key).then(function (res) {
@@ -1364,8 +1436,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     refreshKeySel2('elevenlabs', 'elevenKeySel2', 'elevenKeyState2');
     refreshKeySel2('cartesia', 'cartesiaKeySel2', 'cartesiaKeyState2');
     refreshKeySel2('fish', 'fishKeySel2', 'fishKeyState2');
+    refreshKeySel2('together', 'togetherKeySel2', 'togetherKeyState2');
     var eng = voiceEngine();
     $('geminiKeyBox2').hidden = imgSource() !== 'gemini' && eng !== 'gemini';
+    $('togetherKeyBox2').hidden = imgSource() !== 'together';
+    $('cloudflareKeyBox2').hidden = imgSource() !== 'cloudflare';
+    if (imgSource() === 'cloudflare') refreshCloudflareKeys();
     $('flowSourceBox').hidden = imgSource() !== 'flow';
     $('geminiVoiceBox2').hidden = eng !== 'gemini';
     $('elevenKeyBox2').hidden = eng !== 'elevenlabs';
@@ -1466,6 +1542,37 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!parts.length) return '';
     return 'Keep the same characters in every scene — ' + parts.join('; ') + '. Match the reference image(s) exactly: same face, same outfit, same proportions.';
   }
+  /* Phase 20: fixed character-consistency block — appended LAST in
+     scenePrompt() (same slot as characterPromptClause), AFTER the
+     verbatim character descriptions. Contents: the character
+     description + outfit (from the scene's characters, or the legacy
+     #charDesc), a same-face/same-outfit consistency instruction,
+     modest dress (women hijab, men panjabi + topi), soft warm
+     daylight and a Bengali Muslim family-home context. The STYLE is
+     deliberately NOT forced here — the selected style's suffix
+     already handles it. Skipped for Flow exports (Flow prompts must
+     stay copy-paste clean). Idempotent: the marker phrase is checked
+     before appending, and a stored prompt that already carries it is
+     never doubled. Faceless scenes keep "face never shown". */
+  var CHARACTER_BLOCK_MARKER = 'Bengali Muslim family home';
+  function characterConsistencyBlock(sc) {
+    if (imgSource() === 'flow') return '';
+    var who = '';
+    var descs = [];
+    sceneCharacters(sc).forEach(function (c) {
+      var d = (c.desc || '').trim();
+      if (d) descs.push('"' + (c.name || 'character') + '" — ' + d);
+    });
+    if (descs.length) who = descs.join('; ');
+    else {
+      var legacy = ($('charDesc') && $('charDesc').value || '').trim();
+      who = legacy || 'the main character';
+    }
+    var same = sc && sc.faceless
+      ? 'Keep the same modest figure in every scene, face never shown'
+      : 'Keep the same character in every scene — same face, same outfit, same proportions';
+    return 'Character consistency: ' + who + '. ' + same + '. Modest dress: women wear hijab with modest shalwar kameez, men wear panjabi with a prayer cap (topi). Soft warm daylight, cozy Bengali Muslim family home setting.';
+  }
   function refDataFromDataUrl(dataUrl) {
     if (!dataUrl || dataUrl.indexOf('data:image/') !== 0) return '';
     var i = dataUrl.indexOf(',');
@@ -1498,8 +1605,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   /* Shared Gemini image call — prompt + optional inlineData reference
      parts (image-to-image / Ingredients-style). Returns Promise<Blob>.
      Used by scene images AND by character reference generation. */
-  function geminiImageBlob(prompt, refParts, aspect) {
-    var key = getKey();
+  function geminiImageBlob(prompt, refParts, aspect, keyOverride) {
+    var key = keyOverride || getKey();
     if (!key) return Promise.reject(new Error('Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।'));
     var parts = [{ text: (refParts && refParts.length ? REF_IMAGE_INSTRUCTION + '. ' + prompt : prompt) }].concat(refParts || []);
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_IMAGE_MODEL + ':generateContent?key=' + encodeURIComponent(key), {
@@ -1512,7 +1619,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (!r.ok) return r.text().then(function (t) {
         var msg = 'Gemini ছবি ব্যর্থ (' + r.status + ')';
         try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; } catch (e) {}
-        throw new Error(msg);
+        /* Phase 20: carry the HTTP status so _withKeyFailover can
+           decide (401/402/429 fail over to the next saved key). */
+        var err = new Error(msg); err.status = r.status; throw err;
       });
       return r.json();
     }).then(function (j) {
@@ -1526,6 +1635,269 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var bytes = new Uint8Array(bin.length);
       for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
       return new Blob([bytes], { type: mime });
+    });
+  }
+  /* Phase 20: Gemini image with automatic key failover (Phase 17 rule:
+     401/402/429 tries the next saved Gemini key; the working key
+     becomes active and the result carries fellBack/usedKeyLabel, so
+     the scene card can show the Bangla note via foNote2()). */
+  function geminiImageBlobWithFailover(prompt, refParts, aspect) {
+    return TTS.withKeyFailover('gemini', getKey(), function (entry) {
+      return geminiImageBlob(prompt, refParts, aspect, entry.key);
+    }, 'Gemini key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।');
+  }
+  /* First reference image for single-reference engines (Together):
+     the project-level reference first, then the first selected
+     scene character's reference. The prompt still carries every
+     character's description verbatim. */
+  function firstRefDataUrl(sc) {
+    if (state.character.imageBase64) return 'data:' + (state.character.imageMime || 'image/png') + ';base64,' + state.character.imageBase64;
+    var chars = sceneCharacters(sc);
+    for (var i = 0; i < chars.length; i++) if (chars[i].refImage) return chars[i].refImage;
+    return '';
+  }
+  /* Phase 20: Together AI image — browser-direct (CORS allows it).
+     Model: FLUX.1 Kontext Pro. The character reference goes as
+     image_url (one image — Kontext takes a single reference).
+     response_format 'base64' returns the bytes inline (no second
+     fetch); if the API answers with a URL instead, it is fetched.
+     If the API rejects the data-URL reference, the error is surfaced
+     honestly and the image is NOT silently generated without the
+     reference. Honest label: free credits ($25 signup + $1/month),
+     NOT free forever. */
+  var TOGETHER_IMAGE_MODEL = 'black-forest-labs/FLUX.1-kontext-pro';
+  var TOGETHER_IMAGE_URL = 'https://api.together.xyz/v1/images/generations';
+  function togetherImageSize() {
+    var s = aspectSize();
+    var f = 1024 / Math.max(s[0], s[1]);
+    return [Math.max(8, Math.round(s[0] * f / 8) * 8), Math.max(8, Math.round(s[1] * f / 8) * 8)];
+  }
+  function togetherImageBlob(prompt, refDataUrl, key) {
+    var k = key || TTS.getActiveKey('together');
+    if (!k) return Promise.reject(new Error('Together key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।'));
+    var size = togetherImageSize();
+    var body = { model: TOGETHER_IMAGE_MODEL, prompt: prompt, width: size[0], height: size[1], seed: getImgSeed(), response_format: 'base64', output_format: 'jpeg' };
+    if (refDataUrl) body.image_url = refDataUrl;
+    return fetch(TOGETHER_IMAGE_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + k },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) {
+        var msg = 'Together ছবি ব্যর্থ (' + r.status + ')';
+        try { var j = JSON.parse(t); if (j.error && j.error.message) msg += ': ' + j.error.message; else if (j.message) msg += ': ' + j.message; } catch (e) {}
+        if (refDataUrl && (r.status === 400 || r.status === 422)) msg += ' — Together রেফারেন্স ছবিটি (data-URL) নেয়নি, তাই রেফারেন্স ছাড়া ছবি বানানো হয়নি।';
+        var err = new Error(msg); err.status = r.status; throw err;
+      });
+      return r.json();
+    }).then(function (j) {
+      var d = (j.data && j.data[0]) || {};
+      var b64 = d.b64_json || '';
+      if (b64) {
+        var bin = atob(b64.replace(/\s/g, ''));
+        var bytes = new Uint8Array(bin.length);
+        for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+        return new Blob([bytes], { type: 'image/jpeg' });
+      }
+      if (d.url) {
+        return fetch(d.url).then(function (r) {
+          if (!r.ok) throw new Error('Together ছবির URL দিয়েছে, কিন্তু সেখান থেকে ছবি আনা যায়নি (' + r.status + ') — আবার চেষ্টা করুন।');
+          return r.blob();
+        });
+      }
+      throw new Error('Together কোনো ছবি ফেরত দেয়নি।');
+    });
+  }
+  function togetherImageBlobWithFailover(prompt, refDataUrl) {
+    return TTS.withKeyFailover('together', TTS.getActiveKey('together'), function (entry) {
+      return togetherImageBlob(prompt, refDataUrl, entry.key);
+    }, 'Together key দেওয়া হয়নি — উপরে key দিয়ে সংরক্ষণ করুন।');
+  }
+  /* Phase 20: Cloudflare Workers AI — DESKTOP ONLY. The browser cannot
+     call api.cloudflare.com directly (OPTIONS → 405, CORS-blocked), so
+     the desktop app routes the call through its own servers: this page
+     (served from localhost) → desktop studio :8030 (forward) → voice
+     server :3000 → Cloudflare Workers AI. Keys (Account ID + token)
+     live in the voice server's .env only — never in this browser. On
+     the hosted (Vercel) page every Cloudflare call explains that the
+     desktop app is needed. */
+  var CF_FORWARD_BASE = 'http://127.0.0.1:8030';
+  var CF_MODELS = ['@cf/black-forest-labs/flux-2-dev', '@cf/black-forest-labs/flux-2-klein-4b'];
+  function cfModel() {
+    var m = '';
+    try { m = localStorage.getItem('mmvs-cloudflare-model') || ''; } catch (e) {}
+    if (CF_MODELS.indexOf(m) < 0) m = CF_MODELS[0];
+    return m;
+  }
+  /* JSON call to the desktop studio forward. Resolves with the parsed
+     JSON even on HTTP errors (callers check j.ok); rejects only on
+     network failure / timeout, with a Bangla message. */
+  function cfCall(path, method, body, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var to = setTimeout(function () {
+        if (settled) return; settled = true;
+        reject(new Error('ডেস্কটপ সার্ভার সাড়া দিচ্ছে না — ডেস্কটপ অ্যাপ + ভয়েস সার্ভার (:৩০০০) চালু আছে কি না দেখুন।'));
+      }, timeoutMs || 30000);
+      fetch(CF_FORWARD_BASE + path, {
+        method: method || 'GET',
+        headers: { 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          if (settled) return;
+          settled = true; clearTimeout(to);
+          var j = null; try { j = JSON.parse(t); } catch (e) {}
+          resolve(j || { ok: false, error: 'ডেস্কটপ সার্ভার ব্যর্থ (' + r.status + ')' });
+        });
+      }).catch(function (err) {
+        if (settled) return;
+        settled = true; clearTimeout(to);
+        var msg = (err && err.message) || String(err);
+        if (/failed to fetch|networkerror|load failed/i.test(msg)) msg = 'ডেস্কটপ সার্ভার পাওয়া যাচ্ছে না — ডেস্কটপ অ্যাপ চালু আছে কি না দেখুন (ভয়েস সার্ভার :৩০০০)।';
+        reject(new Error(msg));
+      });
+    });
+  }
+  /* Cloudflare reference images must each be < 512×512 — downscale the
+     project's refs (already ≤512px) to 448px JPEG data URLs first. */
+  function cfRefDataUrls(sc) {
+    var urls = [];
+    if (state.character.imageBase64) {
+      urls.push('data:' + (state.character.imageMime || 'image/png') + ';base64,' + state.character.imageBase64);
+    }
+    sceneCharacters(sc).forEach(function (c) { if (c.refImage) urls.push(c.refImage); });
+    urls = urls.slice(0, 4);
+    return Promise.all(urls.map(function (u) {
+      try {
+        return downscaleImageToDataUrl(dataUrlToBlob(u), 448).catch(function () { return u; });
+      } catch (e) { return Promise.resolve(u); }
+    }));
+  }
+  function cloudflareImageBlob(prompt, refDataUrls) {
+    if (!isDesktopHost()) return Promise.reject(new Error('Cloudflare ছবি শুধু ডেস্কটপ অ্যাপে চলে — এই পেজটি ব্রাউজারে (Vercel) খোলা আছে। ডেস্কটপ অ্যাপে খুলে Cloudflare Account ID + API token দিয়ে আবার চেষ্টা করুন।'));
+    var size = togetherImageSize();
+    return cfCall('/api/cloudflare/image', 'POST', {
+      prompt: prompt, model: cfModel(), width: size[0], height: size[1], referenceImages: refDataUrls || []
+    }, 300000).then(function (j) {
+      if (!j.ok) throw new Error(j.error || 'Cloudflare ছবি ব্যর্থ হয়েছে।');
+      var b64 = j.imageBase64 || '';
+      if (!b64) throw new Error('Cloudflare কোনো ছবি ফেরত দেয়নি।');
+      var bin = atob(b64.replace(/\s/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var b = 0; b < bin.length; b++) bytes[b] = bin.charCodeAt(b);
+      var blob = new Blob([bytes], { type: j.mimeType || 'image/jpeg' });
+      /* Phase 17-style failover note: the server tells us when a
+         fallback key was used — carry it on the blob like the other
+         engines so foNote2() can show it. */
+      if (j.fellBackFrom) { blob.usedKeyLabel = j.usedKeyLabel; blob.fellBackFrom = j.fellBackFrom; blob.fellBack = true; }
+      return blob;
+    });
+  }
+  /* Phase 20: Cloudflare key box — server-backed on desktop (keys live
+     in the voice server's .env; the browser only sees masked tokens +
+     plain Account IDs), desktop-only note on the hosted page. */
+  function refreshCloudflareKeys() {
+    var sel = $('cfKeySel2');
+    if (!sel) return;
+    var st = $('cfKeyState2');
+    if (!isDesktopHost()) {
+      sel.innerHTML = ''; sel.disabled = true;
+      if (st) st.textContent = 'ডেস্কটপ অ্যাপে key সংরক্ষণ করা যায়।';
+      return;
+    }
+    cfCall('/api/cloudflare/keys', 'GET', null, 10000).then(function (j) {
+      if (!j || j.ok === false) {
+        if (st) st.textContent = 'ডেস্কটপ সার্ভার থেকে key তালিকা আনা যায়নি: ' + ((j && j.error) || '');
+        return;
+      }
+      var keys = j.keys || [];
+      sel.innerHTML = '';
+      if (!keys.length) {
+        var o0 = document.createElement('option'); o0.value = '';
+        o0.textContent = 'কোনো key সংরক্ষিত নেই — উপরে Account ID + token দিয়ে যোগ করুন';
+        sel.appendChild(o0); sel.disabled = true;
+      } else {
+        sel.disabled = false;
+        keys.forEach(function (e) {
+          var o = document.createElement('option');
+          o.value = e.id;
+          o.textContent = e.label + ' (Account: ' + (e.accountId || '—') + ', ' + (e.masked || '') + ')' + (e.checkOk === true ? ' ✅' : e.checkOk === false ? ' ⚠️' : '');
+          if (e.id === j.activeId) o.selected = true;
+          sel.appendChild(o);
+        });
+      }
+      if (st) st.textContent = keys.length ? 'Key সংরক্ষিত আছে (এই PC-তে) — token দেখানো হয় না।' : 'কোনো key সংরক্ষিত নেই।';
+    }).catch(function (err) {
+      if (st) st.textContent = 'ডেস্কটপ সার্ভার পাওয়া যাচ্ছে না: ' + (err.message || err);
+    });
+  }
+  function wireCloudflareBox() {
+    var note = $('cfDesktopNote'), form = $('cfForm2');
+    var onDesk = isDesktopHost();
+    if (note) note.hidden = onDesk;
+    if (form) form.hidden = !onDesk;
+    if (!onDesk) return;
+    var modelSel = $('cfModelSel2');
+    if (modelSel) {
+      modelSel.value = cfModel();
+      modelSel.addEventListener('change', function () {
+        try { localStorage.setItem('mmvs-cloudflare-model', modelSel.value); } catch (e) {}
+      });
+    }
+    $('btnSaveCfKey2').addEventListener('click', function () {
+      var accountId = $('cfAccountId2').value.trim();
+      var key = $('cfKey2').value.trim();
+      if (!accountId || !key) { setStatus('Cloudflare Account ID ও API token — দুটোই লিখুন।', 'err'); return; }
+      setStatus('Cloudflare key সংরক্ষণ করা হচ্ছে…', 'busy');
+      cfCall('/api/cloudflare/keys', 'POST', { apiKey: key, accountId: accountId, label: $('cfKeyLabel2').value.trim() }, 15000).then(function (j) {
+        if (!j.ok) { setStatus('Cloudflare key যোগ হয়নি: ' + (j.error || ''), 'err'); return; }
+        $('cfKey2').value = ''; $('cfKeyLabel2').value = ''; $('cfAccountId2').value = '';
+        refreshCloudflareKeys();
+        setStatus('Cloudflare key যোগ হয়েছে — এখন সক্রিয়। যাচাই করা হচ্ছে…', 'ok');
+        /* Save is never blocked by a failed check — the key stays
+           saved with a ⚠️ badge and a warning. */
+        cfCall('/api/cloudflare/keys/check', 'POST', { key: key, accountId: accountId }, 30000).then(function (r) {
+          var el = $('cfKeyCheck2');
+          if (el) el.textContent = r.ok ? '✅ Key কাজ করছে' : '⚠️ যাচাই ব্যর্থ: ' + (r.message || '');
+          refreshCloudflareKeys();
+          setStatus(r.ok ? 'Cloudflare key যোগ হয়েছে — যাচাই হয়েছে, key কাজ করছে। ✅' : '⚠️ Cloudflare key সংরক্ষণ হয়েছে, কিন্তু যাচাই ব্যর্থ (' + (r.message || '') + ') — Account ID / token ঠিক আছে কি না দেখুন।', r.ok ? 'ok' : 'err');
+        }).catch(function (err) { var el = $('cfKeyCheck2'); if (el) el.textContent = '⚠️ যাচাই করা যায়নি: ' + (err.message || err); });
+      }).catch(function (err) { setStatus('Cloudflare key যোগ হয়নি: ' + (err.message || err), 'err'); });
+    });
+    $('btnCheckCfKey2').addEventListener('click', function () {
+      var id = $('cfKeySel2').value;
+      var el = $('cfKeyCheck2');
+      if (el) el.textContent = 'যাচাই করা হচ্ছে…';
+      var body;
+      if (id) body = { id: id };
+      else {
+        var k = $('cfKey2').value.trim();
+        if (!k) { setStatus('যাচাই করার মতো কোনো key নেই — উপরে key লিখুন বা তালিকা থেকে বাছুন।', 'err'); if (el) el.textContent = ''; return; }
+        body = { key: k, accountId: $('cfAccountId2').value.trim() };
+      }
+      cfCall('/api/cloudflare/keys/check', 'POST', body, 30000).then(function (r) {
+        if (el) el.textContent = r.ok ? '✅ Key কাজ করছে' : '⚠️ যাচাই ব্যর্থ: ' + (r.message || '');
+        refreshCloudflareKeys();
+        setStatus(r.ok ? 'Cloudflare key কাজ করছে ✅' : '⚠️ Cloudflare key যাচাই ব্যর্থ: ' + (r.message || ''), r.ok ? 'ok' : 'err');
+      }).catch(function (err) { if (el) el.textContent = '⚠️ যাচাই করা যায়নি: ' + (err.message || err); });
+    });
+    $('cfKeySel2').addEventListener('change', function () {
+      if (!$('cfKeySel2').value) return;
+      cfCall('/api/cloudflare/keys/active', 'POST', { id: $('cfKeySel2').value }, 15000).then(function (j) {
+        if (j && j.ok === false) { setStatus('সক্রিয় key বদলানো যায়নি: ' + (j.error || ''), 'err'); return; }
+        refreshCloudflareKeys();
+        setStatus('Cloudflare সক্রিয় key বদলানো হয়েছে।', 'ok');
+      }).catch(function (err) { setStatus('সক্রিয় key বদলানো যায়নি: ' + (err.message || err), 'err'); });
+    });
+    $('btnDelCfKey2').addEventListener('click', function () {
+      var id = $('cfKeySel2').value;
+      if (!id) { setStatus('মোছার মতো কোনো key নেই।', 'err'); return; }
+      if (!window.confirm('এই Cloudflare key-টি মুছে ফেলবেন?')) return;
+      cfCall('/api/cloudflare/keys/delete', 'POST', { id: id }, 15000).then(function (j) {
+        if (j && j.ok === false) { setStatus('Key মোছা যায়নি: ' + (j.error || ''), 'err'); return; }
+        refreshCloudflareKeys();
+        setStatus('Cloudflare key মোছা হয়েছে।', 'ok');
+      }).catch(function (err) { setStatus('Key মোছা যায়নি: ' + (err.message || err), 'err'); });
     });
   }
   /* Generate ONE reference image for a character from its description,
@@ -1556,7 +1928,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
       return;
     }
-    geminiImageBlob(prompt, [], '1:1').then(store)
+    /* Phase 20: Together (no reference yet — plain text-to-image) and
+       Cloudflare (desktop only; the error explains it on web). */
+    if (source === 'together') {
+      togetherImageBlobWithFailover(prompt, '').then(store)
+        .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
+      return;
+    }
+    if (source === 'cloudflare') {
+      cloudflareImageBlob(prompt, []).then(store)
+        .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
+      return;
+    }
+    geminiImageBlobWithFailover(prompt, [], '1:1').then(store)
       .catch(function (err) { finish(false, 'রেফারেন্স ছবি হয়নি: ' + (err.message || err)); });
   }
   /* Characters UI (Project card): name + free-text description +
@@ -2099,6 +2483,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        হলেই saveProjectNow() এটা যোগ করবে; ব্যর্থ হলে পিকারে ভূতুড়ে
        কার্ড দেখাবে না। */
     resetProjectState();
+    /* Phase 20: a new project defaults to Gemini image when a key is
+       saved (else Pollinations) — the previous project's saved choice
+       was already stored before the reset. */
+    setImgSourceRadio(defaultImageSource());
     $('projTitle').value = name;
     buildCastBox();
     renderScenes();
@@ -2460,6 +2848,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        scene prompt (guarded so a stored prompt never duplicates them). */
     var chClause = characterPromptClause(sc);
     if (chClause && base.indexOf(chClause) < 0) base += ', ' + chClause;
+    /* Phase 20: fixed character-consistency block, appended LAST
+       (after the verbatim descriptions). Skipped for Flow exports. */
+    var cb = characterConsistencyBlock(sc);
+    if (cb && base.indexOf(CHARACTER_BLOCK_MARKER) < 0) base += ', ' + cb;
     return base;
   }
   function pillFor(status) {
@@ -2626,7 +3018,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }
       /* Pollinations has no reference-image support — warn honestly. */
       if (imgSource() === 'pollinations' && (sc.charIds || []).length) {
-        chBox.appendChild(el('div', 'status err', '⚠ Pollinations-এ রেফারেন্স ছবি কাজ করে না — এই দৃশ্যের চরিত্র সব দৃশ্যে একইরকম নাও থাকতে পারে। একই চরিত্র নিশ্চিত করতে উপরে Gemini ছবি বাছুন ও চরিত্রের রেফারেন্স ছবি দিন।'));
+        chBox.appendChild(el('div', 'status err', '⚠ Pollinations-এ রেফারেন্স ছবি কাজ করে না — এই দৃশ্যের চরিত্র সব দৃশ্যে একইরকম নাও থাকতে পারে। একই চরিত্র নিশ্চিত করতে উপরে Gemini / Together ছবি বাছুন (ডেস্কটপ অ্যাপে Cloudflare-ও চলে) ও চরিত্রের রেফারেন্স ছবি দিন।'));
       }
       card.appendChild(chBox);
       /* Videosly-parity: word-level SFX — pick a word + SFX, it plays at
@@ -3529,10 +3921,44 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
     }
 
+    /* Phase 20: Together — FLUX.1 Kontext Pro with the character
+       reference as image_url, plus failover across saved keys. */
+    if (source === 'together') {
+      return togetherImageBlobWithFailover(prompt, firstRefDataUrl(sc)).then(function (blob) {
+        var note = foNote2(blob);
+        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        done();
+        if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
+      }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
+    }
+
+    /* Phase 20: Cloudflare Workers AI — desktop only (the page calls
+       the desktop studio forward; on the hosted page the error
+       explains that the desktop app is needed). */
+    if (source === 'cloudflare') {
+      return cfRefDataUrls(sc).then(function (refs) { return cloudflareImageBlob(prompt, refs); }).then(function (blob) {
+        var note = foNote2(blob);
+        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
+        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        done();
+        if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
+      }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
+    }
+
     /* gemini — Phase 19: reference images go as inlineData parts:
        the project-level reference first, then each selected
        character's reference image (image-to-image / Ingredients-style).
-       The prompt already carries the character descriptions verbatim. */
+       The prompt already carries the character descriptions verbatim.
+       Phase 20: wrapped in _withKeyFailover (was none). */
+    if (source !== 'gemini') {
+      /* Unknown saved choice (e.g. a future engine) — never silently
+         generate with another engine. */
+      sc.imgStatus = 'failed';
+      sc.imgError = 'অজানা ছবির মাধ্যম — উপরে একটি মাধ্যম বেছে নিন।';
+      done();
+      return Promise.resolve();
+    }
     var refParts = [];
     if (state.character.imageBase64) {
       refParts.push({ inlineData: { mimeType: state.character.imageMime || 'image/png', data: state.character.imageBase64 } });
@@ -3541,10 +3967,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var d = refDataFromDataUrl(c.refImage);
       if (d) refParts.push({ inlineData: { mimeType: c.refMime || 'image/jpeg', data: d } });
     });
-    return geminiImageBlob(prompt, refParts).then(function (blob) {
+    return geminiImageBlobWithFailover(prompt, refParts).then(function (blob) {
+      var note = foNote2(blob);
       if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
       sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
       done();
+      if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
     }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
   }
 
@@ -5553,7 +5981,18 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     document.querySelectorAll('input[name="voiceEngine"]').forEach(function (r) {
       r.addEventListener('change', function () { refreshKeyState(); saveProject(); });
     });
-    wireKeyBox2('gemini', 'geminiKey2', 'geminiKeyLabel2', 'geminiKeySel2', 'btnSaveKey2', 'btnDelGeminiKey2', 'Gemini', 'btnCheckGeminiKey2', 'geminiKeyCheck2');
+    wireKeyBox2('gemini', 'geminiKey2', 'geminiKeyLabel2', 'geminiKeySel2', 'btnSaveKey2', 'btnDelGeminiKey2', 'Gemini', 'btnCheckGeminiKey2', 'geminiKeyCheck2', function (entry) {
+      /* Phase 20: the FIRST Gemini key saved switches a FRESH project
+         to Gemini image (Nano Banana) — an existing project's saved
+         imgSource choice is never rewritten. */
+      if (TTS.getKeyEntries('gemini').length === 1 && !getActiveProjectId()) {
+        setImgSourceRadio('gemini');
+        refreshKeyState(); saveProject(); renderScenes();
+        setStatus('Gemini key যোগ হয়েছে — ছবি এখন Gemini (Nano Banana) দিয়ে বানানো হবে, চরিত্রের রেফারেন্স ছবিসহ।', 'ok');
+      }
+    });
+    wireKeyBox2('together', 'togetherKey2', 'togetherKeyLabel2', 'togetherKeySel2', 'btnSaveTogetherKey2', 'btnDelTogetherKey2', 'Together', 'btnCheckTogetherKey2', 'togetherKeyCheck2');
+    wireCloudflareBox();
     $('musicVol').addEventListener('input', function () {
       $('musicVolVal').textContent = $('musicVol').value + '%';
       saveProject();
@@ -5783,12 +6222,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (f) importProjectFile(f);
       this.value = '';
     });
+    /* Phase 20: remember whether a saved project exists BEFORE
+       restoreProject() applies it — the fresh-project image default
+       must never override a restored project's saved choice. */
+    var hadSavedProject = !!getActiveProjectId();
+    try { hadSavedProject = hadSavedProject || !!localStorage.getItem(PROJECT_KEY); } catch (e) {}
     var restored = restoreProject();
     buildCastBox(); /* after restore — restored cast names must show in the inputs */
     refreshKeyState();
     renderScenes();
     if (restored > 0) {
       setStatus('আগের প্রজেক্ট ফিরিয়ে আনা হয়েছে (' + restored + 'টি দৃশ্য)। ছবি ও আপলোড করা মিউজিক ফাইল সংরক্ষিত হয় না — একই seed + প্রম্পটে ছবি আবার বানালে একইরকম আসবে।', 'ok');
+    }
+    /* Phase 20: fresh page (no project was restored — hadSavedProject
+       was read before restoreProject) — default the image engine:
+       Gemini when a key is saved, else Pollinations with an honest
+       note. An existing project's saved choice is untouched. */
+    if (!hadSavedProject) {
+      setImgSourceRadio(defaultImageSource());
+      refreshKeyState();
+      if (!TTS.getGeminiKey()) setStatus('Gemini key নেই — ছবি Pollinations দিয়ে বানানো হবে; Pollinations-এ চরিত্র সব দৃশ্যে একইরকম থাকে না। Gemini key দিলে ছবি Gemini (Nano Banana) দিয়ে বানানো হবে।', 'ok');
     }
   }
 
