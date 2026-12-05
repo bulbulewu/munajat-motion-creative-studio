@@ -78,6 +78,13 @@ h1{background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:tex
 .card{position:relative;border-radius:24px !important;background:rgba(17,26,46,.85) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .card::before{content:'';position:absolute;top:0;left:28px;right:28px;height:1px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(20,184,166,.75),transparent);pointer-events:none}
 .btn{background:linear-gradient(135deg,#7c3aed,#0d9488)}
+/* -- Multi-project library (AI Video Maker) -- */
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.mp-card{border:1px solid var(--card-border);border-radius:12px;padding:10px 12px;background:rgba(15,23,42,.6)}
+.mp-card.active{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed inset}
+.mp-card b{font-size:14px}
+.mp-meta{font-size:12px;color:var(--text-muted);margin:4px 0 8px;line-height:1.6}
+.mp-badge{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:#059669;border-radius:99px;padding:1px 8px;margin-left:6px}
 .mm-rv{opacity:0;transform:translateY(18px) scale(.98);transition:opacity .6s ease,transform .6s cubic-bezier(.22,.61,.36,1)}
 .mm-rv-in{opacity:1;transform:translateY(0) scale(1)}
 .mm-rv-done{transition:none;transform:none}
@@ -215,6 +222,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
     আপস্কেল নেই। ভিডিও সাধারণত <b>WebM (VP9)</b> হয় — যে ব্রাউজারে MP4 রেকর্ড হয় (যেমন Safari) সেখানে MP4;
     রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়, কখনো MP4 বলে WebM দেওয়া হয় না।
+  </div>
+
+  <!-- 0. Project library (multi-project: many projects, autosave per project) -->
+  <div class="card" id="projectLibraryCard">
+    <h2>📁 আমার প্রজেক্টসমূহ — Project library</h2>
+    <div class="muted">একাধিক প্রজেক্ট সংরক্ষণ করা যায় — প্রতিটি প্রজেক্ট আলাদাভাবে অটোসেভ হয়। প্রজেক্ট বদলালে আগের প্রজেক্টটি আগে সংরক্ষণ করা হয়, তাই কোনো কাজ হারায় না। সবকিছু আপনার ব্রাউজারেই থাকে, কোথাও আপলোড হয় না।</div>
+    <div class="btnrow" style="margin-top:8px">
+      <button type="button" class="btn" id="btnCreateProject">➕ নতুন প্রজেক্ট</button>
+      <button type="button" class="btn ghost sm" id="btnExportProject">⬇ বর্তমান প্রজেক্ট ব্যাকআপ (JSON)</button>
+      <label class="btn ghost sm" style="cursor:pointer">⬆ ব্যাকআপ থেকে আনুন (JSON)<input type="file" id="importProjectFile" accept=".json,application/json" hidden></label>
+    </div>
+    <div id="projectPicker" style="margin-top:10px"></div>
+    <div class="muted" id="projectLibStatus"></div>
   </div>
 
   <!-- 1. Project settings -->
@@ -404,7 +424,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div class="btnrow">
       <button type="button" class="btn" id="btnSplitScenes">✂ দৃশ্যে ভাগ করুন (Split into scenes)</button>
       <button type="button" class="btn ghost" id="btnAddScene">+ দৃশ্য যোগ করুন</button>
-      <button type="button" class="btn ghost" id="btnNewProject">🗑 নতুন প্রজেক্ট (সংরক্ষিত প্রজেক্ট মুছে নতুন করে শুরু)</button>
+      <button type="button" class="btn ghost" id="btnNewProject">➕ নতুন প্রজেক্ট (আগের প্রজেক্ট লাইব্রেরিতে থাকবে)</button>
     </div>
     <div id="scenesList"></div>
   </div>
@@ -1451,20 +1471,428 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       })
     };
   }
+  /* Multi-project: প্রতিটি প্রজেক্ট নিজের key-তে সংরক্ষিত হয়
+     (mmvs-aivm-project-<id>), আর লাইব্রেরি ইনডেক্সে শুধু মেটাডেটা থাকে।
+     এতে এক প্রজেক্টের সংরক্ষণ অন্য প্রজেক্টকে ছুঁতে পারে না। */
   function saveProjectNow(withAudio) {
-    try {
-      var data = projectData();
-      if (!withAudio) data.scenes.forEach(function (s) { s.audioDataUrl = ''; });
-      localStorage.setItem(PROJECT_KEY, JSON.stringify(data));
-      return true;
-    } catch (e) {
-      if (withAudio) return saveProjectNow(false); /* quota: retry without audio */
+    mpLastStorageWarning = ''; /* নতুন চেষ্টা — আগের সতর্কবার্তা মুছে ফেলুন; ব্যর্থ হলে আবার বসবে */
+    var lib = getLibrary();
+    var data = projectData();
+    var id = lib.activeId;
+    var isNewEntry = false;
+    var pendingMeta = null;
+    if (!id) {
+      /* এখনো কোনো প্রজেক্ট খোলা নেই — খালি ডিফল্ট অবস্থায় ভূতুড়ে
+         ("ai-video", 0 দৃশ্য) প্রজেক্ট বানাবেন না; কিছু লেখা/দৃশ্য
+         থাকলেই প্রথম সংরক্ষণে এন্ট্রি বানান। */
+      var hasContent = (data.scenes && data.scenes.length > 0) ||
+        String(data.scriptText || '').trim() !== '' ||
+        String(data.title || '') !== 'ai-video';
+      if (!hasContent) return true;
+      id = newProjectId();
+      lib.activeId = id;
+      /* এন্ট্রি লেখা সফল হলেই লাইব্রেরিতে যোগ হবে — ব্যর্থ হলে
+         পিকারে ভূতুড়ে কার্ড দেখাবে না (storage-ই সত্য)। */
+      pendingMeta = projectMeta(id, data, Date.now());
+      isNewEntry = true;
+    }
+    var prevMeta = null;
+    lib.projects.forEach(function (p) { if (p.id === id) prevMeta = { name: p.name, scenes: p.scenes, seconds: p.seconds }; });
+    var strippedAudio = false;
+    var ok = writeProjectData(id, data, withAudio);
+    if (!ok && withAudio) {
+      /* Quota: audio ছাড়া আবার চেষ্টা করুন (আগের আচরণ) — তবে এবার জানিয়ে দিন। */
+      strippedAudio = true;
+      ok = writeProjectData(id, data, false);
+    }
+    if (!ok) {
+      warnStorage('⚠️ সংরক্ষণ হয়নি — ব্রাউজারের জায়গা (storage) শেষ হয়ে গেছে। ভয়েস মুছে আবার চেষ্টা করুন, অথবা প্রজেক্টটি JSON ব্যাকআপ হিসেবে ডাউনলোড করে রাখুন। কোনো পুরোনো প্রজেক্ট মোছা হয়নি।');
       return false;
     }
+    if (strippedAudio) warnStorage('⚠️ জায়গা কম থাকায় এই প্রজেক্টের ভয়েস অডিও সংরক্ষণ করা যায়নি — দৃশ্য ও সেটিংস সব সংরক্ষিত আছে। জায়গা খালি করে আবার সংরক্ষণ করুন, অথবা JSON ব্যাকআপ নিন।');
+    if (pendingMeta) lib.projects.push(pendingMeta);
+    var beforeCount = lib.projects.length;
+    updateProjectMeta(lib, id, data);
+    if (!saveLibrary(lib)) warnStorage('⚠️ প্রজেক্টের তথ্য সংরক্ষিত হয়েছে, কিন্তু প্রজেক্ট তালিকা আপডেট করা যায়নি (storage পূর্ণ)। পেজ রিলোড করলে তালিকাটি আবার তৈরি হবে।');
+    /* পিকারের কার্ড যেন পুরোনো নাম/দৃশ্য/সময় দেখিয়ে না থাকে: মেটাডেটা
+       বদলে গেলে পিকার আবার আঁকুন (শুধু তখনই — প্রতিবার নয়)। */
+    var cur = null;
+    lib.projects.forEach(function (p) { if (p.id === id) cur = p; });
+    if (isNewEntry || lib.projects.length > beforeCount ||
+        (prevMeta && cur && (cur.name !== prevMeta.name || cur.scenes !== prevMeta.scenes || cur.seconds !== prevMeta.seconds))) renderProjectPicker();
+    return true;
   }
   function saveProject() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { saveProjectNow(true); }, 300);
+  }
+
+  /* ================= Multi-project library =================
+     পুরোনো একক-প্রজেক্ট ফরম্যাট (PROJECT_KEY) থেকে নতুন লাইব্রেরিতে
+     যাওয়ার নিয়ম: লাইব্রেরি ইনডেক্সে শুধু মেটাডেটা (id, নাম, তারিখ,
+     দৃশ্য সংখ্যা, মোট সময়) থাকে; প্রতিটি প্রজেক্টের পুরো তথ্য থাকে
+     আলাদা key-তে (mmvs-aivm-project-<id>) — আগের projectData()
+     ফরম্যাটেই, তাই পুরোনো প্রজেক্ট হুবহু মাইগ্রেট হয়। ১০০% ক্লায়েন্ট-
+     সাইড (localStorage), কোনো সার্ভার নেই। ভয়েস অডিও data URL হিসেবে
+     দৃশ্যেই থাকে (আগের মতো); জায়গা শেষ হলে সংরক্ষণ ব্যর্থ হবে, তবে
+     চুপচাপ কিছু মোছা বা হারানো হবে না — বাংলায় সতর্কবার্তা দেখাবে। */
+  var LIBRARY_KEY = 'mmvs-aivm-library-v1';
+  var PROJECT_PREFIX = 'mmvs-aivm-project-';
+  var mpLib = null; /* লাইব্রেরির ইন-মেমরি ক্যাশ */
+  var mpLastStorageWarning = ''; /* শেষ storage সতর্কবার্তা — পিকার/স্ট্যাটাস যেন এটা মুছে না ফেলে */
+  function newProjectId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function projectStorageKey(id) { return PROJECT_PREFIX + id; }
+  function warnStorage(msg) {
+    mpLastStorageWarning = msg;
+    try { setStatus(msg, 'err'); } catch (e) {}
+    var st = $('projectLibStatus');
+    if (st) st.textContent = msg;
+  }
+  function loadLibrary() {
+    var lib = { v: 1, activeId: '', projects: [] };
+    try {
+      var raw = localStorage.getItem(LIBRARY_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.projects)) {
+          lib.activeId = parsed.activeId || '';
+          lib.projects = parsed.projects.filter(function (p) { return p && p.id; });
+        }
+      }
+    } catch (e) { /* ইনডেক্স নষ্ট — ensureLibrary() key থেকে আবার গড়বে */ }
+    return lib;
+  }
+  function getLibrary() { if (!mpLib) mpLib = loadLibrary(); return mpLib; }
+  function saveLibrary(lib) {
+    mpLib = lib;
+    try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(lib)); return true; } catch (e) { return false; }
+  }
+  function getActiveProjectId() { return getLibrary().activeId || ''; }
+  function setActiveProjectId(id) { var lib = getLibrary(); lib.activeId = id; saveLibrary(lib); }
+  function readProjectData(id) {
+    try {
+      var raw = localStorage.getItem(projectStorageKey(id));
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+  function writeProjectData(id, data, withAudio) {
+    try {
+      var copy = data;
+      if (!withAudio) {
+        copy = JSON.parse(JSON.stringify(data));
+        copy.scenes.forEach(function (s) { s.audioDataUrl = ''; });
+      }
+      localStorage.setItem(projectStorageKey(id), JSON.stringify(copy));
+      return true;
+    } catch (e) { return false; }
+  }
+  function projectTotalSeconds(data) {
+    var def = Math.max(2, Math.min(30, parseFloat(data.defaultSceneSecs) || 5));
+    var t = 0, scenes = data.scenes || [];
+    scenes.forEach(function (s, i) {
+      var d = (s.audioDuration && s.audioDuration > 0) ? Math.max(2, s.audioDuration) : def;
+      t += d;
+      if (i < scenes.length - 1) t -= (s.transition === 'cut' ? 0 : 0.5);
+    });
+    return Math.max(0, Math.round(t));
+  }
+  function projectMeta(id, data, createdAt) {
+    return { id: id, name: String((data.title || 'আমার প্রজেক্ট')).slice(0, 80),
+      createdAt: createdAt || Date.now(), updatedAt: Date.now(),
+      scenes: Array.isArray(data.scenes) ? data.scenes.length : 0,
+      seconds: projectTotalSeconds(data) };
+  }
+  function updateProjectMeta(lib, id, data) {
+    var found = null;
+    lib.projects.forEach(function (p) { if (p.id === id) found = p; });
+    if (!found) { lib.projects.push(projectMeta(id, data, Date.now())); return; }
+    found.name = String((data.title || found.name || 'আমার প্রজেক্ট')).slice(0, 80);
+    found.updatedAt = Date.now();
+    found.scenes = Array.isArray(data.scenes) ? data.scenes.length : 0;
+    found.seconds = projectTotalSeconds(data);
+  }
+  function migrateLegacyProject(lib) {
+    var raw = null;
+    try { raw = localStorage.getItem(PROJECT_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    var data = null;
+    try { data = JSON.parse(raw); } catch (e) { return false; }
+    if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) return false;
+    var id = newProjectId();
+    if (!writeProjectData(id, data, true) && !writeProjectData(id, data, false)) return false;
+    /* যাচাই: নতুন key থেকে পড়ে দেখুন — ঠিক থাকলেই পুরোনো key মুছুন। */
+    var check = readProjectData(id);
+    if (!check || check.scenes.length !== data.scenes.length) return false;
+    try { localStorage.removeItem(PROJECT_KEY); } catch (e) {}
+    var meta = projectMeta(id, data, data.savedAt || Date.now());
+    meta.createdAt = data.savedAt || Date.now();
+    meta.updatedAt = data.savedAt || Date.now();
+    lib.projects.push(meta);
+    lib.activeId = id;
+    return true;
+  }
+  function rebuildLibraryFromKeys(lib) {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(PROJECT_PREFIX) === 0) {
+          var id = k.slice(PROJECT_PREFIX.length);
+          if (lib.projects.some(function (p) { return p.id === id; })) continue;
+          var d = readProjectData(id);
+          if (d) lib.projects.push(projectMeta(id, d, d.savedAt || Date.now()));
+        }
+      }
+    } catch (e) {}
+  }
+  function ensureLibrary() {
+    var lib = getLibrary();
+    if (lib.projects.length === 0) {
+      var migrated = migrateLegacyProject(lib);
+      if (!migrated) rebuildLibraryFromKeys(lib);
+      if (lib.projects.length > 0) {
+        if (!lib.activeId) lib.activeId = lib.projects[0].id;
+        saveLibrary(lib);
+      }
+    }
+    return lib;
+  }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m > 0 ? bnNum(m) + ' মি ' : '') + bnNum(s) + ' সে';
+  }
+  function fmtDate(ts) {
+    try { return new Date(ts).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+    catch (e) { try { return new Date(ts).toLocaleString(); } catch (e2) { return ''; } }
+  }
+  function renderProjectPicker() {
+    var box = $('projectPicker');
+    if (!box) return;
+    var lib = getLibrary();
+    box.innerHTML = '';
+    var st = $('projectLibStatus');
+    if (st) st.textContent = mpLastStorageWarning ||
+      (lib.projects.length
+      ? ('মোট ' + bnNum(lib.projects.length) + 'টি প্রজেক্ট সংরক্ষিত আছে — সব আপনার ব্রাউজারেই থাকে, কোথাও আপলোড হয় না।')
+      : 'এখনো কোনো প্রজেক্ট সংরক্ষিত নেই — "➕ নতুন প্রজেক্ট" দিয়ে শুরু করুন।');
+    if (!lib.projects.length) return;
+    var grid = el('div', 'mp-grid');
+    lib.projects.forEach(function (p) {
+      var isActive = (p.id === lib.activeId);
+      var card = el('div', 'mp-card' + (isActive ? ' active' : ''));
+      var title = el('div', '');
+      title.appendChild(el('b', '', p.name || 'আমার প্রজেক্ট'));
+      if (isActive) title.appendChild(el('span', 'mp-badge', 'খোলা আছে'));
+      card.appendChild(title);
+      var meta = el('div', 'mp-meta');
+      meta.appendChild(el('div', '', bnNum(p.scenes || 0) + 'টি দৃশ্য · মোট ' + fmtDuration(p.seconds || 0)));
+      meta.appendChild(el('div', '', 'শেষ সম্পাদনা: ' + fmtDate(p.updatedAt || p.createdAt)));
+      card.appendChild(meta);
+      var row = el('div', 'btnrow');
+      var bOpen = el('button', 'btn sm', isActive ? '✓ খোলা আছে' : '📂 খুলুন');
+      bOpen.type = 'button';
+      if (isActive) bOpen.disabled = true;
+      else bOpen.addEventListener('click', function () { openProject(p.id); });
+      row.appendChild(bOpen);
+      var bDup = el('button', 'btn ghost sm', '📋 নকল করুন'); bDup.type = 'button';
+      bDup.addEventListener('click', function () { duplicateProject(p.id); });
+      row.appendChild(bDup);
+      var bRen = el('button', 'btn ghost sm', '✏️ নাম বদলান'); bRen.type = 'button';
+      bRen.addEventListener('click', function () { renameProject(p.id); });
+      row.appendChild(bRen);
+      var bExp = el('button', 'btn ghost sm', '⬇ JSON'); bExp.type = 'button';
+      bExp.addEventListener('click', function () { exportProject(p.id); });
+      row.appendChild(bExp);
+      var bDel = el('button', 'btn ghost sm', '🗑 মুছুন'); bDel.type = 'button';
+      bDel.style.color = '#fca5a5';
+      bDel.addEventListener('click', function () { deleteProject(p.id); });
+      row.appendChild(bDel);
+      card.appendChild(row);
+      grid.appendChild(card);
+    });
+    box.appendChild(grid);
+  }
+  function openProject(id) {
+    if (id === getActiveProjectId()) return;
+    if (!saveProjectNow(true)) return; /* বর্তমান প্রজেক্ট সংরক্ষণ করা যায়নি — বদলাবেন না (তথ্য হারাবে) */
+    var data = readProjectData(id);
+    if (!data) {
+      setStatus('প্রজেক্টটি খোলা যায়নি — সংরক্ষিত তথ্য পাওয়া যায়নি।', 'err');
+      renderProjectPicker();
+      return;
+    }
+    setActiveProjectId(id);
+    applyProjectData(data);
+    buildCastBox();
+    renderScenes();
+    refreshKeyState();
+    renderProjectPicker();
+    setStatus('প্রজেক্ট খোলা হয়েছে: ' + (data.title || ''), 'ok');
+  }
+  function duplicateProject(id) {
+    var data = readProjectData(id);
+    if (!data) { setStatus('নকল করা যায়নি — প্রজেক্টের তথ্য পাওয়া যায়নি।', 'err'); return; }
+    var lib = getLibrary();
+    var copy = JSON.parse(JSON.stringify(data));
+    var baseName = (data.title || 'আমার প্রজেক্ট') + ' (কপি)';
+    copy.title = baseName.slice(0, 80);
+    copy.savedAt = Date.now();
+    var newId = newProjectId();
+    if (!writeProjectData(newId, copy, true) && !writeProjectData(newId, copy, false)) {
+      warnStorage('⚠️ নকল করা যায়নি — ব্রাউজারের জায়গা (storage) শেষ হয়ে গেছে।');
+      return;
+    }
+    lib.projects.push(projectMeta(newId, copy, Date.now()));
+    saveLibrary(lib);
+    renderProjectPicker();
+    setStatus('নকল তৈরি হয়েছে: ' + copy.title, 'ok');
+  }
+  function renameProject(id) {
+    var lib = getLibrary();
+    var found = null;
+    lib.projects.forEach(function (p) { if (p.id === id) found = p; });
+    if (!found) return;
+    var name = prompt('প্রজেক্টের নতুন নাম দিন:', found.name || '');
+    if (name === null) return;
+    name = String(name).trim().slice(0, 80);
+    if (!name) { setStatus('নাম খালি রাখা যায় না — নাম বদলানো হয়নি।', 'err'); return; }
+    found.name = name;
+    found.updatedAt = Date.now();
+    var data = readProjectData(id);
+    if (data) { data.title = name; writeProjectData(id, data, true); }
+    if (id === lib.activeId) { $('projTitle').value = name; saveProjectNow(true); }
+    saveLibrary(lib);
+    renderProjectPicker();
+    setStatus('নাম বদলানো হয়েছে: ' + name, 'ok');
+  }
+  function deleteProject(id) {
+    var lib = getLibrary();
+    var found = null;
+    lib.projects.forEach(function (p) { if (p.id === id) found = p; });
+    if (!found) return;
+    if (!confirm('"' + (found.name || 'আমার প্রজেক্ট') + '" প্রজেক্টটি মুছে ফেলবেন? এই প্রজেক্টের সব দৃশ্য, ভয়েস ও সেটিংস মুছে যাবে। (JSON ব্যাকআপ থাকলে পরে ফিরিয়ে আনা যাবে।)')) return;
+    var wasActive = (id === lib.activeId);
+    try { localStorage.removeItem(projectStorageKey(id)); } catch (e) {}
+    lib.projects = lib.projects.filter(function (p) { return p.id !== id; });
+    if (wasActive) {
+      if (lib.projects.length) {
+        lib.activeId = lib.projects[0].id;
+        var data = readProjectData(lib.activeId);
+        if (data) { applyProjectData(data); buildCastBox(); renderScenes(); refreshKeyState(); }
+      } else {
+        lib.activeId = '';
+        resetProjectState();
+        $('projTitle').value = 'ai-video';
+        buildCastBox();
+        renderScenes();
+      }
+    }
+    saveLibrary(lib);
+    renderProjectPicker();
+    setStatus('প্রজেক্ট মুছে ফেলা হয়েছে: ' + (found.name || ''), 'ok');
+  }
+  function exportProject(id) {
+    var data = null;
+    var lib = getLibrary();
+    if (id === lib.activeId) { saveProjectNow(true); data = projectData(); }
+    else data = readProjectData(id);
+    if (!data) { setStatus('ব্যাকআপ নেওয়া যায়নি — প্রজেক্টের তথ্য পাওয়া যায়নি।', 'err'); return; }
+    var backup = { app: 'munajat-ai-video-maker', kind: 'project-backup', v: 1,
+      exportedAt: Date.now(), project: data };
+    var fname = 'ai-video-project-' + String(data.title || 'project').replace(/[^\w\u0980-\u09FF\-]+/g, '-').slice(0, 60) + '.json';
+    downloadText(JSON.stringify(backup, null, 2), fname, 'application/json');
+    setStatus('ব্যাকআপ ডাউনলোড হয়েছে: ' + fname, 'ok');
+  }
+  function importProjectFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var backup = null;
+      try { backup = JSON.parse(reader.result); } catch (e) { backup = null; }
+      var data = backup && (backup.project || backup);
+      if (!data || (data.v !== 1 && data.v !== 2) || !Array.isArray(data.scenes)) {
+        setStatus('এই ফাইলটি AI Video Maker-এর প্রজেক্ট ব্যাকআপ নয় — আমদানি করা যায়নি।', 'err');
+        return;
+      }
+      if (!saveProjectNow(true)) return; /* বর্তমান প্রজেক্ট সংরক্ষণ করা যায়নি — আমদানি করবেন না */
+      var lib = getLibrary();
+      var name = String(data.title || 'আমদানি করা প্রজেক্ট').slice(0, 80);
+      if (lib.projects.some(function (p) { return p.name === name; })) name = (name + ' (আমদানি)').slice(0, 80);
+      data.title = name;
+      data.savedAt = Date.now();
+      var id = newProjectId();
+      if (!writeProjectData(id, data, true) && !writeProjectData(id, data, false)) {
+        warnStorage('⚠️ আমদানি করা যায়নি — ব্রাউজারের জায়গা (storage) শেষ হয়ে গেছে।');
+        return;
+      }
+      lib.projects.push(projectMeta(id, data, Date.now()));
+      lib.activeId = id;
+      saveLibrary(lib);
+      applyProjectData(data);
+      buildCastBox();
+      renderScenes();
+      refreshKeyState();
+      renderProjectPicker();
+      setStatus('ব্যাকআপ থেকে প্রজেক্ট আনা হয়েছে: ' + name, 'ok');
+    };
+    reader.onerror = function () { setStatus('ফাইলটি পড়া যায়নি — আবার চেষ্টা করুন।', 'err'); };
+    reader.readAsText(file);
+  }
+  function resetProjectState() {
+    state.scenes = []; state.imgSeed = 0;
+    state.character = { imageBase64: '', imageMime: '', name: '' };
+    state.music = { blob: null, name: '', url: '' };
+    state.cast = [{ name: '', desc: '', skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#e0ac69', clothes: '#3b6ea5', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }];
+    state.watermark = { img: null, blob: null, name: '', pos: 'top-left' };
+    state.captionStyle = 'classic';
+    state.showSafeZones = false;
+    if ($('showSafeZones')) $('showSafeZones').checked = false;
+    state.dualCaptions = false;
+    if ($('dualCaptionsChk')) $('dualCaptionsChk').checked = false;
+    $('scriptText').value = '';
+    $('charDesc').value = CHARACTER_DEFAULT;
+    $('imgSeedInput').value = ''; $('musicLib').value = '';
+    $('musicVol').value = '15'; $('musicVolVal').textContent = '15%';
+    $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।';
+    $('refImage').value = ''; $('refPreview').style.display = 'none';
+    if ($('watermarkFile')) $('watermarkFile').value = '';
+    if ($('watermarkName')) $('watermarkName').textContent = 'কোনো লোগো দেওয়া হয়নি।';
+    if ($('watermarkPos')) $('watermarkPos').value = 'top-left';
+    if ($('dialogueMode')) $('dialogueMode').checked = false;
+    if ($('voiceSpeed')) { $('voiceSpeed').value = '1'; updateSpeedLabel(); }
+    setCaptionStyle('classic');
+  }
+  function createNewProject() {
+    if (!saveProjectNow(true)) return; /* বর্তমান প্রজেক্ট সংরক্ষণ করা যায়নি — নতুন বানাবেন না (তথ্য হারাবে) */
+    var lib = getLibrary();
+    var prevActiveId = lib.activeId;
+    var n = lib.projects.length + 1, name = 'প্রজেক্ট ' + bnNum(n);
+    while (lib.projects.some(function (p) { return p.name === name; })) { n++; name = 'প্রজেক্ট ' + bnNum(n); }
+    var id = newProjectId();
+    lib.activeId = id;
+    /* এন্ট্রি এখনই লাইব্রেরিতে যোগ করা হয় না — নিচের সংরক্ষণ সফল
+       হলেই saveProjectNow() এটা যোগ করবে; ব্যর্থ হলে পিকারে ভূতুড়ে
+       কার্ড দেখাবে না। */
+    resetProjectState();
+    $('projTitle').value = name;
+    buildCastBox();
+    renderScenes();
+    if (!saveProjectNow(true)) {
+      /* নতুন প্রজেক্ট সংরক্ষণ হয়নি — আগের প্রজেক্টে ফিরে যান। */
+      lib.activeId = prevActiveId;
+      var prev = prevActiveId ? readProjectData(prevActiveId) : null;
+      if (prev) { applyProjectData(prev); buildCastBox(); renderScenes(); refreshKeyState(); }
+      else { resetProjectState(); $('projTitle').value = 'ai-video'; buildCastBox(); renderScenes(); }
+      saveLibrary(lib);
+      renderProjectPicker();
+      return;
+    }
+    renderProjectPicker();
+    if (mpLastStorageWarning) warnStorage(mpLastStorageWarning);
+    else setStatus('নতুন প্রজেক্ট তৈরি হয়েছে: ' + name + '। আগের প্রজেক্ট লাইব্রেরিতে সংরক্ষিত আছে।', 'ok');
   }
   function dataUrlToBlob(dataUrl) {
     var parts = dataUrl.split(',');
@@ -1475,12 +1903,17 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return new Blob([bytes], { type: (mime && mime[1]) || 'audio/mpeg' });
   }
   function restoreProject() {
-    var raw = null;
-    try { raw = localStorage.getItem(PROJECT_KEY); } catch (e) { return 0; }
-    if (!raw) return 0;
-    var data;
-    try { data = JSON.parse(raw); } catch (e) { return 0; }
+    ensureLibrary();
+    var data = null, id = getActiveProjectId();
+    if (id) data = readProjectData(id);
+    if (!data) {
+      /* Fallback: পুরোনো একক-প্রজেক্ট ফরম্যাট (মাইগ্রেশন হয়নি বা ব্যর্থ হয়েছে) — আগের মতোই খুলুন। */
+      try { var raw = localStorage.getItem(PROJECT_KEY); if (raw) data = JSON.parse(raw); } catch (e) {}
+    }
     if (!data || (data.v !== 1 && data.v !== 2) || !data.scenes) return 0;
+    return applyProjectData(data);
+  }
+  function applyProjectData(data) {
     try {
       $('projTitle').value = data.title || 'ai-video';
       if (data.aspect) $('aspectSel').value = data.aspect;
@@ -4825,35 +5258,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var fld = $(id);
       if (fld) fld.addEventListener('change', saveProject);
     });
-    $('btnNewProject').addEventListener('click', function () {
-      if (!confirm('বর্তমান প্রজেক্টটি মুছে নতুন করে শুরু করবেন? সংরক্ষিত প্রজেক্টটিও মুছে যাবে।')) return;
-      try { localStorage.removeItem(PROJECT_KEY); } catch (e) {}
-      state.scenes = []; state.imgSeed = 0;
-      state.character = { imageBase64: '', imageMime: '', name: '' };
-      state.music = { blob: null, name: '', url: '' };
-      state.cast = [{ name: '', desc: '', skin: '#e0ac69', clothes: '#2e7d6b', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#e0ac69', clothes: '#3b6ea5', headwear: 'topi', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#c68642', clothes: '#7a4a8a', headwear: 'hijab', faceless: false, expression: 'smile' }, { name: '', desc: '', skin: '#f2c9a0', clothes: '#b3541e', headwear: 'cap', faceless: false, expression: 'neutral' }];
-      state.watermark = { img: null, blob: null, name: '', pos: 'top-left' };
-      state.captionStyle = 'classic';
-      state.showSafeZones = false;
-      if ($('showSafeZones')) $('showSafeZones').checked = false;
-      buildCastBox();
-      state.dualCaptions = false;
-      if ($('dualCaptionsChk')) $('dualCaptionsChk').checked = false;
-      $('projTitle').value = 'ai-video'; $('scriptText').value = '';
-      $('charDesc').value = CHARACTER_DEFAULT;
-      $('imgSeedInput').value = ''; $('musicLib').value = '';
-      $('musicVol').value = '15'; $('musicVolVal').textContent = '15%'; /* Fix v3.0.1: new project starts at the 15% default. */
-      $('musicName').textContent = 'কোনো মিউজিক বাছা হয়নি।';
-      $('refImage').value = ''; $('refPreview').style.display = 'none';
-      if ($('watermarkFile')) $('watermarkFile').value = '';
-      if ($('watermarkName')) $('watermarkName').textContent = 'কোনো লোগো দেওয়া হয়নি।';
-      if ($('watermarkPos')) $('watermarkPos').value = 'top-left';
-      if ($('dialogueMode')) $('dialogueMode').checked = false;
-      if ($('voiceSpeed')) { $('voiceSpeed').value = '1'; updateSpeedLabel(); }
-      setCaptionStyle('classic');
-      renderScenes();
-      setStatus('নতুন প্রজেক্ট শুরু হয়েছে।', 'ok');
-    });
+    /* Multi-project: "নতুন প্রজেক্ট" এখন আগের প্রজেক্ট মুছে না — লাইব্রেরিতে নতুন প্রজেক্ট বানায় (আগেরটা সংরক্ষিত থাকে)। */
+    $('btnNewProject').addEventListener('click', function () { createNewProject(); });
     window.addEventListener('beforeunload', function () { saveProjectNow(true); });
     /* Fix R3-2: warm up speechSynthesis voices early — getVoices() is
        empty until the browser loads them; calling it + listening for
@@ -4864,6 +5270,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         window.speechSynthesis.addEventListener('voiceschanged', function () {});
       }
     } catch (e) {}
+    /* Multi-project: লাইব্রেরি তৈরি/মাইগ্রেট করুন (পুরোনো প্রজেক্ট থাকলে প্রথম প্রজেক্ট হিসেবে আনুন), পিকার দেখান, বোতামগুলো বাঁধুন। */
+    ensureLibrary();
+    renderProjectPicker();
+    $('btnCreateProject').addEventListener('click', function () { createNewProject(); });
+    $('btnExportProject').addEventListener('click', function () { exportProject(getActiveProjectId()); });
+    $('importProjectFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (f) importProjectFile(f);
+      this.value = '';
+    });
     var restored = restoreProject();
     buildCastBox(); /* after restore — restored cast names must show in the inputs */
     refreshKeyState();
