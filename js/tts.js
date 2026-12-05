@@ -1708,14 +1708,23 @@
   }
 
   /* ---------- IndexedDB: share voice audio with the AI Video Maker ---------- */
+  /* Phase 23 (Fix 2c): DB version 2 — adds the 'images' store for
+     AI Video Maker scene images (same DB as the saved voices, so one
+     open covers both). onupgradeneeded creates each store only if
+     missing, so a v1 database keeps its saved voices untouched. */
   var DB_NAME = 'munajat-web-v2';
   var DB_STORE = 'voices';
+  var DB_VERSION = 2;
+  var DB_IMAGE_STORE = 'images';
   function openDb() {
     return new Promise(function (resolve, reject) {
-      var req = indexedDB.open(DB_NAME, 1);
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = function () {
         if (!req.result.objectStoreNames.contains(DB_STORE)) {
           req.result.createObjectStore(DB_STORE, { keyPath: 'id' });
+        }
+        if (!req.result.objectStoreNames.contains(DB_IMAGE_STORE)) {
+          req.result.createObjectStore(DB_IMAGE_STORE, { keyPath: 'id' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };

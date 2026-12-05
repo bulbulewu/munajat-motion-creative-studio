@@ -359,10 +359,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <label>ছবি বানানোর মাধ্যম / Image generation — প্রজেক্টের জন্য একটি বেছে নিন</label>
     <div class="radio-row">
       <label><input type="radio" name="imgSource" value="pollinations" checked> Pollinations.ai — FREE (কোনো key লাগে না; চরিত্র একই থাকে না)</label>
-      <label><input type="radio" name="imgSource" value="gemini"> Gemini image (Nano Banana) — চরিত্রের রেফারেন্স ছবি যায়, একই চরিত্র থাকে (আপনার নিজের key — BYOK, ব্যবহার অনুযায়ী চার্জ হতে পারে)</label>
+      <label><input type="radio" name="imgSource" value="gemini"> Gemini image (Nano Banana) — চরিত্রের রেফারেন্স ছবি যায়, একই চরিত্র থাকে (আপনার নিজের key — BYOK, ফ্রি টিয়ারে ফ্রি; কোটার বাইরে চার্জ হতে পারে)</label>
       <label><input type="radio" name="imgSource" value="together"> Together AI (FLUX Kontext) — চরিত্রের রেফারেন্স ছবি যায় (PAID — key পেতে $25 কিনতে হয়, কোনো ফ্রি ক্রেডিট নেই)</label>
       <label><input type="radio" name="imgSource" value="cloudflare"> Cloudflare Workers AI (FLUX.2) — চরিত্রের রেফারেন্স ছবি যায়, ফ্রি (দিনে ১০,০০০ Neurons; শুধু ডেস্কটপ অ্যাপে)</label>
       <label><input type="radio" name="imgSource" value="flow"> Google Flow — FREE (guided / নিজে বানিয়ে আনবেন)</label>
+      <label><input type="radio" name="imgSource" value="artistly"> Artistly (Premium — আপনার কেনা অ্যাপ) — Consistent Character-এ রেফারেন্স ছবি যায়, একই চরিত্র থাকে (PAID — কোনো API নেই, guided)</label>
     </div>
 
     <div id="geminiKeyBox2" hidden>
@@ -436,6 +437,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <button type="button" class="btn ghost sm" id="btnExportFlowTxt">সব প্রম্পট ডাউনলোড (.txt)</button>
           <button type="button" class="btn ghost sm" id="btnExportFlowMd">সব প্রম্পট ডাউনলোড (.md)</button>
         </div>
+      </div>
+    </div>
+
+    <div id="artistlySourceBox" hidden>
+      <div class="note" style="margin-top:10px">
+        <b>Artistly-তে কোনো API নেই</b> — তাই ছবি এখানে অটোমেটিক বানানো যায় না। আপনার কেনা Artistly Premium অ্যাপে
+        (Consistent Character-এ রেফারেন্স ছবি দিয়ে) নিজে ছবি বানিয়ে, সেই ছবি এখানে আপলোড করতে হয়।
+        ইমেইল/পাসওয়ার্ড এখানে কখনো চাওয়া হয় না — Artistly-তে লগইন করবেন Artistly-র নিজের সাইটে।
+        <div class="btnrow">
+          <button type="button" class="btn ghost sm" id="btnExportArtistlyTxt">সব প্রম্পট ডাউনলোড (.txt)</button>
+          <button type="button" class="btn ghost sm" id="btnExportArtistlyMd">সব প্রম্পট ডাউনলোড (.md)</button>
+        </div>
+        <div class="muted" id="artistlySteps"></div>
       </div>
     </div>
 
@@ -1031,6 +1045,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   function bnNum(n) {
     return String(n).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[+d]; });
   }
+  /* Phase 23 (Fix 2d): duration-mismatch tolerance — 1 second, flat.
+     The old max(2s, 5%) floor silently passed a 1–2s shortfall
+     (6.0s planned, ~4.5s in the file). Encoder padding is ~0.1s,
+     so anything over 1s is a real problem, not rounding. */
+  var DURATION_MISMATCH_TOLERANCE_SECS = 1;
+  function durationMismatchTolerance(total) { return DURATION_MISMATCH_TOLERANCE_SECS; }
+  /* "আসল দৈর্ঘ্য: ৫.৯ সেকেন্ড" — Bengali digits, one decimal. Pure;
+     unit-tested in phase23-tests.js. */
+  function formatDurationSecs(d) { return bnNum(Number(d).toFixed(1)) + ' সেকেন্ড'; }
   /* Fix 1b: count voices honestly — never claim "সব ভয়েস তৈরি!" when some failed. */
   function voiceCounts() {
     var done = 0, failed = 0, none = 0;
@@ -1530,6 +1553,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('cloudflareKeyBox2').hidden = imgSource() !== 'cloudflare';
     if (imgSource() === 'cloudflare') refreshCloudflareKeys();
     $('flowSourceBox').hidden = imgSource() !== 'flow';
+    $('artistlySourceBox').hidden = imgSource() !== 'artistly';
     $('geminiVoiceBox2').hidden = eng !== 'gemini';
     $('elevenKeyBox2').hidden = eng !== 'elevenlabs';
     $('elevenVoiceBox2').hidden = eng !== 'elevenlabs';
@@ -2000,6 +2024,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (!desc) { setStatus('আগে চরিত্রের বর্ণনা লিখুন — সেটাই ছবির প্রম্পট হবে।', 'err'); return; }
     var source = imgSource();
     if (source === 'flow') { setStatus('Flow-তে কোনো API নেই — Flow-তে ছবি বানিয়ে "আপলোড" দিয়ে আনুন।', 'err'); return; }
+    if (source === 'artistly') { setStatus('Artistly-তে কোনো API নেই — Artistly-তে ছবি বানিয়ে "আপলোড" দিয়ে আনুন।', 'err'); return; }
     var styleTxt = (STYLE_SUFFIX[$('styleSel').value] || '').replace(/^,\s*/, '');
     /* Phase 21 (Bug 7d): রেফারেন্স প্রতিকৃতিতেও একই canonical পরিচয়
        (নাম + বর্ণনা + same-character) — শুধু খালি বর্ণনা নয়। */
@@ -2162,10 +2187,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       cast: state.cast.map(function (c) { var n = normChar(c); return { name: c.name, desc: c.desc, skin: n.skin, clothes: n.clothes, headwear: n.headwear, faceless: n.faceless, expression: n.expression }; }),
       scriptText: $('scriptText').value,
       scenes: state.scenes.map(function (sc) {
-        return { narration: sc.narration, narrationEn: sc.narrationEn || '', prompt: sc.prompt, motion: sc.motion,
+        return { id: sc.id, narration: sc.narration, narrationEn: sc.narrationEn || '', prompt: sc.prompt, motion: sc.motion,
                  visual: sc.visual || 'image',
                  transition: sc.transition, audioDuration: sc.audioDuration || 0,
                  audioDataUrl: sc.audioDataUrl || '',
+                 /* Phase 23 (Fix 2c): ছবির blob নয় — শুধু স্থায়ী id
+                    (IndexedDB key-র অংশ) + আগে ছবি ছিল কি না (Pollinations
+                    ফলব্যাক শুধু তখনই চেষ্টা করে)। data URL নয়, কোটা নিরাপদ। */
+                 hadImage: !!sc.imgBlob,
                  faceless: !!sc.faceless, castIdx: sc.castIdx != null ? sc.castIdx : -1,
                  charIds: (sc.charIds || []).slice(),
                  sfx: sc.sfx || 'none', voiceId: sc.voiceId || '',
@@ -2443,6 +2472,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
   function openProject(id) {
     if (id === getActiveProjectId()) return;
+    /* Phase 23 (Fix 2c): IndexedDB বন্ধ থাকলে বর্তমান প্রজেক্টের
+       in-memory ছবি বদলে হারাবে — বদলের আগেই জেনে রাখুন, খোলার পর
+       স্ট্যাটাসে জানানো হবে (বদল আটকানো হবে না)। */
+    var atRisk = outgoingImagesAtRisk();
     if (!saveProjectNow(true)) return; /* বর্তমান প্রজেক্ট সংরক্ষণ করা যায়নি — বদলাবেন না (তথ্য হারাবে) */
     var data = readProjectData(id);
     if (!data) {
@@ -2452,12 +2485,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }
     clearRenderState(); /* Phase 21 (Bug 4+5): পুরোনো প্রজেক্টের রেন্ডার নতুন প্রজেক্টে নয় */
     setActiveProjectId(id);
-    applyProjectData(data);
+    applyProjectData(data, id);
     buildCastBox();
     renderScenes();
     refreshKeyState();
     renderProjectPicker();
-    setStatus('প্রজেক্ট খোলা হয়েছে: ' + (data.title || ''), 'ok');
+    setStatus('প্রজেক্ট খোলা হয়েছে: ' + (data.title || '') + (atRisk ? '। ⚠ IndexedDB বন্ধ থাকায় আগের প্রজেক্টের ছবি সংরক্ষিত হয়নি — সেগুলো আবার বানাতে হবে।' : ''), atRisk ? 'err' : 'ok');
   }
   function duplicateProject(id) {
     var data = readProjectData(id);
@@ -2515,6 +2548,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     lib.projects.forEach(function (p) { if (p.id === id) found = p; });
     if (!found) return;
     var wasActive = (id === lib.activeId);
+    /* Phase 23 (Fix 2c): প্রজেক্টের সংরক্ষিত ছবিও মুছুন (শুধু এই
+       প্রজেক্টের — অন্য প্রজেক্টের ছবি ছোঁয়া হয় না)। */
+    deleteProjectImages(id);
     /* Phase 21 (Bug 4+5): খোলা প্রজেক্ট মুছলে তার রেন্ডারও মুছুন —
        অন্য প্রজেক্ট মুছলে বর্তমান রেন্ডার ছোঁয়া হবে না। */
     if (wasActive) clearRenderState();
@@ -2525,7 +2561,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (lib.projects.length) {
         lib.activeId = lib.projects[0].id;
         var data = readProjectData(lib.activeId);
-        if (data) { applyProjectData(data); buildCastBox(); renderScenes(); refreshKeyState(); openedName = data.title || ''; }
+        if (data) { applyProjectData(data, lib.activeId); buildCastBox(); renderScenes(); refreshKeyState(); openedName = data.title || ''; }
       } else {
         lib.activeId = '';
         resetProjectState();
@@ -2576,7 +2612,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       lib.activeId = id;
       saveLibrary(lib);
       clearRenderState(); /* Phase 21 (Bug 4+5) */
-      applyProjectData(data);
+      applyProjectData(data, id);
       buildCastBox();
       renderScenes();
       refreshKeyState();
@@ -2588,6 +2624,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
   function resetProjectState() {
     clearRenderState(); /* Phase 21 (Bug 4+5) */
+    /* Phase 23 (Fix 2c): দৃশ্য খালি করার আগে ছবির object URL revoke করুন। */
+    (state.scenes || []).forEach(function (old) { if (old.imgUrl) { try { URL.revokeObjectURL(old.imgUrl); } catch (e) {} } });
     state.scenes = []; state.imgSeed = 0;
     state.characters = [];
     if ($('resSel')) $('resSel').value = '1080p';
@@ -2637,7 +2675,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       /* নতুন প্রজেক্ট সংরক্ষণ হয়নি — আগের প্রজেক্টে ফিরে যান। */
       lib.activeId = prevActiveId;
       var prev = prevActiveId ? readProjectData(prevActiveId) : null;
-      if (prev) { applyProjectData(prev); buildCastBox(); renderScenes(); refreshKeyState(); }
+      if (prev) { applyProjectData(prev, prevActiveId); buildCastBox(); renderScenes(); refreshKeyState(); }
       else { resetProjectState(); $('projTitle').value = 'ai-video'; buildCastBox(); renderScenes(); }
       saveLibrary(lib);
       renderProjectPicker();
@@ -2665,10 +2703,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       try { var raw = localStorage.getItem(PROJECT_KEY); if (raw) data = JSON.parse(raw); } catch (e) {}
     }
     if (!data || (data.v !== 1 && data.v !== 2 && data.v !== 3) || !data.scenes) return 0;
-    return applyProjectData(data);
+    return applyProjectData(data, id);
   }
-  function applyProjectData(data) {
+  function applyProjectData(data, projectId) {
     try {
+      /* Phase 23 (Fix 2c): পুরোনো প্রজেক্টের ছবির object URL revoke
+         করুন (আগে switch-এ revoke হতো না — ছোট memory leak)। */
+      (state.scenes || []).forEach(function (old) { if (old.imgUrl) { try { URL.revokeObjectURL(old.imgUrl); } catch (e) {} } });
       $('projTitle').value = data.title || 'ai-video';
       if (data.aspect) $('aspectSel').value = data.aspect;
       if (data.style) $('styleSel').value = data.style;
@@ -2719,6 +2760,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (data.scriptText != null) $('scriptText').value = data.scriptText;
       state.scenes = data.scenes.map(function (s) {
         var sc = newScene(s.narration || '');
+        /* Phase 23 (Fix 2c): স্থায়ী দৃশ্য id ফিরিয়ে আনুন (IndexedDB
+           key-র অংশ) — পুরোনো save-এ id নেই, তখন newScene-এর নতুন id-ই
+           থাকে, পরের সংরক্ষণে স্থায়ী হয়। sceneSeq-কে max-এ তুলুন,
+           যাতে নতুন দৃশ্যের id পুরোনো id-র সঙ্গে না মেশে। */
+        if (s.id != null) sc.id = s.id;
+        if (sc.id > state.sceneSeq) state.sceneSeq = sc.id;
+        sc.hadImage = !!s.hadImage;
         sc.prompt = s.prompt || ''; sc.narrationEn = s.narrationEn || ''; sc.motion = s.motion || 'zoom-in';
         sc.visual = s.visual || 'image';
         sc.transition = s.transition || 'cut';
@@ -2750,6 +2798,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
          change / beforeunload সংরক্ষণ updatedAt না বাড়ায়। */
       lastSavedFingerprint = projectFingerprint(projectData());
       refreshKeyState();
+      /* Phase 23 (Fix 2c): লেখা/প্রম্পট আগে দেখান, সংরক্ষিত ছবি
+         তারপর async-এ ফিরিয়ে আনুন (restoreSceneImages নিজে
+         renderScenes করে)। projectId না দিলে restore হয় না। */
+      if (projectId) restoreSceneImages(projectId);
       return state.scenes.length;
     } catch (e) { return 0; }
   }
@@ -2783,6 +2835,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       focusX: 0.5,
       focusY: 0.5,
       imgBlob: null, imgUrl: '', imgStatus: 'none', imgError: '',
+      hadImage: false, imgProvider: '',
       audioBlob: null, audioDuration: 0, audioStatus: 'none', audioError: '',
       /* Round-2: Edge ব্যর্থ হলে ব্রাউজার ভয়েসে শোনার অপশন (speakTextWithFallback
          অটো-বাজাতো; এখানে ব্যবহারকারী 🔊 চাপলে তবেই শোনাবে — ১২ দৃশ্য একসাথে
@@ -3116,10 +3169,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var headBtns = el('span');
       var up = el('button', 'btn ghost sm', '↑');
       up.title = 'উপরে নিন';
-      up.addEventListener('click', function () { if (i > 0) { var t = state.scenes[i - 1]; state.scenes[i - 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); } }); /* Phase 21 (Bug 11) */
+      up.addEventListener('click', function () { if (i > 0) { var t = state.scenes[i - 1]; state.scenes[i - 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); clearMissingImageStatusIfFixed(); } }); /* Phase 21 (Bug 11) */
       var down = el('button', 'btn ghost sm', '↓');
       down.title = 'নিচে নিন';
-      down.addEventListener('click', function () { if (i < state.scenes.length - 1) { var t = state.scenes[i + 1]; state.scenes[i + 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); } }); /* Phase 21 (Bug 11) */
+      down.addEventListener('click', function () { if (i < state.scenes.length - 1) { var t = state.scenes[i + 1]; state.scenes[i + 1] = sc; state.scenes[i] = t; saveProject(); renderScenes(); clearMissingImageStatusIfFixed(); } }); /* Phase 21 (Bug 11) */
       var dup = el('button', 'btn ghost sm', '📋 নকল');
       dup.title = 'এই দৃশ্যের নকল বানান (ছবি/ভয়েস আবার বানাতে হবে)';
       dup.addEventListener('click', function () {
@@ -3134,12 +3187,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         copy.audioBlob = null; copy.audioDataUrl = ''; copy.audioStatus = 'none'; copy.audioError = ''; copy.audioDuration = 0;
         copy.voiceFallback = null;
         state.scenes.splice(i + 1, 0, copy);
-        saveProject(); renderScenes();
+        saveProject(); renderScenes(); clearMissingImageStatusIfFixed();
       });
       var del = el('button', 'btn ghost sm', '✕ মুছুন');
       del.addEventListener('click', function () {
         if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        state.scenes.splice(i, 1); saveProject(); renderScenes();
+        deleteSceneImage(getActiveProjectId(), sc.id);
+        state.scenes.splice(i, 1); saveProject(); renderScenes(); clearMissingImageStatusIfFixed();
       });
       headBtns.appendChild(up); headBtns.appendChild(down); headBtns.appendChild(dup); headBtns.appendChild(del);
       head.appendChild(headBtns);
@@ -3398,6 +3452,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { bCopy.textContent = '✓ কপি হয়েছে'; setTimeout(function () { bCopy.textContent = '📋 প্রম্পট কপি'; }, 1500); });
       });
       imgRow.appendChild(bCopy);
+      /* Phase 23: Artistly guided handoff — copies the scene prompt,
+         downloads the character reference image (if any) and opens
+         Artistly's image designer. No API, no credentials. */
+      var bArtistly = el('button', 'btn ghost sm', '🎨 Artistly-তে বানান');
+      bArtistly.addEventListener('click', function () { openArtistlyForScene(sc, i, bArtistly); });
+      imgRow.appendChild(bArtistly);
       var fileLbl = el('label', 'btn ghost sm', '📁 ছবি আপলোড (Flow / নিজের ছবি)');
       fileLbl.style.cssText = 'cursor:pointer; display:inline-flex; align-items:center; margin:0; padding:6px 12px;';
       var fileIn = document.createElement('input');
@@ -3405,8 +3465,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       fileIn.addEventListener('change', function () {
         var f = fileIn.files && fileIn.files[0];
         if (!f) return;
-        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        sc.imgBlob = f; sc.imgUrl = URL.createObjectURL(f); sc.imgStatus = 'done'; sc.imgError = '';
+        setSceneImage(sc, f, 'upload');
+        persistSceneImage(sc, 'upload');
         renderScenes();
         clearMissingImageStatusIfFixed();
       });
@@ -4196,6 +4256,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       renderScenes();
       return Promise.resolve();
     }
+    if (source === 'artistly') {
+      sc.imgStatus = 'failed';
+      sc.imgError = 'Artistly-তে কোনো API নেই — "🎨 Artistly-তে বানান" বোতামে প্রম্পট কপি করে Artistly-তে ছবি বানিয়ে "ছবি আপলোড" দিয়ে আনুন।';
+      renderScenes();
+      return Promise.resolve();
+    }
     /* Phase 21 (Bug 7e): প্রতি প্রজেক্টে একবার, প্রথম Pollinations
        ছবির আগে জিজ্ঞেস করুন — Pollinations একই চরিত্রের গ্যারান্টি
        দেয় না। "বাতিল" করলে ছবি বানানোই হবে না। */
@@ -4209,14 +4275,257 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   /* Phase 22 (Fix 3): render-এর "ছবি নেই" ভ্যালিডেশন মেসেজ পুরোনো হয়ে
      ঝুলে থাকত — ছবি তৈরি/আপলোডের পর সব দৃশ্যে ছবি থাকলে এবং
      #renderStatus-এ এখনো সেই মেসেজটাই থাকলে তবেই মুছুন। অন্য কোনো
-     এরর (ভয়েস/রেন্ডার/ভয়েস গেট) কখনো মোছা হয় না। */
+     এরর (ভয়েস/রেন্ডার/ভয়েস গেট) কখনো মোছা হয় না.
+     Phase 23 (Fix 2a): শুধু "সব ঠিক হলে মুছুন" নয় — মেসেজটি এখন
+     LIVE আপডেট হয়: এখনো ছবি নেই এমন দৃশ্যের নম্বরই শুধু দেখায়
+     (যেমন দৃশ্য ১-এর ছবি এলে "দৃশ্য 1, 2-এ ছবি নেই" থেকে
+     "দৃশ্য 2-এ ছবি নেই" হয়)। */
   function clearMissingImageStatusIfFixed() {
     var e = $('renderStatus');
     if (!e) return;
     if (e.textContent.indexOf('ছবি নেই') === -1) return;
-    var missing = false;
-    (state.scenes || []).forEach(function (sc) { if (!sc.imgBlob) missing = true; });
-    if (!missing) setStatus('ছবি তৈরি হয়েছে।', 'ok');
+    var missing = missingImageScenes(state.scenes || []);
+    if (!missing.length) setStatus('ছবি তৈরি হয়েছে।', 'ok');
+    else setStatus(missingImageMessage(missing), 'err');
+  }
+  /* ================= Phase 23 (Fix 2a + 2c): ছবির ভ্যালিডেশন ও সংরক্ষণ =================
+     2a: missingImageScenes / missingImageMessage — pure helpers; startRender
+     আর clearMissingImageStatusIfFixed দুজনেই একই বার্তা ব্যবহার করে।
+     2c: দৃশ্যের ছবি IndexedDB-তে থাকে (DB 'munajat-web-v2', store 'images' —
+     tts.js-এর voices-এর মতোই, একই DB, version 2)। localStorage-এ ছবি
+     যায় না (৫MB কোটা ফেটে যেত); শুধু ছোট চিহ্ন থাকে — প্রতি দৃশ্যে
+     id (স্থায়ী, projectData-তে সংরক্ষিত) + hadImage। */
+  /* Pure: ছবি নেই এমন দৃশ্যের ১-ভিত্তিক নম্বর। */
+  function missingImageScenes(scenes) {
+    var out = [];
+    (scenes || []).forEach(function (sc, i) { if (!sc.imgBlob) out.push(i + 1); });
+    return out;
+  }
+  /* Pure: startRender-এর বার্তাটাই — এক জায়গায় রাখা, যাতে দুই
+     জায়গার বার্তা কখনো আলাদা না হয়। */
+  function missingImageMessage(missing) {
+    return 'দৃশ্য ' + missing.join(', ') + '-এ ছবি নেই — আগে ছবি বানান বা আপলোড করুন।';
+  }
+  /* Pure: IndexedDB key — প্রজেক্ট + স্থায়ী দৃশ্য id। দৃশ্য সাজালে/
+     নকল করলে id দৃশ্যের সঙ্গেই যায়, তাই ভুল দৃশ্যে ছবি যায় না। */
+  function sceneImageKey(projectId, sceneId) {
+    return String(projectId) + '::' + String(sceneId);
+  }
+  /* Pure: Pollinations ফলব্যাক URL — prompt + seed + size থেকেই বানানো
+     হয় (pollinationsUrl-এর মতোই, কিন্তু size আর্গুমেন্টে — restore-এর
+     সময় aspectSel-এর বর্তমান মানের উপর নির্ভর করতে হয় না)। */
+  function pollinationsRestoreUrl(prompt, seed, width, height) {
+    return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt)
+      + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+  }
+  /* Pure: IndexedDB রেকর্ড (blob ছাড়া বাকি সব) — saveSceneImage
+     এতে blob জুড়ে put করে। */
+  function sceneImageRecord(projectId, sceneId, blob, provider, prompt, seed, width, height) {
+    return {
+      id: sceneImageKey(projectId, sceneId),
+      projectId: String(projectId), sceneId: String(sceneId),
+      blob: blob || null, mimeType: (blob && blob.type) || 'image/png',
+      provider: provider || '', prompt: prompt || '', seed: seed || 0,
+      width: width || 0, height: height || 0, updatedAt: Date.now()
+    };
+  }
+  var IMG_DB_NAME = 'munajat-web-v2';
+  var IMG_DB_VERSION = 2;
+  var IMG_DB_STORE = 'images';
+  var imageDbUnavailable = false; /* IndexedDB খোলা যায়নি — in-memory আচরণ, সতর্কবার্তা সহ */
+  var imageDbWarned = false;
+  var imageDbPromise = null;
+  function openImageDb() {
+    if (typeof indexedDB === 'undefined') {
+      imageDbUnavailable = true;
+      return Promise.reject(new Error('IndexedDB নেই'));
+    }
+    if (imageDbPromise) return imageDbPromise;
+    imageDbPromise = new Promise(function (resolve, reject) {
+      var req;
+      try { req = indexedDB.open(IMG_DB_NAME, IMG_DB_VERSION); }
+      catch (e) { imageDbUnavailable = true; imageDbPromise = null; reject(e); return; }
+      req.onupgradeneeded = function () {
+        /* tts.js-এর মতোই: 'voices' না থাকলে সেটাও বানান (যে দিক
+           থেকে আগে খুলুক, দুই store-ই থাকবে), 'images' না থাকলে
+           সেটা বানান — পুরোনো v1 DB-র সংরক্ষিত ভয়েস ছোঁয়া হয় না। */
+        if (!req.result.objectStoreNames.contains('voices')) {
+          req.result.createObjectStore('voices', { keyPath: 'id' });
+        }
+        if (!req.result.objectStoreNames.contains(IMG_DB_STORE)) {
+          req.result.createObjectStore(IMG_DB_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () {
+        imageDbUnavailable = true; imageDbPromise = null;
+        reject(new Error('IndexedDB খোলা যায়নি: ' + (req.error && req.error.message)));
+      };
+    });
+    return imageDbPromise;
+  }
+  function imageDbStore(db, mode) {
+    return db.transaction(IMG_DB_STORE, mode).objectStore(IMG_DB_STORE);
+  }
+  function imageDbPut(record) {
+    return openImageDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = imageDbStore(db, 'readwrite').put(record);
+        req.onsuccess = function () { resolve(); };
+        req.onerror = function () { reject(new Error('ছবি সংরক্ষণ ব্যর্থ।')); };
+      });
+    });
+  }
+  function imageDbGet(key) {
+    return openImageDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = imageDbStore(db, 'readonly').get(key);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(new Error('ছবি পড়া যায়নি।')); };
+      });
+    });
+  }
+  function imageDbDelete(key) {
+    return openImageDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = imageDbStore(db, 'readwrite').delete(key);
+        req.onsuccess = function () { resolve(); };
+        req.onerror = function () { reject(new Error('ছবি মোছা যায়নি।')); };
+      });
+    });
+  }
+  /* এক প্রজেক্টের সব ছবির রেকর্ড (cursor দিয়ে projectId মিলিয়ে) —
+     restore আর whole-project delete দুটোতেই লাগে। */
+  function imageDbListProject(projectId) {
+    return openImageDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var out = [];
+        var req = imageDbStore(db, 'readonly').openCursor();
+        req.onsuccess = function () {
+          var c = req.result;
+          if (c) {
+            if (c.value && String(c.value.projectId) === String(projectId)) out.push(c.value);
+            c.continue();
+          } else resolve(out);
+        };
+        req.onerror = function () { reject(new Error('ছবি তালিকা পড়া যায়নি।')); };
+      });
+    });
+  }
+  function warnImageDbUnavailable() {
+    if (imageDbWarned) return;
+    imageDbWarned = true;
+    setStatus('⚠ ব্রাউজারের ছবি-সংরক্ষণ (IndexedDB) চলছে না — এই ছবিটি প্রজেক্ট বদলালে বা পেজ রিলোড করলে হারিয়ে যাবে, আবার বানাতে হবে।', 'err');
+  }
+  /* পুরোনো object URL revoke করে নতুন ছবি বসান (সব provider-এর
+     success পথ + আপলোড — এক জায়গায়, যাতে revoke ভুলে না যায়)। */
+  function setSceneImage(sc, blob, provider) {
+    if (!sc || !blob) return;
+    if (sc.imgUrl) { try { URL.revokeObjectURL(sc.imgUrl); } catch (e) {} }
+    sc.imgBlob = blob;
+    try { sc.imgUrl = URL.createObjectURL(blob); } catch (e) { sc.imgUrl = ''; }
+    sc.imgStatus = 'done'; sc.imgError = '';
+    sc.hadImage = true;
+    sc.imgProvider = provider || '';
+  }
+  /* ছবি IndexedDB-তে সংরক্ষণ (fire-and-forget — generation-এর success
+     কখনো এতে আটকায় না)। প্রজেক্ট id না থাকলে একবার সংরক্ষণের চেষ্টা
+     করে id বানান; তাও না হলে ছেড়ে দিন (in-memory ছবি থাকে)। */
+  function persistSceneImage(sc, provider) {
+    if (!sc || !sc.imgBlob) return Promise.resolve(false);
+    var pid = '';
+    try { pid = getActiveProjectId(); } catch (e) { pid = ''; }
+    if (!pid) {
+      try { if (saveProjectNow(true)) pid = getActiveProjectId(); } catch (e) {}
+    }
+    if (!pid || sc.id == null) return Promise.resolve(false);
+    var prompt = '';
+    try { prompt = scenePrompt(sc, state.scenes.indexOf(sc)); } catch (e) { prompt = sc.prompt || ''; }
+    var size = [1080, 1920];
+    try { size = aspectSize(); } catch (e) {}
+    var rec = sceneImageRecord(pid, sc.id, sc.imgBlob, provider || sc.imgProvider || imgSource(),
+      prompt, getImgSeed(), size[0], size[1]);
+    return imageDbPut(rec).then(function () { return true; }).catch(function () {
+      imageDbUnavailable = true;
+      warnImageDbUnavailable();
+      return false;
+    });
+  }
+  function deleteSceneImage(projectId, sceneId) {
+    if (!projectId || sceneId == null) return Promise.resolve(false);
+    return imageDbDelete(sceneImageKey(projectId, sceneId)).then(function () { return true; }).catch(function () { return false; });
+  }
+  /* পুরো প্রজেক্টের ছবি মুছুন — শুধু এই projectId-র রেকর্ড; অন্য
+     প্রজেক্টের ছবি ছোঁয়া হয় না। */
+  function deleteProjectImages(projectId) {
+    if (!projectId) return Promise.resolve(0);
+    return imageDbListProject(projectId).then(function (recs) {
+      var jobs = recs.map(function (r) { return imageDbDelete(r.id); });
+      return Promise.all(jobs).then(function () { return recs.length; });
+    }).catch(function () { return 0; });
+  }
+  /* প্রজেক্ট খোলার পর সংরক্ষিত ছবি ফিরিয়ে আনুন: দৃশ্যের লেখা/
+     প্রম্পট আগে দেখান (applyProjectData + renderScenes আগেই হয়েছে),
+     তারপর প্রতিটি দৃশ্যে blob এলে সেই কার্ড আবার আঁকুন। IndexedDB-তে
+     না থাকলে Pollinations দৃশ্য একই URL থেকে আবার আনুন (নতুন
+     generation নয়, কোটা খরচ হয় না) — শুধু তখনই, যখন দৃশ্যটিতে
+     আগে ছবি ছিল (hadImage); কখনো ছবি না থাকা দৃশ্যে (যেমন Day 5)
+     কিছু আনা হয় না। */
+  function restoreSceneImages(projectId) {
+    if (!projectId || !state.scenes.length) return Promise.resolve(0);
+    if (typeof indexedDB === 'undefined') { imageDbUnavailable = true; return Promise.resolve(0); }
+    var hadAny = state.scenes.some(function (sc) { return sc.hadImage; });
+    return imageDbListProject(projectId).then(function (recs) {
+      var byScene = {};
+      recs.forEach(function (r) { byScene[String(r.sceneId)] = r; });
+      if (!recs.length && !hadAny) return 0;
+      setStatus('ছবি ফিরিয়ে আনা হচ্ছে…', 'busy');
+      var restored = 0;
+      var jobs = state.scenes.map(function (sc, i) {
+        var rec = byScene[String(sc.id)];
+        if (rec && rec.blob) {
+          setSceneImage(sc, rec.blob, rec.provider || '');
+          restored++;
+          return Promise.resolve(true);
+        }
+        /* Fallback: Pollinations — একই prompt + seed + size URL। */
+        if (sc.hadImage && imgSource() === 'pollinations') {
+          var size = aspectSize();
+          var prompt = '';
+          try { prompt = scenePrompt(sc, i); } catch (e) { prompt = sc.prompt || ''; }
+          if (!prompt) return Promise.resolve(false);
+          return fetch(pollinationsRestoreUrl(prompt, getImgSeed(), size[0], size[1]))
+            .then(function (r) { if (!r.ok) throw new Error('fetch ' + r.status); return r.blob(); })
+            .then(function (blob) {
+              if (!/^image\//.test(blob.type) || blob.size < 3000) return false;
+              setSceneImage(sc, blob, 'pollinations');
+              restored++;
+              persistSceneImage(sc, 'pollinations');
+              return true;
+            }).catch(function () { return false; });
+        }
+        return Promise.resolve(false);
+      });
+      return Promise.all(jobs).then(function () {
+        if (restored > 0) {
+          renderScenes();
+          var stillMissing = missingImageScenes(state.scenes);
+          if (!stillMissing.length) setStatus('ছবি ফিরিয়ে আনা হয়েছে: ' + bnNum(restored) + 'টি দৃশ্য।', 'ok');
+          else setStatus('ছবি ফিরিয়ে আনা হয়েছে: ' + bnNum(restored) + 'টি দৃশ্য। ' + missingImageMessage(stillMissing), 'err');
+        } else if (hadAny) {
+          setStatus('সংরক্ষিত ছবি ফিরিয়ে আনা যায়নি — ছবি নেই এমন দৃশ্যগুলো আবার বানান।', 'err');
+        }
+        return restored;
+      });
+    }).catch(function () { return 0; });
+  }
+  /* প্রজেক্ট বদলের আগে: IndexedDB বন্ধ থাকলে আর বর্তমান প্রজেক্টে
+     in-memory ছবি থাকলে, সত্যিটা জানান (blocking modal নয় — শুধু
+     স্ট্যাটাস, যাতে বদল আটকে না যায়)। openProject শেষে এই বার্তা
+     দেখায়। */
+  function outgoingImagesAtRisk() {
+    if (!imageDbUnavailable) return false;
+    return (state.scenes || []).some(function (sc) { return !!sc.imgBlob; });
   }
   function genImageGo(i, btn) {
     var sc = state.scenes[i];
@@ -4233,9 +4542,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       pollinationsRetryInfo = { waitSecs: 0, attempts: 0 };
       return fetchPollinations(url, false).then(function (blob) {
         if (!/^image\//.test(blob.type) || blob.size < 3000) throw new Error('Pollinations থেকে ছবি আসেনি — আবার চেষ্টা করুন।');
-        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        setSceneImage(sc, blob, 'pollinations');
         done();
+        persistSceneImage(sc, 'pollinations');
       }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); setStatus('ছবি বানানো হয়নি: ' + sc.imgError, 'err'); done(); });
     }
 
@@ -4244,9 +4553,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (source === 'together') {
       return togetherImageBlobWithFailover(prompt, firstRefDataUrl(sc)).then(function (blob) {
         var note = foNote2(blob);
-        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        setSceneImage(sc, blob, 'together');
         done();
+        persistSceneImage(sc, 'together');
         if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
       }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
     }
@@ -4257,9 +4566,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (source === 'cloudflare') {
       return cfRefDataUrls(sc).then(function (refs) { return cloudflareImageBlob(prompt, refs); }).then(function (blob) {
         var note = foNote2(blob);
-        if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-        sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+        setSceneImage(sc, blob, 'cloudflare');
         done();
+        persistSceneImage(sc, 'cloudflare');
         if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
       }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
     }
@@ -4269,6 +4578,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        character's reference image (image-to-image / Ingredients-style).
        The prompt already carries the character descriptions verbatim.
        Phase 20: wrapped in _withKeyFailover (was none). */
+    /* Phase 23: Artistly — no API; the guided button does the handoff. */
+    if (source === 'artistly') {
+      sc.imgStatus = 'failed';
+      sc.imgError = 'Artistly-তে কোনো API নেই — "🎨 Artistly-তে বানান" বোতামে প্রম্পট কপি করে Artistly-তে ছবি বানিয়ে "ছবি আপলোড" দিয়ে আনুন।';
+      done();
+      return Promise.resolve();
+    }
     if (source !== 'gemini') {
       /* Unknown saved choice (e.g. a future engine) — never silently
          generate with another engine. */
@@ -4287,9 +4603,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     });
     return geminiImageBlobWithFailover(prompt, refParts).then(function (blob) {
       var note = foNote2(blob);
-      if (sc.imgUrl) URL.revokeObjectURL(sc.imgUrl);
-      sc.imgBlob = blob; sc.imgUrl = URL.createObjectURL(blob); sc.imgStatus = 'done';
+      setSceneImage(sc, blob, 'gemini');
       done();
+      persistSceneImage(sc, 'gemini');
       if (note) setStatus('ছবি তৈরি হয়েছে।' + note, 'ok');
     }).catch(function (err) { sc.imgStatus = 'failed'; sc.imgError = err.message || String(err); done(); });
   }
@@ -4531,37 +4847,119 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     next();
   }
 
-  /* ================= Flow prompt export ================= */
-  function flowPromptText() {
+  /* ================= Guided prompt export (Flow / Artistly) =================
+     Both guided providers share one exporter — only the header, the
+     character-reference line and the footer differ. The builders take
+     a plain options object, so they are pure and unit-tested in
+     ~/workspace/ai-video-maker-test/phase23-tests.js; the thin
+     wrappers below read the DOM/state. */
+  function buildGuidedPromptText(o) {
     var lines = [];
-    lines.push('Munajat Motion Video Studio — Google Flow image prompts');
-    lines.push('Project: ' + ($('projTitle').value || 'ai-video') + ' | Aspect: ' + $('aspectSel').value);
-    if (state.character.name) lines.push('Character reference image: ' + state.character.name + ' — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    var isArtistly = o.provider === 'artistly';
+    lines.push('Munajat Motion Video Studio — ' + (isArtistly ? 'Artistly' : 'Google Flow') + ' image prompts');
+    lines.push('Project: ' + (o.title || 'ai-video') + ' | Aspect: ' + o.aspect);
+    if (isArtistly) {
+      if (o.hasCharacterRef) lines.push('Consistent Character: attach the character reference image' + (o.characterName ? ' (' + o.characterName + ')' : '') + ' — Artistly-তে রেফারেন্স ছবিটি দিয়ে একই চরিত্র রাখুন।');
+    } else if (o.characterName) {
+      lines.push('Character reference image: ' + o.characterName + ' — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    }
     lines.push('');
-    state.scenes.forEach(function (sc, i) {
-      lines.push('Scene ' + (i + 1) + ' [' + (sc.imgStatus === 'done' ? 'IMPORTED ✓' : 'MISSING') + ']:');
-      lines.push(scenePrompt(sc, i));
+    (o.scenes || []).forEach(function (sc, i) {
+      lines.push('Scene ' + (i + 1) + ' [' + (sc.imported ? 'IMPORTED ✓' : 'MISSING') + ']:');
+      lines.push(sc.prompt);
       lines.push('');
     });
-    lines.push('Flow-তে ছবি বানিয়ে প্রতিটি দৃশ্যের "ছবি আপলোড" দিয়ে এখানে আনুন (scene-01.png, scene-02.png…).');
+    lines.push((isArtistly ? 'Artistly' : 'Flow') + '-তে ছবি বানিয়ে প্রতিটি দৃশ্যের "ছবি আপলোড" দিয়ে এখানে আনুন (scene-01.png, scene-02.png…).');
     return lines.join('\n');
   }
-  function flowPromptMarkdown() {
+  function buildGuidedPromptMarkdown(o) {
     var lines = [];
-    lines.push('# Munajat Motion Video Studio — Google Flow image prompts');
+    var isArtistly = o.provider === 'artistly';
+    lines.push('# Munajat Motion Video Studio — ' + (isArtistly ? 'Artistly' : 'Google Flow') + ' image prompts');
     lines.push('');
-    lines.push('- Project: **' + ($('projTitle').value || 'ai-video') + '** | Aspect: **' + $('aspectSel').value + '**');
-    if (state.character.name) lines.push('- Character reference image: **' + state.character.name + '** — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    lines.push('- Project: **' + (o.title || 'ai-video') + '** | Aspect: **' + o.aspect + '**');
+    if (isArtistly) {
+      if (o.hasCharacterRef) lines.push('- **Consistent Character:** attach the character reference image' + (o.characterName ? ' (' + o.characterName + ')' : '') + ' — Artistly-তে রেফারেন্স ছবিটি দিয়ে একই চরিত্র রাখুন।');
+    } else if (o.characterName) {
+      lines.push('- Character reference image: **' + o.characterName + '** — Flow-তে এই ছবিটি আপলোড করে একই চরিত্র রাখতে বলুন।');
+    }
     lines.push('');
-    state.scenes.forEach(function (sc, i) {
-      lines.push('## Scene ' + (i + 1) + ' ' + (sc.imgStatus === 'done' ? '✓ imported' : '— MISSING'));
+    (o.scenes || []).forEach(function (sc, i) {
+      lines.push('## Scene ' + (i + 1) + ' ' + (sc.imported ? '✓ imported' : '— MISSING'));
       lines.push('');
       lines.push('```');
-      lines.push(scenePrompt(sc, i));
+      lines.push(sc.prompt);
       lines.push('```');
       lines.push('');
     });
     return lines.join('\n');
+  }
+  /* First character reference anywhere (project-level upload, else a
+     scene character's reference image) — for the Artistly
+     Consistent Character line and the per-scene handoff download. */
+  function characterRefInfo() {
+    if (state.character.imageBase64) return { has: true, name: state.character.name || '' };
+    for (var i = 0; i < state.characters.length; i++) {
+      if (state.characters[i].refImage) return { has: true, name: state.characters[i].name || '' };
+    }
+    return { has: false, name: '' };
+  }
+  function guidedPromptContext(provider) {
+    var refInfo = characterRefInfo();
+    return {
+      provider: provider,
+      title: $('projTitle').value || 'ai-video',
+      aspect: $('aspectSel').value,
+      characterName: provider === 'artistly' ? refInfo.name : (state.character.name || ''),
+      hasCharacterRef: refInfo.has,
+      scenes: state.scenes.map(function (sc, i) { return { prompt: scenePrompt(sc, i), imported: sc.imgStatus === 'done' }; })
+    };
+  }
+  function flowPromptText() { return buildGuidedPromptText(guidedPromptContext('flow')); }
+  function flowPromptMarkdown() { return buildGuidedPromptMarkdown(guidedPromptContext('flow')); }
+  function artistlyPromptText() { return buildGuidedPromptText(guidedPromptContext('artistly')); }
+  function artistlyPromptMarkdown() { return buildGuidedPromptMarkdown(guidedPromptContext('artistly')); }
+
+  /* ================= Artistly guided handoff =================
+     Artistly has NO public image API, so the app never calls it and
+     never asks for Artistly credentials — the user logs in on
+     Artistly's own site. The per-scene button copies the scene
+     prompt, downloads the scene's character reference image (if any)
+     for Artistly's Consistent Character, opens Artistly's image
+     designer and shows the 4 steps. The clipboard write is fired
+     without awaiting it, so window.open stays inside the click
+     handler and the popup is not blocked. */
+  var ARTISTLY_DESIGNER_URL = 'https://app.artistly.ai/ai/image-designer-v6';
+  function artistlyStepsText(hasRef) {
+    return '১) Artistly-তে আপনার Premium অ্যাকাউন্টে লগইন করুন — ২) Consistent Character-এ ' + (hasRef ? 'ডাউনলোড হওয়া রেফারেন্স ছবিটি দিন' : 'চরিত্রের রেফারেন্স ছবি থাকলে দিন') + ' — ৩) কপি করা প্রম্পট বসিয়ে ছবি বানান — ৪) ডাউনলোড করে এখানে "ছবি আপলোড" দিয়ে আনুন';
+  }
+  function artistlyRefFilename(i, dataUrl) {
+    var m = /^data:image\/([a-z0-9]+)/i.exec(dataUrl || '');
+    var ext = (m && m[1] ? m[1] : 'jpeg').toLowerCase();
+    if (ext === 'jpeg') ext = 'jpg';
+    if (ext !== 'jpg' && ext !== 'png' && ext !== 'webp' && ext !== 'gif') ext = 'jpg';
+    return 'character-reference-scene-' + (i + 1) + '.' + ext;
+  }
+  function downloadDataUrl(dataUrl, filename) {
+    var a = document.createElement('a');
+    a.href = dataUrl; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); }, 500);
+  }
+  function openArtistlyForScene(sc, i, btn) {
+    var txt = scenePrompt(sc, i);
+    var ref = firstRefDataUrl(sc);
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+    if (ref) downloadDataUrl(ref, artistlyRefFilename(i, ref));
+    window.open(ARTISTLY_DESIGNER_URL, '_blank');
+    var steps = artistlyStepsText(!!ref);
+    var box = $('artistlySteps');
+    if (box) box.textContent = steps;
+    setStatus('Artistly-তে বানান: প্রম্পট কপি হয়েছে' + (ref ? ', রেফারেন্স ছবি ডাউনলোড হয়েছে' : ' (এই দৃশ্যে চরিত্রের রেফারেন্স ছবি নেই — Consistent Character-এ নিজের ছবি দিন)') + ' — Artistly খুলছে। ' + steps, 'ok');
+    if (btn) {
+      btn.textContent = '✓ Artistly খুলছে';
+      setTimeout(function () { btn.textContent = '🎨 Artistly-তে বানান'; }, 2000);
+    }
   }
 
   /* ================= Fix R2-3: WebM duration metadata =================
@@ -5855,12 +6253,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     }, function () { voiceGateBypass = true; startRender(); });
   }
   function startRender() {
-    if (state.rendering) return;
+    /* Phase 23 (Fix 2a): a stuck state.rendering flag used to make
+       the first Render click do NOTHING visible — never silently
+       ignore a click again. */
+    if (state.rendering) { setStatus('রেন্ডার ইতিমধ্যে চলছে… শেষ হলে আবার চাপুন। (অনেকক্ষণ আটকে থাকলে পেজটি রিলোড করুন।)', 'busy'); return; }
     if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
-    var missing = [];
-    state.scenes.forEach(function (sc, i) { if (!sc.imgBlob) missing.push(i + 1); });
+    var missing = missingImageScenes(state.scenes);
     if (missing.length) {
-      setStatus('দৃশ্য ' + missing.join(', ') + '-এ ছবি নেই — আগে ছবি বানান বা আপলোড করুন।', 'err');
+      setStatus(missingImageMessage(missing), 'err');
       return;
     }
     /* Phase 21 (Bug 1c): ভয়েস গেট — কোনো ভয়েস না থাকলে, বা কিছু
@@ -5880,6 +6280,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var fps = parseInt($('fpsSel').value, 10) || 30;
     var tl = buildTimeline();
     var total = tl.total;
+    /* Phase 23 (Fix 2d): probe-measured actual duration — the summary
+       shows the planned total, but the file can be a hair shorter
+       (6.0s planned, 5.9s actual) and the player floors it to 0:05.
+       The probe fills these in once it measures the file. */
+    var probeDuration = NaN;
+    var probeDurationWarned = false;
 
     /* load images */
     var imgEls = state.scenes.map(function (sc) {
@@ -6321,7 +6727,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
               dl.disabled = false;
               dl.textContent = '⬇ ভিডিও ডাউনলোড করুন (.mp4)';
               $('renderFormat').textContent = 'ফরম্যাট: MP4 (H.264 + AAC) ' + W + '×' + H + ' — আসল MP4';
-              setStatus('আসল MP4 (H.264 + AAC) তৈরি! (' + (mp4.blob.size / 1048576).toFixed(1) + ' MB) — ডাউনলোড করুন।', 'ok');
+              /* Phase 23 (Fix 2d): show the probe-measured length in
+                 the success summary when the probe already ran; the
+                 #totalDuration line (updated by the probe) always
+                 carries it even if the probe lands after the transcode.
+                 The mismatch warning is repeated here because the
+                 transcode status would otherwise overwrite it. */
+              var actualBit = isFinite(probeDuration) ? ' আসল দৈর্ঘ্য: ' + formatDurationSecs(probeDuration) + '।' : '';
+              var warnBit = probeDurationWarned ? ' সতর্কতা: ফাইলের দৈর্ঘ্য পরিকল্পিত দৈর্ঘ্য থেকে ১ সেকেন্ডের বেশি কম/বেশি — আবার রেন্ডার করে দেখুন।' : '';
+              setStatus('আসল MP4 (H.264 + AAC) তৈরি! (' + (mp4.blob.size / 1048576).toFixed(1) + ' MB)' + actualBit + ' — ডাউনলোড করুন।' + warnBit, 'ok');
             });
           }).catch(mp4Failed);
         };
@@ -6349,8 +6763,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           probe.preload = 'metadata';
           probe.onloadedmetadata = function () {
             var d = probe.duration;
-            if (isFinite(d) && Math.abs(d - total) > Math.max(2, total * 0.05)) {
-              setStatus(doneMsg + ' সতর্কতা: ফাইলের দৈর্ঘ্য ' + d.toFixed(1) + ' সেকেন্ড দেখাচ্ছে, আশা করা হয়েছিল ' + total.toFixed(1) + ' সেকেন্ড — আবার রেন্ডার করে দেখুন।', 'busy');
+            if (!isFinite(d)) return;
+            probeDuration = d;
+            /* Phase 23 (Fix 2d): show the measured length next to the
+               planned total — this line survives the MP4 transcode
+               status overwrites. */
+            var td = $('totalDuration');
+            if (td) td.textContent = 'মোট দৈর্ঘ্য: ~' + bnNum(total.toFixed(1)) + ' সেকেন্ড (পরিকল্পিত) · আসল দৈর্ঘ্য: ' + formatDurationSecs(d) + ' (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
+            if (Math.abs(d - total) > durationMismatchTolerance(total)) {
+              probeDurationWarned = true;
+              setStatus(doneMsg + ' সতর্কতা: ফাইলের দৈর্ঘ্য ' + formatDurationSecs(d) + ' দেখাচ্ছে, আশা করা হয়েছিল ' + formatDurationSecs(total) + ' — আবার রেন্ডার করে দেখুন।', 'busy');
             }
           };
           probe.src = url;
@@ -6548,6 +6970,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       downloadText(flowPromptMarkdown(), ($('projTitle').value || 'ai-video') + '-flow-prompts.md', 'text/markdown;charset=utf-8');
       setStatus('Flow প্রম্পট (.md) ডাউনলোড হয়েছে।', 'ok');
     });
+    $('btnExportArtistlyTxt').addEventListener('click', function () {
+      if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+      downloadText(artistlyPromptText(), ($('projTitle').value || 'ai-video') + '-artistly-prompts.txt');
+      setStatus('Artistly প্রম্পট (.txt) ডাউনলোড হয়েছে।', 'ok');
+    });
+    $('btnExportArtistlyMd').addEventListener('click', function () {
+      if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+      downloadText(artistlyPromptMarkdown(), ($('projTitle').value || 'ai-video') + '-artistly-prompts.md', 'text/markdown;charset=utf-8');
+      setStatus('Artistly প্রম্পট (.md) ডাউনলোড হয়েছে।', 'ok');
+    });
     $('btnRender').addEventListener('click', startRender);
     $('btnDownloadVideo').addEventListener('click', function () {
       if (!renderResult) return;
@@ -6697,7 +7129,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     refreshKeyState();
     renderScenes();
     if (restored > 0) {
-      setStatus('আগের প্রজেক্ট ফিরিয়ে আনা হয়েছে (' + restored + 'টি দৃশ্য)। ছবি ও আপলোড করা মিউজিক ফাইল সংরক্ষিত হয় না — একই seed + প্রম্পটে ছবি আবার বানালে একইরকম আসবে।', 'ok');
+      setStatus('আগের প্রজেক্ট ফিরিয়ে আনা হয়েছে (' + restored + 'টি দৃশ্য)। সংরক্ষিত ছবি থাকলে IndexedDB থেকে ফিরিয়ে আনা হচ্ছে; আপলোড করা মিউজিক ফাইল সংরক্ষিত হয় না।', 'ok');
     }
     /* Phase 20: fresh page (no project was restored — hadSavedProject
        was read before restoreProject) — default the image engine:
