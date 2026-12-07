@@ -2450,26 +2450,55 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       var row = el('div', 'btnrow');
       var bOpen = el('button', 'btn sm', isActive ? '✓ খোলা আছে' : '📂 খুলুন');
       bOpen.type = 'button';
+      bOpen.setAttribute('data-action', 'open');
+      bOpen.setAttribute('data-project-id', p.id);
       if (isActive) bOpen.disabled = true;
-      else bOpen.addEventListener('click', function () { openProject(p.id); });
       row.appendChild(bOpen);
       var bDup = el('button', 'btn ghost sm', '📋 নকল করুন'); bDup.type = 'button';
-      bDup.addEventListener('click', function () { duplicateProject(p.id); });
+      bDup.setAttribute('data-action', 'duplicate');
+      bDup.setAttribute('data-project-id', p.id);
       row.appendChild(bDup);
       var bRen = el('button', 'btn ghost sm', '✏️ নাম বদলান'); bRen.type = 'button';
-      bRen.addEventListener('click', function () { renameProject(p.id); });
+      bRen.setAttribute('data-action', 'rename');
+      bRen.setAttribute('data-project-id', p.id);
       row.appendChild(bRen);
       var bExp = el('button', 'btn ghost sm', '⬇ JSON'); bExp.type = 'button';
-      bExp.addEventListener('click', function () { exportProject(p.id); });
+      bExp.setAttribute('data-action', 'export');
+      bExp.setAttribute('data-project-id', p.id);
       row.appendChild(bExp);
       var bDel = el('button', 'btn ghost sm', '🗑 মুছুন'); bDel.type = 'button';
       bDel.style.color = '#fca5a5';
-      bDel.addEventListener('click', function () { deleteProject(p.id); });
+      bDel.setAttribute('data-action', 'delete');
+      bDel.setAttribute('data-project-id', p.id);
       row.appendChild(bDel);
       card.appendChild(row);
       grid.appendChild(card);
     });
     box.appendChild(grid);
+  }
+  /* Phase 25 (Fix 2): পিকারের ক্লিক একটাই ডেলিগেটেড লিসনারে —
+     কনটেইনার (#projectPicker) কখনো বদলায় না, তাই renderProjectPicker()
+     কার্ডগুলো আবার আঁকলেও (box.innerHTML = '' — ডিবাউন্সড সংরক্ষণ বা
+     প্রজেক্ট বদলের সময়) কোনো ক্লিক হারায় না। আগে প্রতিটা বোতামে
+     আলাদা লিসনার বাঁধা হতো — আবার আঁকার মাঝখানে পড়া ক্লিক (mousedown-
+     এর বোতাম mouseup-এর আগেই DOM থেকে সরে যেত) নীরবে হারিয়ে যেত,
+     আর দ্বিতীয় ক্লিকে খুলত (Phase 24-এ "শীতের গোসল যুদ্ধ"-তে
+     ঠিক এটাই দেখা গিয়েছিল)। */
+  function projectPickerAction(action, id) {
+    if (!id) return;
+    if (action === 'open') openProject(id);
+    else if (action === 'duplicate') duplicateProject(id);
+    else if (action === 'rename') renameProject(id);
+    else if (action === 'export') exportProject(id);
+    else if (action === 'delete') deleteProject(id);
+  }
+  function onProjectPickerClick(ev) {
+    var t = null;
+    try { t = ev && ev.target && ev.target.closest ? ev.target.closest('button[data-action]') : null; } catch (e) { t = null; }
+    if (!t || t.disabled) return;
+    var box = $('projectPicker');
+    if (!box || !box.contains(t)) return;
+    projectPickerAction(t.getAttribute('data-action'), t.getAttribute('data-project-id'));
   }
   function openProject(id) {
     if (id === getActiveProjectId()) return;
@@ -2775,7 +2804,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         state.showSafeZones = !!data.showSafeZones;
         var szCb = $('showSafeZones');
         if (szCb) szCb.checked = !!data.showSafeZones;
-        drawCaptionPreview();
       }
       if (data.musicVol != null) {
         /* Fix v3.0.1: v1 saves carry the old 20% default — the v3.0
@@ -2842,6 +2870,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
          change / beforeunload সংরক্ষণ updatedAt না বাড়ায়। */
       lastSavedFingerprint = projectFingerprint(projectData());
       refreshKeyState();
+      /* Phase 25 (Fix 1): প্রজেক্ট বদলে/খুলে প্রিভিউও বদলাতে হবে —
+         শর্ত ছাড়া, সবসময়। আগে শুধু showSafeZones সংরক্ষিত থাকলে
+         আঁকা হতো — তাই বদলের পর আগের প্রজেক্টের প্রথম দৃশ্যের
+         ছবি+সংলাপ থেকে যেত (Phase 24-এ "রাফি সকালে উঠল।" দেখা
+         গিয়েছিল — ওটা আগের প্রজেক্টের দৃশ্য ১-এর সংলাপ ছিল,
+         টেস্ট প্রজেক্টের নয়)। */
+      drawCaptionPreview();
       /* Phase 23 (Fix 2c): লেখা/প্রম্পট আগে দেখান, সংরক্ষিত ছবি
          তারপর async-এ ফিরিয়ে আনুন (restoreSceneImages নিজে
          renderScenes করে)। projectId না দিলে restore হয় না। */
@@ -3247,14 +3282,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       card.appendChild(lab1);
       var ta = el('textarea');
       ta.value = sc.narration; ta.rows = 2;
-      ta.addEventListener('input', function () { sc.narration = ta.value; saveProject(); if (typeof refreshWordSfxUI === 'function') refreshWordSfxUI(); }); /* Phase 21 (Bug 11) */
+      ta.addEventListener('input', function () { sc.narration = ta.value; saveProject(); if (i === 0) scheduleCaptionPreview(); /* Phase 25 (Fix 1): দৃশ্য ১-এর সংলাপ বদলে প্রিভিউও বদলান */ if (typeof refreshWordSfxUI === 'function') refreshWordSfxUI(); }); /* Phase 21 (Bug 11) */
       card.appendChild(ta);
       var labEn = el('label', null, 'ইংরেজি অনুবাদ / English caption (দুই ভাষার ক্যাপশন চালু থাকলে ভিডিওতে দেখাবে)');
       card.appendChild(labEn);
       var taEn = el('textarea');
       taEn.value = sc.narrationEn || ''; taEn.rows = 2;
       taEn.placeholder = 'English translation — হাতে লিখুন বা 🌐 EN বোতামে অনুবাদ করুন';
-      taEn.addEventListener('input', function () { sc.narrationEn = taEn.value; saveProject(); });
+      taEn.addEventListener('input', function () { sc.narrationEn = taEn.value; saveProject(); if (i === 0) scheduleCaptionPreview(); /* Phase 25 (Fix 1) */ });
       card.appendChild(taEn);
       var enRow = el('div', 'btnrow');
       var bEn = el('button', 'btn ghost sm', '🌐 EN অনুবাদ করুন');
@@ -6082,6 +6117,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     ctx.restore();
     ctx.restore();
   }
+  var captionPreviewTimer = null;
+  /* Phase 25 (Fix 1): প্রথম দৃশ্যের সংলাপ বদলালে প্রিভিউও বদলাতে
+     হবে — তবে প্রতি অক্ষরে নয়, 300ms ডিবাউন্সে (ছবি আবার লোড হয়)। */
+  function scheduleCaptionPreview() {
+    if (captionPreviewTimer) clearTimeout(captionPreviewTimer);
+    captionPreviewTimer = setTimeout(function () { captionPreviewTimer = null; drawCaptionPreview(); }, 300);
+  }
   function drawCaptionPreview() {
     var cv = $('captionPreview');
     if (!cv) return;
@@ -6092,10 +6134,21 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
        (drawSceneInto দিয়ে cover-fit — 480×270 ক্যানভাস 16:9, তাই
        9:16 ছবি চাপা না পড়ে কাটা যায়), তারপর তার উপরে ক্যাপশন +
        ওয়াটারমার্ক + সেফ জোন। গাঢ় ব্যাকগ্রাউন্ড + placeholder লেখা
-       শুধু তখনই, যখন ছবি নেই বা লোড হয়নি। */
+       শুধু তখনই, যখন ছবি নেই বা লোড হয়নি।
+       Phase 25 (Fix 1): প্রিভিউ সবসময় এই প্রজেক্টের প্রথম দৃশ্যের
+       নিজের সংলাপ দেখায় — কোনো হার্ড-কোড করা ডেমো লেখা নয়। প্রথম
+       দৃশ্যে সংলাপ না থাকলে ক্যাপশন আঁকা হয় না, সৎ বার্তা দেখায়। */
+    var narration = (sc && sc.narration) || '';
     var drawOver = function () {
-      var sample = (sc && sc.narration) || 'সত্যবাদী ছেলে ইউসুফ রাস্তায় সোনার মোহর পেল।';
-      drawCaptions(ctx, sample, 0.35, W, H, (sc && sc.narrationEn) || '');
+      if (narration) {
+        drawCaptions(ctx, narration, 0.35, W, H, (sc && sc.narrationEn) || '');
+      } else {
+        /* সংলাপ নেই — ডেমো লেখা বসাবেন না; সৎ বার্তা দেখান। */
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('প্রথম দৃশ্যে এখনো সংলাপ লেখা হয়নি', W / 2, H - 44);
+      }
       drawWatermark(ctx, W, H);
       /* #3 SAFE ZONES — preview-only: the guides are drawn here, on the
          preview canvas, and NEVER in drawFrame / drawSceneInto / the
@@ -7319,6 +7372,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     /* Multi-project: লাইব্রেরি তৈরি/মাইগ্রেট করুন (পুরোনো প্রজেক্ট থাকলে প্রথম প্রজেক্ট হিসেবে আনুন), পিকার দেখান, বোতামগুলো বাঁধুন। */
     ensureLibrary();
     renderProjectPicker();
+    /* Phase 25 (Fix 2): ডেলিগেটেড পিকার-ক্লিক — একবারই বাঁধুন
+       (কনটেইনার স্থায়ী, কার্ড আবার আঁকলেও লিসনার থাকে)। */
+    $('projectPicker').addEventListener('click', onProjectPickerClick);
     $('btnCreateProject').addEventListener('click', function () { createNewProject(); });
     $('btnExportProject').addEventListener('click', function () { exportProject(getActiveProjectId()); });
     $('importProjectFile').addEventListener('change', function () {
