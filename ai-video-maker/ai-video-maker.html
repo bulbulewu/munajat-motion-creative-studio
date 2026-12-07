@@ -4738,6 +4738,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
            startRender-এর "ছবি নেই" বার্তা থাকলে সেটা এখনকার missing
            তালিকায় নামিয়ে আনুন (ফ্ল্যাগ না থাকলে কিছু করে না)। */
         clearMissingImageStatusIfFixed();
+        /* Phase 25 (Fix 1): ফেরানো ছবি প্রিভিউতেও দেখান — applyProjectData
+           প্রিভিউ আগেই এঁকেছে (ছবি ফেরার আগে, তখন placeholder + আসল
+           সংলাপ); ছবি ফিরলে প্রিভিউ আবার আঁকুন, যাতে প্রিভিউতে আসল
+           ছবি + আসল সংলাপ দুটোই থাকে। (স্ন্যাপশট গার্ড উপরে আছে —
+           প্রজেক্ট বদলে গেলে এখানে আসা হয় না।) */
+        drawCaptionPreview();
         return restored;
       });
     }).catch(function () {
