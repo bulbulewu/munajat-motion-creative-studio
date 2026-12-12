@@ -1848,6 +1848,9 @@
   <script src="motion_creator_2_gaps13.js"></script>
   <script src="motion_creator_2_gaps14.js"></script>
   <script src="motion_creator_2_gaps15.js"></script>
+  <!-- Phase 30: shared light/dark theme (css/app-theme.css + js/app-theme.js) -->
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="js/app-theme.js"></script>
 </head>
 <body>
 <!-- Munajat redesign v3.1: animated background layer (CSS-only stars + violet/teal glows, behind everything, never intercepts clicks) -->
@@ -3325,11 +3328,8 @@
         </label>
       </div>
       <div id="themeSelectorGroup">
-        <button type="button" class="theme-choice-btn active" data-theme="midnight">🌙 Midnight Dark (Default)</button>
-        <button type="button" class="theme-choice-btn" data-theme="oled">🖤 Pure OLED Black</button>
-        <button type="button" class="theme-choice-btn" data-theme="cyberpunk">🌌 Cyberpunk Neon</button>
-        <button type="button" class="theme-choice-btn" data-theme="emerald">🌲 Emerald Forest</button>
-        <button type="button" class="theme-choice-btn" data-theme="slate">☀️ Slate Light</button>
+        <button type="button" class="theme-choice-btn active" data-theme="light">☀️ হালকা থিম (Light) — ডিফল্ট</button>
+        <button type="button" class="theme-choice-btn" data-theme="dark">🌙 গাঢ় থিম (Dark)</button>
       </div>
     </div>
 
@@ -11870,19 +11870,27 @@ function displayStockExportCard(job) {
    user-initiated change (initial load stays silent). */
 function setTheme(theme, opts) {
   var silent = !!(opts && opts.silent);
-  document.body.classList.remove('theme-oled', 'theme-cyberpunk', 'theme-emerald', 'theme-slate');
-  if (theme !== 'midnight') document.body.classList.add('theme-' + theme);
-  try { localStorage.setItem('munajat_theme', theme); } catch(e){}
-  document.querySelectorAll('.theme-choice-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-theme') === theme);
-  });
+  /* Phase 30: light/dark via shared js/app-theme.js; legacy values map
+     slate→light, everything else→dark. MunajatTheme keeps body class,
+     munajat_theme and the picker active state in sync. */
+  var mode = (theme === 'light' || theme === 'slate') ? 'light' : 'dark';
+  if (window.MunajatTheme) window.MunajatTheme.apply(mode);
+  else {
+    document.body.classList.remove('theme-oled', 'theme-cyberpunk', 'theme-emerald', 'theme-slate');
+    if (mode === 'light') document.body.classList.add('theme-slate');
+    try { localStorage.setItem('munajat_theme', mode === 'light' ? 'slate' : 'midnight'); } catch(e){}
+    document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-theme') === mode);
+    });
+  }
   if (!silent && typeof showToast === 'function') showToast('✓ সেভ হয়েছে', 'থিম বদলে গেছে');
 }
 document.querySelectorAll('.theme-choice-btn').forEach(btn => {
   btn.addEventListener('click', () => setTheme(btn.getAttribute('data-theme')));
 });
 try {
-  const savedTheme = localStorage.getItem('munajat_theme') || 'midnight';
+  const savedTheme = (window.MunajatTheme && window.MunajatTheme.current()) ||
+    localStorage.getItem('munajat_app_theme') || localStorage.getItem('munajat_theme') || 'light';
   setTheme(savedTheme, { silent: true });
 } catch(e){}
 /* ── Font Size / লেখার আকার ──

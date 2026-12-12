@@ -1,0 +1,433 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Munajat Motion Video Studio — Phase 30 shared theme (light + dark)
+   100% original design ("Munajat Sunrise"): the app's own violet→teal brand
+   with coral/amber/sky accents, bright clean cards, soft shadows, rounded
+   corners and big friendly buttons. Inspiration was only the general
+   clean-colourful feel the user liked elsewhere — no third-party code,
+   artwork, copy or layout is used.
+   Loaded LAST in <head> on every page; js/app-theme.js sets
+   <html data-app-theme="light|dark"> before <body> renders (no flash).
+   Canvas/video preview stages keep a deep panel in both themes so rendered
+   content is never tinted.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Palette variables (remap the vars every page already uses) ── */
+html[data-app-theme="light"] {
+  --bg: #f4f1fd; --card-bg: #ffffff; --card-border: #e4ddf5; --card-header: #f6f2ff;
+  --input-bg: #ffffff; --input-border: #c9bfe8;
+  --text: #211d3d; --text-muted: #57516e; --text-primary: #211d3d; --text-secondary: #57516e;
+  --accent: #7c3aed; --accent-hover: #6d28d9; --accent-cyan: #0369a1;
+  --acc-1: #7c3aed; --acc-2: #0f766e; --acc-grad: linear-gradient(135deg, #7c3aed, #0d9488);
+  --sidebar-bg: rgba(255,255,255,.92); --sidebar-border: #e4ddf5;
+  --bg-deep: #ece6fb; --bg-card: #ffffff; --bg-card-hover: #f6f2ff;
+  --border-card: #e4ddf5; --border-glow: rgba(124,58,237,.35);
+  --star-c: rgba(124,58,237,.55); --star-c-dim: rgba(13,148,136,.4);
+  --mt-page: linear-gradient(160deg, #fdfaff 0%, #f1ecfe 45%, #e6f6f3 100%);
+  --mt-card: #ffffff; --mt-card-soft: #f8f5ff; --mt-border: #e4ddf5;
+  --mt-text: #211d3d; --mt-muted: #57516e; --mt-faint: #6d6789;
+  --mt-input: #ffffff; --mt-input-border: #c9bfe8;
+  --mt-violet: #7c3aed; --mt-teal: #0f766e; --mt-sky: #0369a1; --mt-coral: #c2410c;
+  --mt-green: #15803d; --mt-amber: #b45309; --mt-red: #b91c1c; --mt-pink: #be185d;
+  --mt-shadow: 0 10px 30px rgba(88,60,180,.12), 0 2px 8px rgba(88,60,180,.08);
+  --mt-shadow-hover: 0 16px 40px rgba(88,60,180,.18), 0 4px 12px rgba(88,60,180,.1);
+  --mt-stage: #171233; --mt-note-bg: #e0f2fe; --mt-note-border: #7dd3fc; --mt-note-text: #0c4a6e;
+  --mt-warn-bg: #fff7e6; --mt-warn-border: #f59e0b; --mt-warn-text: #7c4a03;
+  color-scheme: light;
+}
+html[data-app-theme="dark"] {
+  --bg: #131022; --card-bg: #1e1a36; --card-border: #38315f; --card-header: #262046;
+  --input-bg: #171233; --input-border: #4a4180;
+  --text: #f4f2ff; --text-muted: #bdb7dd; --text-primary: #f4f2ff; --text-secondary: #bdb7dd;
+  --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-cyan: #38bdf8;
+  --acc-1: #a78bfa; --acc-2: #2dd4bf; --acc-grad: linear-gradient(135deg, #7c3aed, #0d9488);
+  --sidebar-bg: rgba(24,19,48,.92); --sidebar-border: rgba(167,139,250,.22);
+  --bg-deep: #0d0b1a; --bg-card: #1e1a36; --bg-card-hover: #262046;
+  --border-card: #38315f; --border-glow: rgba(167,139,250,.45);
+  --star-c: rgba(255,255,255,.85); --star-c-dim: rgba(255,255,255,.55);
+  --mt-page: radial-gradient(circle at 50% 18%, #221a4a 0%, #131022 55%, #0d0b1a 100%);
+  --mt-card: #1e1a36; --mt-card-soft: #262046; --mt-border: #38315f;
+  --mt-text: #f4f2ff; --mt-muted: #bdb7dd; --mt-faint: #a79fd0;
+  --mt-input: #171233; --mt-input-border: #4a4180;
+  --mt-violet: #a78bfa; --mt-teal: #2dd4bf; --mt-sky: #38bdf8; --mt-coral: #fb923c;
+  --mt-green: #4ade80; --mt-amber: #fbbf24; --mt-red: #f87171; --mt-pink: #f472b6;
+  --mt-shadow: 0 12px 36px rgba(0,0,0,.45), 0 2px 10px rgba(0,0,0,.35);
+  --mt-shadow-hover: 0 18px 48px rgba(0,0,0,.55), 0 0 26px rgba(124,58,237,.28);
+  --mt-stage: #0d0b1a; --mt-note-bg: #0c2f4a; --mt-note-border: #075985; --mt-note-text: #bae6fd;
+  --mt-warn-bg: #3a2403; --mt-warn-border: #92400e; --mt-warn-text: #fed7aa;
+  color-scheme: dark;
+}
+
+/* ── Page base ── */
+html[data-app-theme] body {
+  background: var(--mt-page) !important;
+  background-attachment: fixed !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .app-layout { background: transparent !important; }
+html[data-app-theme="light"] .mm-blob { opacity: .28 !important; }
+html[data-app-theme="light"] .mm-blob-1 { background: radial-gradient(circle, rgba(167,139,250,.7), transparent 65%) !important; }
+html[data-app-theme="light"] .mm-blob-2 { background: radial-gradient(circle, rgba(45,212,191,.65), transparent 65%) !important; }
+html[data-app-theme="light"] .mm-blob-3 { background: radial-gradient(circle, rgba(251,146,60,.55), transparent 65%) !important; }
+html[data-app-theme="light"] .mm-stars { opacity: .35 !important; }
+html[data-app-theme] a { color: var(--mt-sky); }
+html[data-app-theme] ::selection { background: rgba(124,58,237,.3); }
+
+/* ── Headings / text ── */
+html[data-app-theme] h1, html[data-app-theme] h2, html[data-app-theme] h3,
+html[data-app-theme] h4, html[data-app-theme] h5, html[data-app-theme] h6 { color: var(--mt-text); }
+html[data-app-theme] h1 {
+  background: linear-gradient(90deg, var(--mt-violet), var(--mt-teal));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html[data-app-theme] .hero h1 { background: none; -webkit-background-clip: initial; color: var(--mt-text); }
+html[data-app-theme] label { color: var(--mt-text); }
+html[data-app-theme] .muted, html[data-app-theme] .sub, html[data-app-theme] .hint,
+html[data-app-theme] .card p, html[data-app-theme] .step p, html[data-app-theme] .faq p {
+  color: var(--mt-muted);
+}
+html[data-app-theme] .card h2, html[data-app-theme] .card h3,
+html[data-app-theme] .skill-head b, html[data-app-theme] .faq summary,
+html[data-app-theme] .showcell span, html[data-app-theme] .pricecard .amount { color: var(--mt-text); }
+
+/* ── Cards & panels ── */
+html[data-app-theme] .card, html[data-app-theme] .skill-card, html[data-app-theme] .scene-row,
+html[data-app-theme] .step, html[data-app-theme] .faq details, html[data-app-theme] .showcell,
+html[data-app-theme] .mm-box {
+  background: var(--mt-card) !important;
+  border: 1px solid var(--mt-border) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--mt-shadow) !important;
+  color: var(--mt-text);
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+html[data-app-theme] .card:hover { box-shadow: var(--mt-shadow-hover) !important; border-color: var(--border-glow) !important; }
+html[data-app-theme] .card::before {
+  background: linear-gradient(90deg, transparent, #7c3aed, #14b8a6, #f59e0b, transparent) !important;
+  height: 3px !important; border-radius: 99px;
+}
+html[data-app-theme] #editorCard, html[data-app-theme] #tool2Card {
+  background: var(--mt-card) !important; border: 1px solid var(--mt-border) !important;
+  box-shadow: var(--mt-shadow) !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] .pricecard, html[data-app-theme] .finalcta {
+  background: linear-gradient(160deg, rgba(124,58,237,.14), rgba(20,184,166,.12)) !important;
+  border: 1.5px solid var(--mt-teal) !important; color: var(--mt-text);
+}
+html[data-app-theme] .pricecard ul { color: var(--mt-text); }
+html[data-app-theme] .note {
+  background: var(--mt-note-bg) !important; border: 1px solid var(--mt-note-border) !important;
+  color: var(--mt-note-text) !important; border-radius: 14px !important;
+}
+html[data-app-theme] .note.warn {
+  background: var(--mt-warn-bg) !important; border-color: var(--mt-warn-border) !important;
+  color: var(--mt-warn-text) !important;
+}
+html[data-app-theme] #status {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  color: var(--mt-text) !important; border-radius: 14px !important;
+}
+html[data-app-theme] .tele-line {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .storagebar { background: var(--mt-border) !important; }
+
+/* ── Preview stages: deep panel in both themes, content never tinted ── */
+html[data-app-theme] #previewCanvas, html[data-app-theme] .stage,
+html[data-app-theme] video { border-color: var(--mt-border) !important; }
+html[data-app-theme="light"] .stage {
+  background: linear-gradient(180deg, #2a2160, #171233) !important; border-color: #38315f !important;
+}
+html[data-app-theme] canvas, html[data-app-theme] video, html[data-app-theme] img { filter: none !important; }
+
+/* ── Inputs ── */
+html[data-app-theme] input[type="text"], html[data-app-theme] input[type="number"],
+html[data-app-theme] input[type="search"], html[data-app-theme] input[type="email"],
+html[data-app-theme] input[type="password"], html[data-app-theme] input[type="url"],
+html[data-app-theme] input[type="tel"], html[data-app-theme] input[type="date"],
+html[data-app-theme] input[type="time"], html[data-app-theme] select,
+html[data-app-theme] textarea, html[data-app-theme] .control-box {
+  background: var(--mt-input) !important; color: var(--mt-text) !important;
+  border: 1.5px solid var(--mt-input-border) !important; border-radius: 12px !important;
+}
+html[data-app-theme] select option { background: var(--mt-input); color: var(--mt-text); }
+html[data-app-theme] input::placeholder, html[data-app-theme] textarea::placeholder { color: var(--mt-faint) !important; }
+html[data-app-theme] input:focus, html[data-app-theme] select:focus, html[data-app-theme] textarea:focus {
+  border-color: #7c3aed !important; outline: none !important;
+  box-shadow: 0 0 0 3px rgba(124,58,237,.28) !important;
+}
+html[data-app-theme] input[type="file"] { color: var(--mt-text) !important; }
+html[data-app-theme] input[type="checkbox"], html[data-app-theme] input[type="radio"],
+html[data-app-theme] input[type="range"] { accent-color: #7c3aed; }
+html[data-app-theme] table { color: var(--mt-text); }
+html[data-app-theme] th, html[data-app-theme] td { border-color: var(--mt-border) !important; }
+html[data-app-theme] th { background: var(--mt-card-soft) !important; color: var(--mt-text) !important; }
+
+/* ── Buttons: big, friendly, colourful ── */
+html[data-app-theme] .btn, html[data-app-theme] button.full, html[data-app-theme] .cta,
+html[data-app-theme] .website-link {
+  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  border: none !important; border-radius: 14px !important; font-weight: 800 !important;
+  box-shadow: 0 8px 22px rgba(124,58,237,.35) !important;
+}
+html[data-app-theme] .btn:hover, html[data-app-theme] button.full:hover, html[data-app-theme] .cta:hover {
+  transform: translateY(-2px); box-shadow: 0 12px 28px rgba(124,58,237,.45) !important;
+}
+html[data-app-theme] .btn.green, html[data-app-theme] button.green, html[data-app-theme] #dl {
+  background: linear-gradient(135deg, #16a34a, #0d9488) !important; color: #fff !important;
+}
+html[data-app-theme] .btn.red, html[data-app-theme] button.red {
+  background: linear-gradient(135deg, #dc2626, #ea580c) !important; color: #fff !important;
+}
+html[data-app-theme] .btn.ghost, html[data-app-theme] button.sec, html[data-app-theme] .cta.ghost,
+html[data-app-theme] .action-btn-sm, html[data-app-theme] .tab2 {
+  background: var(--mt-card-soft) !important; color: var(--mt-text) !important;
+  border: 1.5px solid var(--mt-border) !important; border-radius: 12px !important; font-weight: 700;
+}
+html[data-app-theme] .btn.ghost:hover, html[data-app-theme] button.sec:hover,
+html[data-app-theme] .action-btn-sm:hover, html[data-app-theme] .tab2:hover {
+  border-color: #7c3aed !important; color: var(--mt-violet) !important;
+}
+html[data-app-theme] .action-btn-primary, html[data-app-theme] .tab2.active {
+  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  border-color: transparent !important;
+}
+html[data-app-theme] .status.ok { color: var(--mt-green) !important; }
+html[data-app-theme] .status.err { color: var(--mt-red) !important; }
+html[data-app-theme] .status.busy { color: var(--mt-amber) !important; }
+html[data-app-theme] .pill { border: 1px solid var(--mt-border); }
+html[data-app-theme="light"] .pill.ok { background: #dcfce7 !important; color: #166534 !important; }
+html[data-app-theme="light"] .pill.busy { background: #fef3c7 !important; color: #92400e !important; }
+html[data-app-theme="light"] .pill.idle { background: #ede9fe !important; color: #5b21b6 !important; }
+html[data-app-theme="light"] .pillrow .pill { background: #ccfbf1 !important; color: #115e59 !important; border-color: #5eead4 !important; }
+
+/* ── Sidebar + topbar ── */
+html[data-app-theme] .app-sidebar {
+  background: var(--sidebar-bg) !important;
+  border-right: 1px solid var(--sidebar-border) !important;
+  box-shadow: 6px 0 30px rgba(88,60,180,.10) !important;
+  backdrop-filter: blur(14px) !important; -webkit-backdrop-filter: blur(14px) !important;
+}
+html[data-app-theme] .sidebar-header, html[data-app-theme] .sidebar-footer { border-color: var(--mt-border) !important; }
+html[data-app-theme] .sidebar-brand h2, html[data-app-theme] .brand b, html[data-app-theme] .mm-topbar-brand strong {
+  background: linear-gradient(90deg, var(--mt-violet), var(--mt-teal)) !important;
+  -webkit-background-clip: text !important; background-clip: text !important; color: transparent !important;
+}
+html[data-app-theme] .sidebar-status-box {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important; border-radius: 12px !important;
+}
+html[data-app-theme] .sidebar-refresh-btn { color: var(--mt-sky) !important; }
+html[data-app-theme] .sidebar-nav .tabbtn {
+  color: var(--mt-muted) !important; border-radius: 12px !important; font-weight: 700 !important;
+}
+html[data-app-theme] .sidebar-nav .tabbtn:hover:not(.active) {
+  background: rgba(124,58,237,.12) !important; color: var(--mt-text) !important;
+  border-color: rgba(124,58,237,.4) !important; transform: translateX(3px);
+}
+html[data-app-theme] .sidebar-nav .tabbtn.active {
+  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  border-color: transparent !important; box-shadow: 0 8px 20px rgba(124,58,237,.4) !important;
+}
+html[data-app-theme] .sidebar-nav .nav-sub { border-left-color: rgba(124,58,237,.45) !important; }
+html[data-app-theme] .sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head {
+  background: rgba(124,58,237,.14) !important; color: var(--mt-text) !important;
+  border-color: rgba(124,58,237,.4) !important;
+}
+html[data-app-theme] .sidebar-nav .nav-ext-tag {
+  color: var(--mt-sky) !important; background: rgba(3,105,161,.12) !important;
+  border-color: rgba(3,105,161,.4) !important;
+}
+html[data-app-theme] .sidebar-footer, html[data-app-theme] .sidebar-hw-pill { color: var(--mt-muted) !important; }
+html[data-app-theme] .sidebar-toggle-btn {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important; color: var(--mt-violet) !important;
+}
+html[data-app-theme] .mm-topbar {
+  background: var(--sidebar-bg) !important; border-bottom: 1px solid var(--mt-border) !important;
+}
+html[data-app-theme] .mm-topbar-search {
+  background: var(--mt-input) !important; border: 1.5px solid var(--mt-input-border) !important;
+}
+html[data-app-theme] .mm-topbar-search input { color: var(--mt-text) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html[data-app-theme] .theme-choice-btn { color: var(--mt-text) !important; border-bottom-color: var(--mt-border) !important; }
+html[data-app-theme] .theme-choice-btn[data-theme="light"]::before { background: linear-gradient(135deg,#fff7ed,#ccfbf1) !important; }
+html[data-app-theme] .theme-choice-btn[data-theme="dark"]::before { background: linear-gradient(135deg,#2a2160,#0d0b1a) !important; }
+
+/* ── Theme toggle button (injected by js/app-theme.js) ── */
+.munajat-theme-toggle {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  font-family: inherit; font-size: 13.5px; font-weight: 800; line-height: 1.3;
+  padding: 10px 16px; border-radius: 99px; border: 1.5px solid var(--mt-border, #e4ddf5);
+  background: var(--mt-card-soft, #f8f5ff); color: var(--mt-text, #211d3d);
+  box-shadow: var(--mt-shadow, 0 6px 18px rgba(88,60,180,.14));
+  transition: transform .15s ease, border-color .15s ease;
+}
+.munajat-theme-toggle:hover { transform: translateY(-1px); border-color: #7c3aed; }
+.sidebar-footer .munajat-theme-toggle { width: 100%; justify-content: center; margin-bottom: 8px; }
+.munajat-theme-toggle-fixed {
+  position: fixed; right: 14px; bottom: 14px; z-index: 9998; display: none;
+}
+@media (max-width: 960px) { .munajat-theme-toggle-fixed { display: inline-flex; } }
+
+/* ── Light-mode remaps for hardcoded dark inline styles ──
+   Pages carry many inline style="background:#0b1120;color:#f8fafc" panels.
+   In light mode those become white cards with dark text; coloured action
+   buttons (green/violet gradients with white text) are untouched because
+   only the known dark-panel / pale-text hexes are remapped. */
+html[data-app-theme="light"] [style*="background:#0b1120"], html[data-app-theme="light"] [style*="background: #0b1120"],
+html[data-app-theme="light"] [style*="background:#0f172a"], html[data-app-theme="light"] [style*="background: #0f172a"],
+html[data-app-theme="light"] [style*="background:#090d16"], html[data-app-theme="light"] [style*="background: #090d16"],
+html[data-app-theme="light"] [style*="background:#131c31"], html[data-app-theme="light"] [style*="background: #131c31"],
+html[data-app-theme="light"] [style*="background:#1e293b"], html[data-app-theme="light"] [style*="background: #1e293b"],
+html[data-app-theme="light"] [style*="background:#0f1523"], html[data-app-theme="light"] [style*="background: #0f1523"],
+html[data-app-theme="light"] [style*="background-color:#0b1120"], html[data-app-theme="light"] [style*="background-color:#0f172a"],
+html[data-app-theme="light"] [style*="background-color:#1e293b"] {
+  background: #ffffff !important; background-color: #ffffff !important;
+}
+html[data-app-theme="light"] [style*="color:#f8fafc"], html[data-app-theme="light"] [style*="color: #f8fafc"],
+html[data-app-theme="light"] [style*="color:#f1f5f9"], html[data-app-theme="light"] [style*="color: #f1f5f9"],
+html[data-app-theme="light"] [style*="color:#e2e8f0"], html[data-app-theme="light"] [style*="color: #e2e8f0"],
+html[data-app-theme="light"] [style*="color:#cbd5e1"], html[data-app-theme="light"] [style*="color: #cbd5e1"] {
+  color: #211d3d !important;
+}
+html[data-app-theme="light"] [style*="color:#94a3b8"], html[data-app-theme="light"] [style*="color: #94a3b8"],
+html[data-app-theme="light"] [style*="color:#64748b"], html[data-app-theme="light"] [style*="color: #64748b"] {
+  color: #57516e !important;
+}
+html[data-app-theme="light"] [style*="color:#38bdf8"], html[data-app-theme="light"] [style*="color: #38bdf8"],
+html[data-app-theme="light"] [style*="color:#7dd3fc"], html[data-app-theme="light"] [style*="color: #7dd3fc"] {
+  color: #0369a1 !important;
+}
+html[data-app-theme="light"] [style*="color:#a78bfa"], html[data-app-theme="light"] [style*="color: #a78bfa"],
+html[data-app-theme="light"] [style*="color:#c084fc"], html[data-app-theme="light"] [style*="color: #c084fc"] {
+  color: #6d28d9 !important;
+}
+html[data-app-theme="light"] [style*="color:#34d399"], html[data-app-theme="light"] [style*="color: #34d399"],
+html[data-app-theme="light"] [style*="color:#4ade80"], html[data-app-theme="light"] [style*="color: #4ade80"],
+html[data-app-theme="light"] [style*="color:#10b981"], html[data-app-theme="light"] [style*="color: #10b981"],
+html[data-app-theme="light"] [style*="color:#ccfbf1"], html[data-app-theme="light"] [style*="color: #ccfbf1"] {
+  color: #15803d !important;
+}
+html[data-app-theme="light"] [style*="color:#fbbf24"], html[data-app-theme="light"] [style*="color: #fbbf24"],
+html[data-app-theme="light"] [style*="color:#f59e0b"], html[data-app-theme="light"] [style*="color: #f59e0b"] {
+  color: #b45309 !important;
+}
+html[data-app-theme="light"] [style*="color:#f87171"], html[data-app-theme="light"] [style*="color: #f87171"] {
+  color: #b91c1c !important;
+}
+html[data-app-theme="light"] [style*="border:1px solid #334155"], html[data-app-theme="light"] [style*="border: 1px solid #334155"],
+html[data-app-theme="light"] [style*="border:1px solid #1e293b"], html[data-app-theme="light"] [style*="border: 1px solid #1e293b"],
+html[data-app-theme="light"] [style*="border-bottom:1px solid #334155"], html[data-app-theme="light"] [style*="border-bottom: 1px solid #334155"] {
+  border-color: #e4ddf5 !important;
+}
+/* Dark gradient info panels inline (e.g. readme 3-steps) → soft light panel */
+html[data-app-theme="light"] [style*="linear-gradient(135deg, rgba(30, 27, 75"],
+html[data-app-theme="light"] [style*="linear-gradient(135deg,rgba(30,27,75"] {
+  background: linear-gradient(135deg, #f3efff, #e6f6f3) !important;
+}
+/* Web-scope notice bar stays a readable sky banner in light mode */
+html[data-app-theme="light"] #webScopeNotice {
+  background: #e0f2fe !important; color: #0c4a6e !important; border-bottom-color: #7dd3fc !important;
+}
+html[data-app-theme="light"] #webScopeNotice button { color: #0c4a6e !important; border-color: #0369a1 !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .munajat-theme-toggle { transition: none; }
+}
+
+/* ── Wizard step buttons, start/template cards, project & list panels ── */
+html[data-app-theme] .stepbtn {
+  background: var(--mt-card) !important; color: var(--mt-muted) !important;
+  border: 1.5px solid var(--mt-border) !important; border-radius: 14px !important;
+  box-shadow: var(--mt-shadow) !important;
+}
+html[data-app-theme] .stepbtn:hover:not(.active) { border-color: #7c3aed !important; color: var(--mt-violet) !important; }
+html[data-app-theme] .stepbtn.active {
+  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  border-color: transparent !important; box-shadow: 0 8px 22px rgba(124,58,237,.4) !important;
+}
+html[data-app-theme] .startcard {
+  background: linear-gradient(145deg, rgba(124,58,237,.16), rgba(20,184,166,.14)) !important;
+  border: 1.5px solid var(--mt-border) !important; border-radius: 18px !important;
+  color: var(--mt-text) !important; box-shadow: var(--mt-shadow) !important;
+}
+html[data-app-theme] .startcard:hover { border-color: #14b8a6 !important; transform: translateY(-2px); }
+html[data-app-theme] .startcard b { color: var(--mt-text) !important; }
+html[data-app-theme] .startcard span { color: var(--mt-muted) !important; }
+html[data-app-theme] .proj-card, html[data-app-theme] .story-card, html[data-app-theme] .scene-card,
+html[data-app-theme] .saved-item, html[data-app-theme] .entry, html[data-app-theme] .sil-item,
+html[data-app-theme] .snap-row, html[data-app-theme] .stat-card, html[data-app-theme] .api-result,
+html[data-app-theme] .trend-month, html[data-app-theme] .rank-row, html[data-app-theme] .cal,
+html[data-app-theme] .timer, html[data-app-theme] .legend, html[data-app-theme] .kw-input-note {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  border-radius: 16px !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] .proj-head b, html[data-app-theme] .scene-head, html[data-app-theme] .stat-val,
+html[data-app-theme] .rank-val, html[data-app-theme] .progress-text { color: var(--mt-text) !important; }
+html[data-app-theme] .stat-label, html[data-app-theme] .rank-no { color: var(--mt-muted) !important; }
+html[data-app-theme] .charcell, html[data-app-theme] .castcell {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  border-radius: 16px !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] .charcell:hover, html[data-app-theme] .castcell:hover { border-color: #14b8a6 !important; }
+html[data-app-theme] .progress-track { background: var(--mt-border) !important; }
+html[data-app-theme] .seg, html[data-app-theme] .word {
+  background: var(--mt-card-soft) !important; color: var(--mt-text) !important;
+  border: 1px solid var(--mt-border) !important;
+}
+
+/* ── Subpage topbar banner ── */
+html[data-app-theme] .wrap > .topbar {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  border-radius: 14px !important; padding: 8px 14px !important; color: var(--mt-muted) !important;
+}
+html[data-app-theme] .wrap > .topbar .muted { color: var(--mt-muted) !important; }
+
+/* ── Motion Creator 2 panels (preview art .mm-art-* and canvas stage untouched) ── */
+html[data-app-theme] .mm-genre-card, html[data-app-theme] .mm-template-card,
+html[data-app-theme] .mm-layout-card, html[data-app-theme] .mm-style-hero-card,
+html[data-app-theme] .mm-scene-card, html[data-app-theme] .mm-opt-btn,
+html[data-app-theme] .mm-icon-item, html[data-app-theme] .mm-collapse-header {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  border-radius: 16px !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] .mm-left-drawer, html[data-app-theme] .mm-right-inspector,
+html[data-app-theme] .mm-studio-topbar, html[data-app-theme] .mm-timeline-bar,
+html[data-app-theme] .mm-inspector-header, html[data-app-theme] .mm-cta-bar {
+  background: var(--mt-card) !important; border-color: var(--mt-border) !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] .mm-box-title, html[data-app-theme] .mm-opt-title,
+html[data-app-theme] .mm-style-hero-title, html[data-app-theme] .mm-scene-card-title,
+html[data-app-theme] .mm-layout-label, html[data-app-theme] .mm-thumb-title { color: var(--mt-text) !important; }
+html[data-app-theme] .mm-box-sub, html[data-app-theme] .mm-opt-desc,
+html[data-app-theme] .mm-style-hero-desc, html[data-app-theme] .mm-scene-info,
+html[data-app-theme] .mm-thumb-sub, html[data-app-theme] .mm-track-label { color: var(--mt-muted) !important; }
+html[data-app-theme] .mm-input, html[data-app-theme] .mm-select, html[data-app-theme] .mm-textarea {
+  background: var(--mt-input) !important; color: var(--mt-text) !important;
+  border: 1.5px solid var(--mt-input-border) !important; border-radius: 12px !important;
+}
+html[data-app-theme] .mm-dtab, html[data-app-theme] .mm-itab, html[data-app-theme] .mm-pill,
+html[data-app-theme] .mm-dock-btn {
+  background: var(--mt-card-soft) !important; color: var(--mt-muted) !important;
+  border: 1px solid var(--mt-border) !important; border-radius: 12px !important;
+}
+html[data-app-theme] .mm-dtab.active, html[data-app-theme] .mm-itab.active, html[data-app-theme] .mm-pill.active {
+  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important; border-color: transparent !important;
+}
+html[data-app-theme="light"] [style*="linear-gradient(135deg, rgba(30, 41, 59"],
+html[data-app-theme="light"] [style*="linear-gradient(135deg,rgba(30,41,59"] {
+  background: linear-gradient(135deg, #eef4ff, #e6f6f3) !important;
+}
+
+/* ── MC2 gap-feature injected panels (runtime <style> in gaps JS) ── */
+html[data-app-theme] [class*="mc2g"][class$="-teaser"], html[data-app-theme] [class*="mc2g"][class$="-box"],
+html[data-app-theme] [class*="mc2g"][class$="-card"], html[data-app-theme] [class*="mc2g"][class$="-modal-card"],
+html[data-app-theme] [class*="mc2g"][class$="-export-opts"], html[data-app-theme] [class*="mc2g"][class$="-stock-item"],
+html[data-app-theme] [class*="mc2g"][class$="-cast-item"], html[data-app-theme] [class*="mc2g"][class$="-look-item"],
+html[data-app-theme] [class*="mc2g"][class$="-chapter-panel"], html[data-app-theme] [class*="mc2g"][class$="-chapter-item"] {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] [class*="mc2g"][class$="-pill"], html[data-app-theme] [class*="mc2g"][class$="-mini-btn"],
+html[data-app-theme] [class*="mc2g"][class$="-chip"] {
+  background: var(--mt-card) !important; border-color: var(--mt-border) !important; color: var(--mt-text) !important;
+}
+html[data-app-theme] [class*="mc2g"][class$="-title"] { color: var(--mt-text) !important; }
