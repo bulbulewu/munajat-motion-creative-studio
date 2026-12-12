@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munajat Magic Studio — টপিক থেকে ভিডিও, সম্পূর্ণ ফ্রি</title>
+<meta name="description" content="একটি টপিক দিন — AI স্ক্রিপ্ট, দৃশ্য ও চরিত্র, ভয়েস, AI এডিট, MP4 এক্সপোর্ট। গাইডেড ধাপে পুরো ভিডিও, ব্রাউজারেই, কোনো পেমেন্ট নেই।">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700;800&display=swap');
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b1120; color:#e2e8f0; font:15px/1.7 'Hind Siliguri', system-ui, sans-serif; }
+  a { color:#38bdf8; }
+  .wrap { max-width:1060px; margin:0 auto; padding:0 18px 70px; position:relative; z-index:1; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:18px 0; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .brand img { width:44px; height:44px; border-radius:12px; }
+  .brand b { font-size:18px; background:linear-gradient(90deg,#a78bfa,#14b8a6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .cta { display:inline-block; background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff !important; text-decoration:none;
+    font-weight:800; padding:13px 28px; border-radius:99px; font-size:16px; box-shadow:0 8px 30px rgba(124,58,237,.45); }
+  .cta:hover { transform:translateY(-2px); }
+  .cta.ghost { background:#1e293b; border:1px solid #334155; box-shadow:none; }
+  .hero { text-align:center; padding:34px 0 10px; }
+  .hero h1 { font-size:clamp(30px,5.4vw,52px); line-height:1.25; margin:10px 0; color:#f8fafc; }
+  .hero h1 .grad { background:linear-gradient(90deg,#a78bfa,#14b8a6,#f59e0b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { font-size:18px; color:#94a3b8; max-width:720px; margin:0 auto 22px; }
+  .pillrow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:18px 0 6px; }
+  .pill { background:rgba(20,184,166,.14); border:1px solid rgba(20,184,166,.45); color:#5eead4;
+    border-radius:99px; padding:5px 14px; font-size:13.5px; font-weight:700; }
+  .stage { position:relative; margin:26px auto 6px; max-width:860px; background:linear-gradient(180deg,#1e293b,#0f172a);
+    border:1px solid #334155; border-radius:24px; padding:18px 10px 4px; overflow:hidden; }
+  .stage .chars { display:flex; justify-content:center; align-items:flex-end; gap:2px; flex-wrap:wrap; }
+  .stage canvas { width:150px; height:188px; }
+  @media (max-width:640px){ .stage canvas{ width:104px; height:130px; } }
+  .stage .ground { height:14px; background:linear-gradient(90deg,transparent,#14b8a6,transparent); border-radius:99px; opacity:.5; margin:2px 30px 14px; }
+  section { margin-top:56px; }
+  h2 { font-size:clamp(24px,3.6vw,34px); color:#f8fafc; text-align:center; margin:0 0 8px; }
+  .sub { text-align:center; color:#94a3b8; max-width:680px; margin:0 auto 26px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:18px; padding:20px; }
+  .card .ic { font-size:30px; display:block; margin-bottom:8px; }
+  .card h3 { margin:0 0 6px; color:#f8fafc; font-size:17px; }
+  .card p { margin:0; color:#94a3b8; font-size:14.5px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; counter-reset:step; }
+  .step { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:18px; padding:20px; text-align:center; }
+  .step .num { width:46px; height:46px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; font-weight:800; font-size:20px; }
+  .step h3 { margin:0 0 6px; color:#f8fafc; font-size:16px; }
+  .step p { margin:0; color:#94a3b8; font-size:14px; }
+  .showgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px; }
+  .showcell { background:rgba(15,23,42,.7); border:1px solid #334155; border-radius:16px; padding:8px 4px 6px; text-align:center; }
+  .showcell canvas { width:104px; height:130px; display:block; margin:0 auto; }
+  .showcell span { font-size:12.5px; font-weight:700; color:#cbd5e1; }
+  .pricecard { max-width:560px; margin:0 auto; background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(20,184,166,.14));
+    border:1px solid #14b8a6; border-radius:22px; padding:28px; text-align:center; }
+  .pricecard .amount { font-size:44px; font-weight:800; color:#f8fafc; }
+  .pricecard ul { text-align:left; color:#cbd5e1; padding-left:22px; }
+  .faq details { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:14px; padding:16px 20px; margin-bottom:10px; }
+  .faq summary { cursor:pointer; font-weight:700; color:#f8fafc; font-size:16px; }
+  .faq p { color:#94a3b8; margin:8px 0 0; }
+  .finalcta { text-align:center; margin-top:60px; background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(20,184,166,.22));
+    border:1px solid #334155; border-radius:24px; padding:40px 20px; }
+  footer { text-align:center; color:#64748b; margin-top:44px; font-size:13.5px; }
+  .mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .mm-blob{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
+  .mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%)}
+  .mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%)}
+  .mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%)}
+</style>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="../index.html">
+      <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio">
+      <b>Munajat Magic Studio</b>
+    </a>
+    <div>
+      <a class="cta ghost" href="../index.html" style="padding:10px 20px;font-size:14.5px">🏠 মূল স্টুডিও</a>
+      <a class="cta" href="magic-studio.html" style="padding:10px 22px;font-size:14.5px">🪄 অ্যাপ খুলুন</a>
+    </div>
+  </div>
+
+  <div class="hero">
+    <svg width="140" height="40" viewBox="0 0 140 40" aria-hidden="true">
+      <path d="M12 34 L52 10" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/>
+      <path d="M52 10 l4-7 3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5z" fill="#f59e0b"/>
+      <circle cx="86" cy="14" r="5" fill="#14b8a6"/><circle cx="104" cy="26" r="4" fill="#db2777"/>
+      <circle cx="120" cy="10" r="3" fill="#38bdf8"/><circle cx="70" cy="30" r="3" fill="#fde047"/>
+    </svg>
+    <h1>একটি টপিক দিন,<br><span class="grad">পুরো ভিডিও</span> তৈরি — সম্পূর্ণ ফ্রি</h1>
+    <p>মাথায় আইডিয়া আছে, কিন্তু স্ক্রিপ্ট, দৃশ্য, ভয়েস, এডিট — এত কিছু কোথা থেকে শুরু করবেন?
+    ম্যাজিক স্টুডিও আপনাকে ধাপে ধাপে হাত ধরে এগিয়ে নেবে: টপিক থেকে স্ক্রিপ্ট, স্ক্রিপ্ট থেকে দৃশ্য,
+    দৃশ্য থেকে ভয়েস, তারপর AI এডিট আর MP4 এক্সপোর্ট — সব এক জায়গায়, ব্রাউজারেই।</p>
+    <a class="cta" href="magic-studio.html">🚀 টপিক দিয়ে শুরু করুন</a>
+    <div class="pillrow">
+      <span class="pill">✅ সম্পূর্ণ ফ্রি</span>
+      <span class="pill">🚫 জোর করে ওয়াটারমার্ক নয়</span>
+      <span class="pill">🧕 শালীন পোশাকের চরিত্র</span>
+      <span class="pill">🗣 উপভাষায় স্ক্রিপ্ট</span>
+      <span class="pill">📱 9:16 · 16:9 · 1:1</span>
+    </div>
+    <div class="stage" aria-label="কার্টুন চরিত্রদের সারি">
+      <div class="chars" id="heroChars"></div>
+      <div class="ground"></div>
+    </div>
+    <p style="font-size:13.5px;color:#64748b">উপরের চরিত্রগুলো অ্যাপের নিজস্ব কার্টুন ইঞ্জিনেই আঁকা — ভিডিওতেও ঠিক এমনই দেখাবে। চাইলে প্রতি দৃশ্যে AI ছবিও বসাতে পারবেন।</p>
+  </div>
+
+  <section>
+    <h2>টপিক থেকে ভিডিও — ৬টি গাইডেড ধাপ</h2>
+    <p class="sub">প্রতিটি ধাপে শুধু ওই ধাপের কাজটাই — হারিয়ে যাওয়ার সুযোগ নেই।</p>
+    <div class="steps">
+      <div class="step"><div class="num">১</div><h3>টপিক/আইডিয়া</h3><p>টেমপ্লেট বাছুন, টপিক লিখুন, আকার-দৈর্ঘ্য-ভাষা ঠিক করুন।</p></div>
+      <div class="step"><div class="num">২</div><h3>AI স্ক্রিপ্ট</h3><p>নিজের ফ্রি Gemini key অথবা কপি-পেস্ট — স্ক্রিপ্ট নিজে দৃশ্যে ভাগ হয়ে যাবে।</p></div>
+      <div class="step"><div class="num">৩</div><h3>দৃশ্য ও চরিত্র</h3><p>প্রতি দৃশ্যে চরিত্র, পোশাক, ভঙ্গি, জায়গা, ক্যামেরা — লাইভ প্রিভিউসহ।</p></div>
+      <div class="step"><div class="num">৪</div><h3>ভয়েস ও মিউজিক</h3><p>ফ্রি AI ভয়েস, নিজের রেকর্ডিং বা ফাইল — সঙ্গে নিজস্ব তৈরি গান।</p></div>
+      <div class="step"><div class="num">৫</div><h3>AI এডিট</h3><p>“আরও মজার করুন” বললেই স্ক্রিপ্ট বদলে যাবে — প্রিভিউ ও আনডুসহ।</p></div>
+      <div class="step"><div class="num">৬</div><h3>এক্সপোর্ট</h3><p>MP4 ভিডিও, থাম্বনেইল PNG আর আপলোড কিট একসাথে ডাউনলোড।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>কোন ধরনের ভিডিও বানাবেন?</h2>
+    <p class="sub">ছয়টি টেমপ্লেট — প্রতিটিতে আকার, দৈর্ঘ্য, চরিত্র আর স্ক্রিপ্টের ধরন আগে থেকে সাজানো।</p>
+    <div class="grid">
+      <div class="card"><span class="ic">😄</span><h3>মজার পারিবারিক</h3><p>ঘরের মজার কাণ্ড, স্বামী-স্ত্রী-সন্তানের প্রাণবন্ত সংলাপ, শেষে ছোট্ট শিক্ষা — Reels/Shorts-এর জন্য 9:16।</p></div>
+      <div class="card"><span class="ic">🕌</span><h3>ইসলামিক গল্প</h3><p>সততা, দান, ধৈর্য — শিক্ষণীয় গল্প শালীন উপস্থাপনায়, হিজাব ও পাঞ্জাবি+টুপির চরিত্র নিয়ে।</p></div>
+      <div class="card"><span class="ic">🔤</span><h3>ইংরেজি শেখা</h3><p>প্রতি দৃশ্যে একটি ইংরেজি বাক্য, বাংলায় অর্থ ও ব্যবহার — শিক্ষামূলক চ্যানেলের জন্য।</p></div>
+      <div class="card"><span class="ic">🛍</span><h3>প্রোডাক্ট প্রোমো</h3><p>পণ্যের সুবিধা, দাম আর অফার — ৩০ সেকেন্ডের ঝটপট প্রোমো, মিথ্যা দাবি ছাড়া।</p></div>
+      <div class="card"><span class="ic">🎞</span><h3>স্টক মোশন</h3><p>শান্ত দৃশ্য আর কথকের বর্ণনায় তথ্য/উক্তি ভিডিও — 16:9 YouTube ফরম্যাটে।</p></div>
+      <div class="card"><span class="ic">✨</span><h3>নিজের মতো</h3><p>খালি ক্যানভাস — আপনার পরিকল্পনা, আপনার নিয়ম। সব সেটিং নিজের হাতে।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>দৃশ্যের ছবি — আপনার পছন্দ</h2>
+    <p class="sub">ডিফল্ট কার্টুন দৃশ্য সম্পূর্ণ ফ্রি। আরও বাস্তব ছবি চাইলে প্রতি দৃশ্যে আলাদা উৎস বাছুন — যেখানে খরচের সম্ভাবনা আছে, সেখানে পরিষ্কার লেখা থাকে।</p>
+    <div class="grid">
+      <div class="card"><span class="ic">🎨</span><h3>কার্টুন দৃশ্য (ডিফল্ট)</h3><p>অ্যাপের নিজস্ব ইঞ্জিনে আঁকা — একই চরিত্র প্রতিটি দৃশ্যে হুবহু একই, কোনো key লাগে না।</p></div>
+      <div class="card"><span class="ic">🌐</span><h3>Pollinations — ফ্রি</h3><p>key ছাড়াই AI ছবি। সৎ কথা: চরিত্র সব দৃশ্যে একইরকম নাও থাকতে পারে।</p></div>
+      <div class="card"><span class="ic">✨</span><h3>Gemini ছবি — BYOK</h3><p>নিজের Gemini key দিয়ে সরাসরি ছবি। ফ্রি টিয়ারের বাইরে গেলে আপনার key-তে চার্জ হতে পারে — আগেই জানিয়ে দেওয়া হয়।</p></div>
+      <div class="card"><span class="ic">🎥</span><h3>Google Flow — হ্যান্ডঅফ</h3><p>Flow-তে API নেই, তাই প্রম্পট কপি করে Flow খুলে দেওয়া হয়; ছবি বানিয়ে আপলোড করলেই দৃশ্যে বসে যাবে।</p></div>
+      <div class="card"><span class="ic">🖌</span><h3>Artistly — হ্যান্ডঅফ</h3><p>আপনার কেনা Artistly Premium-এর জন্য প্রম্পট কপি + চরিত্রের রেফারেন্স ছবি ডাউনলোড — Consistent Character-এ ব্যবহার করুন।</p></div>
+      <div class="card"><span class="ic">⬆</span><h3>নিজের ছবি আপলোড</h3><p>যেকোনো ছবি আপলোড করলে সেটাই দৃশ্যের পেছনে বসবে, কার্টুন চরিত্র ও ক্যাপশন উপরে থাকবে।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>চরিত্রদের সঙ্গে পরিচিত হোন</h2>
+    <p class="sub">শালীন পোশাক প্রথম শ্রেণির নাগরিক — হিজাব, পাঞ্জাবি+টুপি, বোরকা থেকে ডাক্তারের কোট, কৃষকের গামছা পর্যন্ত বড় লাইব্রেরি।</p>
+    <div class="showgrid" id="showChars"></div>
+  </section>
+
+  <section>
+    <h2>দাম? একদম ফ্রি।</h2>
+    <p class="sub">কোনো লুকানো শর্ত নেই — যা ফ্রি, তা ফ্রিই। যেখানে নিজের key লাগে, সেখানে পরিষ্কার লেখা থাকে।</p>
+    <div class="pricecard">
+      <div class="amount">৳০</div>
+      <p style="color:#94a3b8;margin:4px 0 14px">সবসময়ের জন্য ফ্রি · কোনো কার্ড লাগে না</p>
+      <ul>
+        <li>সব টেমপ্লেট, সব ধাপ, সব চরিত্র — কোনো লক নেই</li>
+        <li>MP4 এক্সপোর্ট, থাম্বনেইল ও আপলোড কিট — জোর করে ওয়াটারমার্ক বসে না</li>
+        <li>ফ্রি Edge AI ভয়েস ও Pollinations ছবি — key ছাড়াই</li>
+        <li>Gemini স্ক্রিপ্ট/ভয়েস/ছবি ও ElevenLabs/Cartesia/Fish ভয়েস: <b>নিজের key (BYOK)</b> — key শুধু আপনার ব্রাউজারেই থাকে; Gemini ছবিতে ফ্রি টিয়ারের বাইরে চার্জ হতে পারে</li>
+        <li>প্রজেক্ট আপনার ব্রাউজারেই সংরক্ষিত — আমাদের সার্ভারে যায় না</li>
+      </ul>
+      <a class="cta" href="magic-studio.html">🪄 ফ্রিতে শুরু করুন</a>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>সাধারণ প্রশ্ন</h2>
+    <p class="sub">আরও জানতে চাইলে অ্যাপের ভেতরেই প্রতিটি ধাপে বাংলা নির্দেশনা আছে।</p>
+    <details><summary>শুধু টপিক দিলেই কি ভিডিও হয়ে যাবে?</summary>
+      <p>প্রায়! টপিক থেকে AI স্ক্রিপ্ট বানাবে, স্ক্রিপ্ট নিজে দৃশ্যে ভাগ হবে, চরিত্র-জায়গা নিজে বসবে। আপনি চাইলে প্রতিটি ধাপে বদলাতে পারবেন, না চাইলে সোজা ভয়েস ও এক্সপোর্টে যেতে পারবেন।</p></details>
+    <details><summary>ভিডিও বানাতে কি টাকা লাগবে?</summary>
+      <p>না। অ্যাপের সবকিছু ফ্রি। কিছু AI সুবিধায় নিজের ফ্রি API key (BYOK) লাগতে পারে — সেটাও ফ্রি টিয়ারেই চলে, আর key ছাড়া কপি-পেস্ট পদ্ধতি, ফ্রি Edge ভয়েস ও Pollinations ছবি তো আছেই। Gemini ছবির ক্ষেত্রে ফ্রি টিয়ারের বাইরে গেলে আপনার key-তে চার্জ হতে পারে — অ্যাপে আগেই লেখা থাকে।</p></details>
+    <details><summary>ওয়াটারমার্ক থাকবে কি?</summary>
+      <p>না, জোর করে কোনো ওয়াটারমার্ক বসে না। চাইলে নিজের চ্যানেলের নাম ওয়াটারমার্ক হিসেবে বসাতে পারেন — সেটা আপনার পছন্দ।</p></details>
+    <details><summary>AI এডিটে ভুল বদল হলে?</summary>
+      <p>বদল বসানোর আগে প্রিভিউতে দেখতে পাবেন কোন লাইন যোগ/বাদ যাচ্ছে। বসানোর পরও আনডু দিয়ে আগের স্ক্রিপ্টে ফিরে যাওয়া যায়।</p></details>
+    <details><summary>রেন্ডারে কত সময় লাগবে?</summary>
+      <p>রেন্ডার রিয়েল-টাইমে হয় — ৬০ সেকেন্ডের ভিডিও বানাতে প্রায় ৬০ সেকেন্ড, তারপর MP4 রূপান্তরে আরও কিছুটা। রূপান্তর না হলে আসল ফরম্যাট (WebM) দেওয়া হয় এবং সৎভাবে লেখা থাকে।</p></details>
+    <details><summary>আমার প্রজেক্ট কোথায় থাকে?</summary>
+      <p>আপনার নিজের ব্রাউজারেই (localStorage + IndexedDB)। JSON ব্যাকআপ ডাউনলোড করে রাখতে পারেন, অন্য ব্রাউজারে ইমপোর্টও করা যায়।</p></details>
+  </section>
+
+  <div class="finalcta">
+    <h2 style="margin-bottom:10px">আজই আপনার টপিক থেকে প্রথম ভিডিও বানান</h2>
+    <p class="sub" style="margin-bottom:20px">টেমপ্লেট বেছে টপিক লিখলেই শুরু — বাকি পথ অ্যাপই দেখিয়ে দেবে।</p>
+    <a class="cta" href="magic-studio.html">🚀 Munajat Magic Studio খুলুন</a>
+    <p style="margin-top:16px"><a href="../index.html">🏠 Munajat Motion Video Studio-র মূল পেজে ফিরুন</a></p>
+  </div>
+
+  <footer>
+    Munajat Magic Studio — Munajat Motion Video Studio-র অংশ। সব চরিত্র, টেমপ্লেট ও গান এই অ্যাপের জন্য নিজস্ব তৈরি।
+  </footer>
+</div>
+<script src="../cartoon-studio/cartoon-engine.js"></script>
+<script>
+(function () {
+  var E = window.MunajatCartoon;
+  if (!E) return;
+  var hero = [
+    { name: 'দাদা', outfit: 'panjabi-topi', age: 'elder', hair: 'grey', beard: true, color: '#f1f5f9' },
+    { name: 'শিউলি', outfit: 'hijab', color: '#db2777' },
+    { name: 'রফিক', outfit: 'panjabi-topi', color: '#0d9488' },
+    { name: 'টুনটুন', outfit: 'tshirt-pants', age: 'child', color: '#f59e0b', scale: 0.68 },
+    { name: 'মিম', outfit: 'frock', age: 'child', hair: 'long', color: '#ec4899', scale: 0.68 },
+    { name: 'মিনি', kind: 'cat', color: '#f59e0b', scale: 0.8 }
+  ];
+  var heroBox = document.getElementById('heroChars');
+  hero.forEach(function (ch) {
+    var c = document.createElement('canvas');
+    c.width = 300; c.height = 376;
+    c.title = ch.name;
+    heroBox.appendChild(c);
+    E.drawCharacterStandalone(c, ch, { t: 0.8 });
+  });
+  var show = [
+    { name: 'ইমাম সাহেব', outfit: 'panjabi-topi', beard: true, color: '#f8fafc' },
+    { name: 'পর্দানশীল মহিলা', outfit: 'burqa', color: '#1e293b' },
+    { name: 'শিক্ষিকা', outfit: 'hijab', glasses: true, color: '#0f766e' },
+    { name: 'দোকানদার', outfit: 'panjabi', beard: true, color: '#d97706' },
+    { name: 'ছাত্রী ফাতিমা', outfit: 'hijab', age: 'child', color: '#1e3a5f', scale: 0.68 },
+    { name: 'কৃষক কাকা', outfit: 'farmer', skinKey: 'warm', color: '#f8fafc' },
+    { name: 'ডাক্তার', outfit: 'doctor-coat', glasses: true, color: '#2563eb' },
+    { name: 'দাদি', outfit: 'hijab', age: 'elder', hair: 'grey', color: '#7c3aed' },
+    { name: 'রাফি', outfit: 'panjabi-topi', age: 'child', color: '#ffffff', scale: 0.68 },
+    { name: 'নার্স আপা', outfit: 'hijab', color: '#f8fafc' },
+    { name: 'টিয়া পাখি', kind: 'bird', color: '#22c55e', scale: 0.8 },
+    { name: 'গরু লালি', kind: 'cow', color: '#f8fafc', scale: 1.05 }
+  ];
+  var showBox = document.getElementById('showChars');
+  show.forEach(function (ch) {
+    var cell = document.createElement('div');
+    cell.className = 'showcell';
+    var c = document.createElement('canvas');
+    c.width = 208; c.height = 260;
+    var label = document.createElement('span');
+    label.textContent = ch.name;
+    cell.appendChild(c);
+    cell.appendChild(label);
+    showBox.appendChild(cell);
+    E.drawCharacterStandalone(c, ch, { t: 0.8 });
+  });
+})();
+</script>
+</body>
+</html>
