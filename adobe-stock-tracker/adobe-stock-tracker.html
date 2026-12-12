@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Adobe Stock Tracker — Munajat Motion Video Studio</title>
@@ -655,31 +656,82 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
   /* ── Data ── */
   function emptyData() { return { version: 1, files: [], entries: [], snapshots: [] }; }
+  /* Phase 29: imported/restored JSON is normalized before it can reach
+     rendering — wrong types (tags as a string, missing title, duplicate
+     ids, non-numeric earnings) used to break or hang the page. Unknown
+     extra fields on records are kept; only known fields are coerced. */
+  function sanitizeData(d) {
+    if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) return null;
+    var seenIds = {};
+    var files = d.files.map(function (f, i) {
+      f = (f && typeof f === 'object') ? f : {};
+      var id = String(f.id || ('imported-' + i)).replace(/[^A-Za-z0-9_-]/g, '-');
+      if (seenIds[id]) id = id + '-' + i;
+      seenIds[id] = true;
+      f.id = id;
+      f.title = String(f.title || '(শিরোনামহীন ফাইল)');
+      f.url = /^https?:\/\//i.test(String(f.url || '')) ? String(f.url) : '';
+      f.dateAdded = String(f.dateAdded || '').slice(0, 10);
+      f.category = String(f.category || '');
+      if (typeof f.tags === 'string') f.tags = f.tags.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+      if (!Array.isArray(f.tags)) f.tags = [];
+      f.tags = f.tags.map(function (t) { return String(t); });
+      f.fileType = String(f.fileType || '');
+      f.ai = f.ai === true;
+      f.fav = f.fav === true;
+      return f;
+    });
+    var entries = d.entries.map(function (e, i) {
+      e = (e && typeof e === 'object') ? e : {};
+      e.id = String(e.id || ('entry-' + i));
+      e.fileId = String(e.fileId || '').replace(/[^A-Za-z0-9_-]/g, '-');
+      e.date = String(e.date || '').slice(0, 10);
+      e.downloads = Math.max(0, parseInt(e.downloads, 10) || 0);
+      e.earnings = Math.max(0, Math.round((parseFloat(e.earnings) || 0) * 100) / 100);
+      return e;
+    });
+    var snapshots = Array.isArray(d.snapshots) ? d.snapshots.map(function (x) {
+      x = (x && typeof x === 'object') ? x : {};
+      return { date: String(x.date || ''), files: parseInt(x.files, 10) || 0,
+               downloads: parseInt(x.downloads, 10) || 0,
+               earnings: Math.round((parseFloat(x.earnings) || 0) * 100) / 100 };
+    }) : [];
+    return { version: 1, files: files, entries: entries, snapshots: snapshots };
+  }
   function load() {
     try {
       var raw = localStorage.getItem(LS_KEY);
       if (!raw) return emptyData();
-      var d = JSON.parse(raw);
-      if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) return emptyData();
-      if (!Array.isArray(d.snapshots)) d.snapshots = [];
-      return d;
+      return sanitizeData(JSON.parse(raw)) || emptyData();
     } catch (e) { return emptyData(); }
   }
   function save(data) {
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) {}
+    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); return true; }
+    catch (e) { return false; }
   }
   var data = load();
 
-  /* ── Aggregations ── */
-  function fileStats(fileId) {
-    var dl = 0, earn = 0, last = '';
+  /* ── Aggregations ──
+     Phase 29: per-file stats are built ONCE per render pass into a map.
+     The old fileStats() scanned every entry for every file, and three
+     renderers called it — O(files × entries × 3), which froze the page
+     on large imported backups. */
+  var statsCache = null;
+  function buildStatsCache() {
+    statsCache = {};
     data.entries.forEach(function (e) {
-      if (e.fileId !== fileId) return;
-      dl += +e.downloads || 0;
-      earn += +e.earnings || 0;
-      if (!last || e.date > last) last = e.date;
+      var st = statsCache[e.fileId] || (statsCache[e.fileId] = { downloads: 0, earnings: 0, last: '' });
+      st.downloads += +e.downloads || 0;
+      st.earnings += +e.earnings || 0;
+      if (e.date && (!st.last || e.date > st.last)) st.last = e.date;
     });
-    return { downloads: dl, earnings: Math.round(earn * 100) / 100, last: last };
+    Object.keys(statsCache).forEach(function (k) {
+      statsCache[k].earnings = Math.round(statsCache[k].earnings * 100) / 100;
+    });
+  }
+  function fileStats(fileId) {
+    if (!statsCache) buildStatsCache();
+    return statsCache[fileId] || { downloads: 0, earnings: 0, last: '' };
   }
   function totals() {
     var dl = 0, earn = 0;
@@ -825,8 +877,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       if (sort === 'title') return a.file.title.localeCompare(b.file.title, 'bn');
       return b.downloads - a.downloads;
     });
+    /* Phase 29: render at most 300 rows — thousands of DOM rows froze
+       the page after importing a large backup. Search/filter narrows. */
+    var totalRows = rows.length;
+    if (rows.length > 300) rows = rows.slice(0, 300);
     var fc = $('filterCount');
-    if (fc) fc.textContent = rows.length === data.files.length ? '' : ('দেখাচ্ছে: ' + rows.length + 'টি (মোট ' + data.files.length + 'টি)');
+    if (fc) fc.textContent = totalRows > rows.length
+      ? ('প্রথম ' + rows.length + 'টি দেখাচ্ছে (মোট ' + totalRows + 'টি) — বাকিগুলো খুঁজতে সার্চ/ফিল্টার ব্যবহার করুন।')
+      : (totalRows === data.files.length ? '' : ('দেখাচ্ছে: ' + totalRows + 'টি (মোট ' + data.files.length + 'টি)'));
     var tb = $('fileTableBody');
     tb.innerHTML = '';
     $('fileTableEmpty').style.display = rows.length ? 'none' : '';
@@ -1027,6 +1085,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   }
 
   function renderAll() {
+    statsCache = null; /* data may have changed since the last pass */
     renderStats();
     renderFileSelect();
     renderBestsellers();
@@ -1262,13 +1321,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var rd = new FileReader();
     rd.onload = function () {
       try {
-        var d = JSON.parse(String(rd.result || ''));
-        if (!d || !Array.isArray(d.files) || !Array.isArray(d.entries)) throw new Error('bad');
+        var d = sanitizeData(JSON.parse(String(rd.result || '')));
+        if (!d) throw new Error('bad');
         if (!confirm('বর্তমান সব তথ্য বদলে ' + d.files.length + 'টি ফাইল ও ' + d.entries.length + 'টি রেকর্ডের ব্যাকআপ ফেরানো হবে। চালিয়ে যাবেন?')) return;
         data = d;
-        save(data);
+        var persisted = save(data);
         renderAll();
-        setStatus($('backupStatus'), 'ব্যাকআপ ফেরানো হয়েছে: ' + d.files.length + 'টি ফাইল, ' + d.entries.length + 'টি রেকর্ড।', 'ok');
+        setStatus($('backupStatus'), 'ব্যাকআপ ফেরানো হয়েছে: ' + d.files.length + 'টি ফাইল, ' + d.entries.length + 'টি রেকর্ড।'
+          + (persisted ? '' : ' ⚠ তবে ব্রাউজারের সংরক্ষণের জায়গা (localStorage) ভরে যাওয়ায় এটি স্থায়ীভাবে সেভ হয়নি — পেজ রিলোড করলে আগের তথ্য ফিরে আসবে। ছোট ব্যাকআপ ব্যবহার করুন।'),
+          persisted ? 'ok' : 'err');
       } catch (e) {
         setStatus($('backupStatus'), 'এই JSON ফাইলটি এই ট্র্যাকারের ব্যাকআপ নয় — ফাইলটি যাচাই করুন।', 'err');
       }
@@ -1320,7 +1381,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   })();
   renderAll();
   /* টেস্টের জন্য অভ্যন্তরীণ অবস্থা প্রকাশ করা (UI-তে কিছু দেখায় না) */
-  window.__tracker = { data: function () { return data; }, renderAll: renderAll, load: load, save: save };
+  window.__tracker = { data: function () { return data; }, renderAll: renderAll, load: load, save: save, sanitizeData: sanitizeData };
 })();
 </script>
 </body>

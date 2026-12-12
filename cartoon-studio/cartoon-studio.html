@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Munajat Cartoon Studio — Munajat Motion Video Studio</title>
@@ -279,7 +280,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div>
         <label for="voiceEngineSelect">ভয়েস ইঞ্জিন</label>
         <select id="voiceEngineSelect">
-          <option value="edge" selected>Edge TTS — ফ্রি, key লাগে না</option>
+          <option value="edge" selected>Edge TTS — ফ্রি, কিন্তু এই ব্রাউজারে কাজ নাও করতে পারে (Gemini key নির্ভরযোগ্য)</option>
           <option value="gemini">Gemini — নিজের ফ্রি key (BYOK)</option>
           <option value="elevenlabs">ElevenLabs — নিজের key (BYOK)</option>
           <option value="cartesia">Cartesia — নিজের key (BYOK)</option>
@@ -290,6 +291,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div id="voiceBox-edge">
           <label for="edgeVoiceSelect">Edge ভয়েস</label>
           <select id="edgeVoiceSelect"></select>
+        <div class="muted">⚠ Edge ভয়েস এই ব্রাউজারে কাজ নাও করতে পারে — ব্যর্থ হলে Gemini key ব্যবহার করুন।</div>
         </div>
         <div id="voiceBox-gemini" hidden>
           <label for="geminiVoiceSelect">Gemini ভয়েস</label>

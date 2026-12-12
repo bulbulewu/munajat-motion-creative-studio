@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Video Maker (Web) — Munajat Motion Video Studio</title>
@@ -498,7 +499,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <h2>৩. ভয়েস / Voice (KothaShilpi — Web)</h2>
     <label>ভয়েসের মাধ্যম / Voice engine</label>
     <div class="radio-row">
-      <label><input type="radio" name="voiceEngine" value="edge" checked> Edge TTS — ফ্রি (MP3, কোনো key লাগে না)</label>
+      <label><input type="radio" name="voiceEngine" value="edge" checked> Edge TTS — ফ্রি, কিন্তু এই ব্রাউজারে কাজ নাও করতে পারে (Gemini key নির্ভরযোগ্য)</label>
       <label><input type="radio" name="voiceEngine" value="gemini"> Gemini TTS — নিজের ফ্রি key (WAV, bn-BD)</label>
       <label><input type="radio" name="voiceEngine" value="elevenlabs"> ElevenLabs — নিজের ফ্রি key (MP3)</label>
       <label><input type="radio" name="voiceEngine" value="cartesia"> Cartesia — নিজের ফ্রি key (MP3)</label>
@@ -751,7 +752,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <div class="muted" id="totalDuration"></div>
     <label>ক্যাপশন স্টাইল / Caption style (ভিডিওতে পোড়ানো লেখা — burned-in)</label>
     <div class="radio-row" id="captionStyleRow">
-      <label><input type="radio" name="captionStyle" value="classic" checked> ক্লাসিক — কালো বার + বড় হলুদ শব্দ</label>
+      <label><input type="radio" name="captionStyle" value="classic" checked> ক্লাসিক — কালো বার + হলুদ হাইলাইট শব্দ (একই আকার)</label>
       <label><input type="radio" name="captionStyle" value="heart"> HeartAtDawn — সোনালি পিল (উপরে) + নিচে সাদা লাইন</label>
       <label><input type="radio" name="captionStyle" value="yellow"> বড় হলুদ লেখা (কালো আউটলাইন)</label>
       <label><input type="radio" name="captionStyle" value="blackbar"> কালো বার — সাদা লেখা</label>
@@ -3646,6 +3647,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       card.appendChild(vRow);
       if (sc.audioError) card.appendChild(el('div', 'status err', sc.audioError));
       if (sc.audioDuration) card.appendChild(el('div', 'muted', 'ভয়েসের দৈর্ঘ্য: ' + sc.audioDuration.toFixed(1) + ' সেকেন্ড'));
+      /* Phase 29 (7e): per-scene mismatch warning on the card itself. */
+      var defSecs = Math.max(2, Math.min(30, parseFloat($('defaultSceneSecs').value) || 5));
+      if (sc.audioDuration && sc.audioDuration < 2) {
+        card.appendChild(el('div', 'status err', '⚠ ভয়েস খুব ছোট (' + sc.audioDuration.toFixed(1) + ' সেকেন্ড) — দৃশ্য ২ সেকেন্ড থাকবে, বাকিটা নীরব।'));
+      } else if (sc.audioDuration && Math.abs(sc.audioDuration - defSecs) >= Math.max(2, defSecs * 0.5)) {
+        card.appendChild(el('div', 'status err', '⚠ ভয়েস ' + sc.audioDuration.toFixed(1) + ' সেকেন্ড, ডিফল্ট দৃশ্য ' + defSecs + ' সেকেন্ড — দৃশ্যের দৈর্ঘ্য ভয়েস অনুযায়ী বদলে যাবে।'));
+      }
       list.appendChild(card);
     });
     updateVoiceSummary();
@@ -5369,6 +5377,29 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     return Math.max(2, Math.min(30, def));
   }
   function transitionSecs(sc) { return sc.transition === 'cut' ? 0 : 0.5; }
+  /* Phase 29 (7e): honest duration-mismatch notices. Scene length
+     follows the voice, so a voice far from the default scene length
+     silently stretches/shrinks the scene; a long narration with no
+     voice gets only the default seconds. Say so, in Bangla. */
+  function durationMismatchNotices() {
+    var def = Math.max(2, Math.min(30, parseFloat($('defaultSceneSecs').value) || 5));
+    var notes = [];
+    state.scenes.forEach(function (sc, i) {
+      var a = sc.audioDuration || 0;
+      if (a > 0) {
+        if (a < 2) notes.push('দৃশ্য ' + (i + 1) + ': ভয়েস মাত্র ' + a.toFixed(1) + ' সেকেন্ড — দৃশ্য ন্যূনতম ২ সেকেন্ড রাখা হয়েছে, বাকিটা নীরব থাকবে।');
+        else if (Math.abs(a - def) >= Math.max(2, def * 0.5)) {
+          notes.push('দৃশ্য ' + (i + 1) + ': ভয়েস ' + a.toFixed(1) + ' সেকেন্ড, ডিফল্ট দৃশ্য ' + def + ' সেকেন্ড — দৃশ্যের দৈর্ঘ্য ভয়েস অনুযায়ী ' + sceneDuration(sc).toFixed(1) + ' সেকেন্ড করা হয়েছে।');
+        }
+      } else if (sc.narration) {
+        var est = captionWords(sc.narration).length / 2.2;
+        if (est > def * 1.8 && est > def + 3) {
+          notes.push('দৃশ্য ' + (i + 1) + ': ভয়েস নেই, লেখা পড়তে আনুমানিক ' + est.toFixed(0) + ' সেকেন্ড লাগতে পারে কিন্তু দৃশ্য মাত্র ' + def + ' সেকেন্ড — ভয়েস বানান বা ডিফল্ট দৈর্ঘ্য বাড়ান।');
+        }
+      }
+    });
+    return notes;
+  }
 
   function buildTimeline() {
     var items = [];
@@ -6060,22 +6091,58 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       drawDualEnLine(ctx, narrationEn, W, H, bBarY);
       return;
     }
-    /* classic: black bar + small white lines + one big yellow word. */
-    var barH = Math.round(H * 0.16);
+    /* classic (Phase 29): black bar, words in ONE flow at ONE size —
+       the current word is yellow, the rest white. The old design drew
+       small white lines plus a separate big yellow word below, which
+       overlapped the second line on 16:9 and shifted layout as the
+       highlight moved. Highlight now changes colour only. */
+    var cSize = Math.max(16, Math.round(W / 26));
+    ctx.font = 'bold ' + cSize + 'px system-ui, sans-serif';
+    /* One very long word must not spill out of the bar. */
+    while (cSize > 14 && words.some(function (w) { return ctx.measureText(w).width > W * 0.9; })) {
+      cSize = Math.round(cSize * 0.9);
+      ctx.font = 'bold ' + cSize + 'px system-ui, sans-serif';
+    }
+    /* Greedy wrap into word-arrays (keeps the global word index), at
+       most 2 lines. */
+    function classicLines(size) {
+      ctx.font = 'bold ' + size + 'px system-ui, sans-serif';
+      var lines = [[]], startIdx = [0], lineW = 0, spaceW = ctx.measureText(' ').width;
+      for (var wi = 0; wi < words.length; wi++) {
+        var ww = ctx.measureText(words[wi]).width;
+        var add = (lines[lines.length - 1].length ? spaceW : 0) + ww;
+        if (lineW + add > W * 0.9 && lines[lines.length - 1].length) {
+          if (lines.length >= 2) break;
+          lines.push([]); startIdx.push(wi); lineW = 0; add = ww;
+        }
+        lines[lines.length - 1].push(words[wi]);
+        lineW += add;
+      }
+      return { lines: lines, startIdx: startIdx, shown: lines.reduce(function (a, l) { return a + l.length; }, 0) };
+    }
+    var packed = classicLines(cSize);
+    /* If the current word is past the 2 shown lines, show the window
+       of words around it instead of the first lines. */
+    var viewStart = 0;
+    if (idx >= packed.shown && words.length > packed.shown) {
+      viewStart = Math.max(0, Math.min(idx - Math.floor(packed.shown / 2), words.length - packed.shown));
+      var savedWords = words;
+      words = savedWords.slice(viewStart);
+      packed = classicLines(cSize);
+      words = savedWords;
+      packed.startIdx = packed.startIdx.map(function (x) { return x + viewStart; });
+    }
+    var lineH = Math.round(cSize * 1.35);
+    var barH = lineH * packed.lines.length + Math.round(cSize * 0.7);
+    var barY = H - barH;
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(0, H - barH, W, barH);
-    var smallSize = Math.round(W / 34);
-    ctx.font = smallSize + 'px system-ui, sans-serif';
-    var lines = wrapLines(ctx, narration, W * 0.9).slice(0, 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    lines.forEach(function (ln, li) {
-      ctx.fillText(ln, W / 2, H - barH + smallSize * (li + 1) + 6);
+    ctx.fillRect(0, barY, W, barH);
+    packed.lines.forEach(function (lineWords, li) {
+      var y = barY + Math.round(cSize * 0.35) + cSize + li * lineH - Math.round(cSize * 0.18);
+      drawWordsCentered(ctx, lineWords, idx - packed.startIdx[li], W / 2, y,
+        'bold ' + cSize + 'px system-ui, sans-serif', '#ffffff', '#fde047', 'none');
     });
-    var bigSize = Math.round(W / 16);
-    ctx.font = 'bold ' + bigSize + 'px system-ui, sans-serif';
-    ctx.fillStyle = '#fde047';
-    ctx.fillText(words[idx], W / 2, H - Math.round(barH * 0.35));
-    drawDualEnLine(ctx, narrationEn, W, H, H - barH);
+    drawDualEnLine(ctx, narrationEn, W, H, barY);
   }
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -6562,14 +6629,22 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       im.src = sc.imgUrl;
       return im;
     });
-    var imgsReady = Promise.all(imgEls.map(function (im) {
+    /* Phase 29 (7d): a scene image that fails to LOAD must block the
+       render with an honest message — previously onerror resolved
+       silently and the output had a blank scene. */
+    var imgsReady = Promise.all(imgEls.map(function (im, i) {
       return new Promise(function (res) {
-        if (im.complete && im.naturalWidth) res();
-        else { im.onload = function () { res(); }; im.onerror = function () { res(); }; }
+        if (im.complete && im.naturalWidth) res(0);
+        else if (im.complete) res(i + 1);
+        else {
+          im.onload = function () { res(im.naturalWidth ? 0 : i + 1); };
+          im.onerror = function () { res(i + 1); };
+        }
       });
-    }));
+    })).then(function (failed) { return failed.filter(Boolean); });
 
-    setStatus('রেন্ডার প্রস্তুত হচ্ছে…', 'busy');
+    var durNotes = durationMismatchNotices();
+    setStatus('রেন্ডার প্রস্তুত হচ্ছে…' + (durNotes.length ? ' ⚠ ' + durNotes.join(' ') : ''), durNotes.length ? 'err' : 'busy');
     if (state.dualCaptions) {
       var dcNote = dualCaptionNote();
       if (dcNote) $('renderStatus').textContent += ' ' + dcNote;
@@ -6582,7 +6657,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     $('renderPreview').hidden = true; $('renderPreview').style.display = 'none'; /* Phase 22 (Fix 1): রেন্ডার শুরুতেও পুরোনো প্রিভিউ লুকান। */
     state.rendering = true; state.cancelRender = false;
 
-    imgsReady.then(function () {
+    imgsReady.then(function (failedImgs) {
+      if (failedImgs.length) {
+        throw new Error('দৃশ্য ' + failedImgs.join(', ') + '-এর ছবি লোড হয়নি — ওই দৃশ্য ফাঁকা রেন্ডার হতো, তাই রেন্ডার থামানো হয়েছে। ছবি আবার বানান বা আপলোড করে চেষ্টা করুন।');
+      }
       var audioCtx = null;
       var audioBuffers = [];
       var decodeJobs = state.scenes.map(function (sc) {
@@ -7088,6 +7166,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
       var fmtInfo = mimeInfo(mime);
       $('renderFormat').textContent = 'ফরম্যাট: ' + fmtInfo.label + ' ' + W + '×' + H + ' (এই ব্রাউজারে এটাই রেকর্ড হবে' + (fmtInfo.h264 ? '' : ' — তারপর আসল MP4 (H.264) বানানো হবে') + ')';
+      /* Phase 29 (7e): decoded voice length vs planned scene length. */
+      var bufNotes = [];
+      tl.items.forEach(function (it, i) {
+        var buf = audioBuffers[i];
+        if (buf && Math.abs(buf.duration - it.duration) > Math.max(1, it.duration * 0.25)) {
+          bufNotes.push('দৃশ্য ' + (i + 1) + ': আসল ভয়েস ' + buf.duration.toFixed(1) + ' সেকেন্ড, দৃশ্য ' + it.duration.toFixed(1) + ' সেকেন্ড — ভয়েস কাটা পড়তে বা ফাঁক থাকতে পারে।');
+        }
+      });
+      if (bufNotes.length) $('renderFormat').textContent += ' ⚠ ' + bufNotes.join(' ');
       $('totalDuration').textContent = 'মোট দৈর্ঘ্য: ~' + total.toFixed(1) + ' সেকেন্ড (' + bnNum(state.scenes.length) + 'টি দৃশ্য)';
       updateVoiceSummary();
       rec.start(500);
@@ -7105,6 +7192,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       state.rendering = false;
       $('btnRender').disabled = false;
       $('btnCancelRender').hidden = true;
+      $('renderProgress').hidden = true;
       var m = err.message || String(err);
       if (exportRes() === '4k') m += ' — ৪K হয়নি, 1080p বেছে আবার চেষ্টা করুন।';
       setStatus(m, 'err');

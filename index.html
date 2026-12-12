@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="bn">
 <head>
+<script src="js/app-font-size.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Munajat Motion Video Studio v1.0.0 — Web Online Edition</title>
@@ -2014,6 +2015,7 @@
           <button type="button" id="btnSendToBanglaTts" style="margin-top:12px;width:100%;background:#9333ea;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-weight:700;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">
             🎙️ Send to Bangla TTS (কথাশিল্পী)
           </button>
+          <a id="lnkOpenKothashilpi" href="kothashilpi/kothashilpi.html" target="_blank" rel="noopener" style="display:none;margin-top:8px;text-align:center;background:#1e293b;color:#e9d5ff;border:1px solid #9333ea;padding:8px 12px;border-radius:6px;font-weight:700;font-size:12.5px;text-decoration:none">🎙️ কথাশিল্পী খুলুন (স্ক্রিপ্ট তৈরি আছে)</a>
         </div>
 
         <!-- Card Right: Motion Creator HTML Route -->
@@ -2994,7 +2996,7 @@
         <a href="kothashilpi/kothashilpi.html" style="background:#0284c7; color:#fff; padding:4px 12px; border-radius:6px; font-size:11px; font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:4px">↗ Open KothaShilpi Web</a>
       </div>
     </div>
-    <div style="padding:18px 14px; text-align:center; border:1px dashed #475569; border-radius:10px; background:#0f172a; color:#cbd5e1; font-size:13px; line-height:1.6">🎙️ <b style="color:#f8fafc">KothaShilpi এখন ওয়েবেই চলে</b> — Edge TTS (ফ্রি, কোনো key লাগে না) অথবা আপনার নিজের Gemini key দিয়ে বাংলা ভয়েস বানান, MP3 / WAV ডাউনলোড করুন।<div style="margin-top:12px"><a href="kothashilpi/kothashilpi.html" style="background:#0284c7; color:#fff; border:none; padding:8px 18px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block">▶ KothaShilpi Web খুলুন (Open Voice Studio)</a></div><div style="margin-top:8px; font-size:12px; color:#94a3b8">Master Prompt Hub থেকে "Send to Bangla TTS" চাপলে স্ক্রিপ্ট এখানে চলে যাবে।</div></div>
+    <div style="padding:18px 14px; text-align:center; border:1px dashed #475569; border-radius:10px; background:#0f172a; color:#cbd5e1; font-size:13px; line-height:1.6">🎙️ <b style="color:#f8fafc">KothaShilpi এখন ওয়েবেই চলে</b> — Edge TTS (ফ্রি, কিন্তু এই ব্রাউজারে কাজ নাও করতে পারে) অথবা আপনার নিজের Gemini key দিয়ে বাংলা ভয়েস বানান, MP3 / WAV ডাউনলোড করুন।<div style="margin-top:12px"><a href="kothashilpi/kothashilpi.html" style="background:#0284c7; color:#fff; border:none; padding:8px 18px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block">▶ KothaShilpi Web খুলুন (Open Voice Studio)</a></div><div style="margin-top:8px; font-size:12px; color:#94a3b8">Master Prompt Hub থেকে "Send to Bangla TTS" চাপলে স্ক্রিপ্ট এখানে চলে যাবে।</div></div>
   </div>
 
     
@@ -3334,7 +3336,7 @@
     <!-- ── Font Size / লেখার আকার (বড় লেখা) ── -->
     <div style="background:transparent;border:0;border-bottom:1px solid var(--card-border);border-radius:0;padding:20px 4px;margin-bottom:0">
       <h3 style="margin:0 0 8px;color:var(--text)">🔠 লেখার আকার / Font Size</h3>
-      <p class="hint" style="margin:0 0 12px;font-size:13px">ছোট লেখা পড়তে কষ্ট হলে আকার বাড়ান — পুরো অ্যাপের লেখা (মেনু, প্যানেল, বাটন, ইনপুট) সাথে সাথে বড়/ছোট হবে। পছন্দটি সেভ থাকে, রিলোডের পরও একই থাকবে।</p>
+      <p class="hint" style="margin:0 0 12px;font-size:13px">ছোট লেখা পড়তে কষ্ট হলে আকার বাড়ান — পুরো অ্যাপের লেখা (মেনু, প্যানেল, বাটন, ইনপুট) সাথে সাথে বড়/ছোট হবে, সব পেজেই (কথাশিল্পী, AI Video Maker, Cartoon Studio ইত্যাদি)। পছন্দটি সেভ থাকে, রিলোডের পরও একই থাকবে।</p>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <button type="button" id="fontSizeMinusBtn" class="action-btn-sm" style="padding:6px 12px;font-size:14px;font-weight:800" title="লেখা ছোট করুন">A−</button>
         <input type="range" id="appFontSizeSlider" min="12" max="20" step="1" value="14" style="flex:1;min-width:160px;accent-color:#7c3aed;cursor:pointer" aria-label="লেখার আকার">
@@ -3853,7 +3855,7 @@
             <li><b>প্রম্পট ইনস্ট্রাকশন বক্স:</b> সাধারণ ভাষায় লিখুন আপনি অ্যানিমেশনে কী বদলাতে চান। উদাহরণ: <i>"Change background to deep navy blue, make particles move 2x faster, and add a soft golden glow to the center text."</i></li>
             <li><b>এআই মডেল সিলেক্ট করুন:</b> Google Gemini 2.5 Flash Free API, Groq, OpenRouter বা লোকাল Ollama নির্বাচন করুন (যা AI API Settings-এ সেট করা আছে)।</li>
             <li><b>Modify বাটনে ক্লিক করুন:</b> <code>✨ Modify HTML Code by Prompt</code> বাটনে ক্লিক করলে AI তাৎক্ষণিকভাবে আপনার নির্দেশ মেনে সম্পূর্ণ আপডেট কোড তৈরি করে দেবে।</li>
-            <li><b>নতুন ভিডিও সরাসরি রেন্ডার:</b> <code>🎬 Render New Video Directly Here</code> চাপলে সংশোধিত কোড আপনার RTX 5060 NVENC দিয়ে সরাসরি নতুন MP4 ভিডিওতে তৈরি হয়ে স্বয়ংক্রিয়ভাবে প্লেয়ারে সেট হয়ে যাবে!</li>
+            <li><b>নতুন ভিডিও সরাসরি রেন্ডার:</b> <code>🎬 Render New Video Directly Here</code> চাপলে PC সার্ভার থাকলে সংশোধিত কোড NVENC দিয়ে MP4 হয়ে প্লেয়ারে সেট হবে; ওয়েবে কোড Motion Creator-এ যাবে ব্রাউজার এক্সপোর্টের জন্য।</li>
           </ul>
         </div>
 
@@ -3904,7 +3906,7 @@
           <strong style="color:#10b981;font-size:14px">ধাপ ৯: মাস্টার এক্সপোর্ট ও পোস্ট-প্রোডাকশন ব্রিজ (Master Export Bar)</strong>
           <ul style="margin:6px 0 0;padding-left:20px;line-height:1.6">
             <li><b>এক্সপোর্ট সেটিংস:</b> কাঙ্ক্ষিত রেজোলিউশন (4K UHD 3840×2160, Full HD 1080p, বা 9:16 Vertical 1080×1920), ফ্রেমরেট (24/30/60 fps) এবং ফরম্যাট (MP4 H.264 / MOV ProRes) নির্বাচন করুন।</li>
-            <li><b>RTX 5060 NVENC রেন্ডার:</b> <code>🚀 RENDER FINAL VIDEO</code> চাপলে আপনার পিসির RTX 5060 এনকোডার দিয়ে বিদ্যুৎ গতিতে রেন্ডার হবে এবং লাইভ প্রগ্রেস দেখাবে।</li>
+            <li><b>ফাইনাল রেন্ডার:</b> <code>🚀 RENDER FINAL VIDEO</code> চাপলে PC সার্ভার থাকলে NVENC দিয়ে রেন্ডার হবে; না থাকলে ব্রাউজারেই আসল MP4/WebM ফাইল তৈরি হবে (লাইভ প্রগ্রেসসহ)।</li>
             <li><b>১-ক্লিক পোস্ট প্রসেসিং:</b> রেন্ডার শেষে ভিডিওটি ডাউনলোড করুন, অথবা <code>⚡ Send to AI Upscaler (4K)</code> চাপলে সরাসরি আপস্কেলারে চলে যাবে, আর <code>📦 Send to Stock Metadata Center</code> চাপলে স্বয়ংক্রিয়ভাবে এসইও টাইটেল ও কি-ওয়ার্ড জেনারেশনে চলে যাবে।</li>
           </ul>
         </div>
@@ -6004,7 +6006,7 @@ END OF USER GUIDE</textarea>
       <!-- Live Action Buttons for Updated HTML Code -->
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <button type="button" id="btnCopyHtmlCode" class="action-btn-sm" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:5px 10px;font-size:11.5px;font-weight:600" title="Copy updated HTML code to clipboard">📋 Copy Code</button>
-        <button type="button" id="btnRenderHtmlDirectly" class="action-btn-sm" style="background:linear-gradient(135deg, #7c3aed, #4f46e5);color:#fff;font-weight:700;padding:5px 12px;font-size:11.5px;border:none;box-shadow:0 0 10px rgba(124,58,237,0.3)" title="Render modified HTML directly into new MP4 with RTX 5060 NVENC">🎬 Render New Video Directly</button>
+        <button type="button" id="btnRenderHtmlDirectly" class="action-btn-sm" style="background:linear-gradient(135deg, #7c3aed, #4f46e5);color:#fff;font-weight:700;padding:5px 12px;font-size:11.5px;border:none;box-shadow:0 0 10px rgba(124,58,237,0.3)" title="HTML থেকে ভিডিও বানান — PC সার্ভার থাকলে ডেস্কটপ রেন্ডার, না থাকলে Motion Creator-এ যাবে">🎬 Render New Video Directly</button>
         <button type="button" id="btnSendHtmlToMotionCreator" class="action-btn-sm" style="background:linear-gradient(135deg, #059669, #0284c7);color:#fff;font-weight:700;padding:5px 12px;font-size:11.5px;border:none" title="Send this updated HTML to Motion Creator tab">🔄 Send to 🎬 Motion Creator</button>
         <button type="button" id="btnToggleCollapseModifier" style="background:transparent;border:none;color:#94a3b8;font-size:14px;cursor:pointer;padding:2px 6px" title="Collapse/Expand Panel">▲</button>
       </div>
@@ -6237,11 +6239,11 @@ END OF USER GUIDE</textarea>
           <div style="font-size:42px;margin-bottom:8px">🎬</div>
           <div style="font-size:16px;font-weight:700;color:#f8fafc;margin-bottom:6px">No Rendered MP4 Video Loaded</div>
           <div style="font-size:13px;color:#94a3b8;margin-bottom:14px;line-height:1.5">
-            You bridged HTML animation code. You can preview it live, or render it to a high-speed MP4 with your NVIDIA RTX 5060 GPU!
+            HTML অ্যানিমেশন কোড এসেছে। লাইভ প্রিভিউ দেখুন, অথবা ভিডিও বানান — PC সার্ভার থাকলে ডেস্কটপ রেন্ডার, না থাকলে কোড Motion Creator-এ যাবে ব্রাউজার এক্সপোর্টের জন্য।
           </div>
           <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
             <button type="button" id="btnEmptySwitchToHtml" class="action-btn-sm" style="background:#2563eb;color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:6px;cursor:pointer">🧬 Switch to Live HTML Preview</button>
-            <button type="button" id="btnEmptyRenderMp4" class="action-btn-sm" style="background:linear-gradient(135deg, #10b981, #6366f1);color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:6px;cursor:pointer">🎬 Render MP4 with RTX 5060</button>
+            <button type="button" id="btnEmptyRenderMp4" class="action-btn-sm" style="background:linear-gradient(135deg, #10b981, #6366f1);color:#fff;font-weight:700;padding:8px 16px;border:none;border-radius:6px;cursor:pointer">🎬 HTML থেকে ভিডিও বানান</button>
           </div>
         </div>
       </div>
@@ -6462,8 +6464,8 @@ END OF USER GUIDE</textarea>
         <div>
           <label style="font-size:11px;font-weight:700;color:#94a3b8;display:block;margin-bottom:2px">FORMAT & CODEC</label>
           <select id="exportFormatSelect" style="background:#090d16;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600">
-            <option value="mp4-h264" selected>MP4 (H.264 NVENC)</option>
-            <option value="mp4-hevc">MP4 (HEVC / H.265 NVENC for 4K/8K)</option>
+            <option value="mp4-h264" selected>MP4 (H.264 — PC সার্ভারে NVENC)</option>
+            <option value="mp4-hevc">MP4 (HEVC / H.265 — PC সার্ভারে NVENC, 4K/8K)</option>
             <option value="mov">MOV (High Bitrate for Stock)</option>
             <option value="webm">WebM</option>
           </select>
@@ -6472,7 +6474,7 @@ END OF USER GUIDE</textarea>
         <div>
           <label style="font-size:11px;font-weight:700;color:#94a3b8;display:block;margin-bottom:2px">HARDWARE ACCELERATION</label>
           <div style="background:#090d16;color:#38bdf8;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px">
-            <span style="color:#22c55e">⚡</span> Auto — NVENC (RTX 5060) if PC server, else Browser
+            <span style="color:#22c55e">⚡</span> অটো — PC সার্ভার থাকলে NVENC রেন্ডার, না থাকলে ব্রাউজার এক্সপোর্ট (MP4/WebM)
           </div>
         </div>
       </div>
@@ -6484,19 +6486,23 @@ END OF USER GUIDE</textarea>
         </button>
       </div>
     </div>
+    <div id="editorExportModeNote" style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.6">
+      ℹ️ PC সার্ভার (ডেস্কটপ অ্যাপ) চালু থাকলে NVENC দিয়ে MP4/MOV রেন্ডার হবে। সার্ভার না থাকলে ব্রাউজারেই আসল ভিডিও ফাইল তৈরি হবে (MP4 বা WebM — ব্রাউজার যেটা পারে), সর্বোচ্চ 1920px লম্বা ধার ও সোর্স সাইজের বেশি বড় করা হয় না; রেকর্ডিং ভিডিওর সমান সময় নেয়, এই ট্যাবটি খোলা রাখুন। 4K/8K ও রিভার্সের জন্য ডেস্কটপ অ্যাপ লাগবে।
+    </div>
 
     <!-- Live Render Progress Bar -->
     <div id="editorMasterProgressBox" style="display:none;background:#06101d;border:1px solid #1c355e;border-radius:10px;padding:14px;margin-top:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <span id="editorMasterStageText" style="font-size:12.5px;font-weight:700;color:#38bdf8">Synthesizing final video with RTX 5060 NVENC…</span>
+        <span id="editorMasterStageText" style="font-size:12.5px;font-weight:700;color:#38bdf8">ভিডিও তৈরি হচ্ছে…</span>
         <span id="editorMasterPercentText" style="font-family:monospace;font-size:13px;font-weight:800;color:#22c55e">0%</span>
       </div>
       <div style="height:10px;background:#13233c;border-radius:99px;overflow:hidden;margin-bottom:8px">
         <div id="editorMasterProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg, #3b82f6, #10b981);transition:width 0.3s"></div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94a3b8;gap:10px;flex-wrap:wrap">
         <span id="editorMasterElapsedText">Elapsed: 0.0s</span>
-        <span id="editorMasterEtaText">Rendering with NVIDIA NVENC (RTX 5060)</span>
+        <span id="editorMasterEtaText"></span>
+        <button type="button" id="btnCancelEditorExport" style="display:none;background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:6px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">✕ এক্সপোর্ট বাতিল করুন</button>
       </div>
     </div>
 
@@ -6507,13 +6513,11 @@ END OF USER GUIDE</textarea>
           <span>🎉</span> Final Video Successfully Rendered!
         </div>
         <!-- Adobe Stock QC Certified Badge in Video Editor -->
-        <div id="editorStockQcBadge" style="display:flex;align-items:center;gap:6px;margin-top:6px;background:rgba(20,83,45,0.6);border:1px solid #22c55e;padding:4px 10px;border-radius:6px">
+        <div id="editorStockQcBadge" style="display:none;align-items:center;gap:6px;margin-top:6px;background:rgba(20,83,45,0.6);border:1px solid #22c55e;padding:4px 10px;border-radius:6px">
           <span style="color:#4ade80;font-size:13px;font-weight:800">🛡️ Adobe Stock QC Certified: PASS</span>
-          <span id="editorStockQcText" style="color:#bbf7d0;font-size:11px;font-family:monospace">• 4K UHD • 30fps CFR • yuv420p Rec.709 • 45 Mbps • Zero Silent Audio</span>
+          <span id="editorStockQcText" style="color:#bbf7d0;font-size:11px;font-family:monospace"></span>
         </div>
-        <div id="editorMasterSuccessMeta" style="font-size:11.5px;color:#bbf7d0;margin-top:2px">
-          Output: video.mp4 | Encoder: NVIDIA RTX 5060 (NVENC)
-        </div>
+        <div id="editorMasterSuccessMeta" style="font-size:11.5px;color:#bbf7d0;margin-top:2px"></div>
       </div>
 
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -8136,11 +8140,13 @@ $('galleryBtn').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 
   if (serverSaved) {
-    showToast('Saved to Gallery!', 'Saved in Gallery folder: ' + txtName);
-    setStatus('Prompt saved inside Gallery/' + txtName);
+    showToast('Gallery-তে সেভ হয়েছে!', 'PC-র Gallery ফোল্ডারে সেভ হয়েছে: ' + txtName);
+    setStatus('প্রম্পট PC-র Gallery/' + txtName + ' ফাইলে সেভ হয়েছে।');
   } else {
-    showToast('Saved to Gallery!', txtName + ' downloaded ✓');
-    setStatus('Prompt downloaded: ' + txtName);
+    /* Phase 29: no PC server = no Gallery folder. The .txt download
+       above is the real save — say exactly that. */
+    showToast('প্রম্পট ডাউনলোড হয়েছে', 'PC সার্ভার নেই, তাই Gallery ফোল্ডারে সেভ হয়নি — ' + txtName + ' ফাইলটি ডাউনলোড হয়েছে।');
+    setStatus('PC সার্ভার নেই — Gallery-তে সেভ হয়নি। প্রম্পটের .txt ফাইল ডাউনলোড হয়েছে: ' + txtName);
   }
 });
 
@@ -8580,8 +8586,9 @@ function addCreatedVideoPreview(filename, dlUrl, size_mb, code, meta_record) {
   });
 
   itemEl.querySelector('.save-gallery-item-btn').addEventListener('click', async () => {
-    await savePromptToGallery(code, filename);
-    showToast('Saved to Gallery!', `Saved: ${filename.replace(/\.(mp4|mov)$/i, '')}.txt`);
+    const r = await savePromptToGallery(code, filename);
+    if (r.serverSaved) showToast('Gallery-তে সেভ হয়েছে!', 'PC-র Gallery ফোল্ডারে: ' + r.txtName);
+    else showToast('প্রম্পট ডাউনলোড হয়েছে', 'PC সার্ভার নেই, Gallery-তে সেভ হয়নি — ' + r.txtName + ' ডাউনলোড হয়েছে।');
   });
 
   const toggleBtn = itemEl.querySelector(`#toggle-meta-btn-${id}`);
@@ -9027,19 +9034,36 @@ function triggerDownload(url, filename) {
   document.body.removeChild(a);
 }
 
-async function savePromptToGallery(code, videoFilename) {
+async function savePromptToGallery(code, videoFilename, opts) {
+  /* Phase 29: returns what ACTUALLY happened. The old version broke
+     after the first fetch regardless of HTTP status (a web 404 still
+     "saved") and callers toasted success unconditionally. Now: only a
+     2xx {ok:true} counts as Gallery-saved; otherwise the prompt .txt
+     is downloaded as the real save (unless opts.download === false,
+     e.g. bulk, where many downloads would spam the user). */
   const base = videoFilename ? videoFilename.replace(/\.(mp4|mov)$/i, '') : 'motion-graphics-prompt';
   const txtName = base + '.txt';
   for (const b of serverBases()) {
     try {
-      await fetch(b + '/save_gallery', {
+      const res = await fetch(b + '/save_gallery', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ filename: txtName, code: code })
       });
-      break;
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) return { serverSaved: true, downloaded: false, txtName };
     } catch(e) {}
   }
+  if (!opts || opts.download !== false) {
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl; a.download = txtName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    return { serverSaved: false, downloaded: true, txtName };
+  }
+  return { serverSaved: false, downloaded: false, txtName };
 }
 
 async function exportServerItem(code, s, itemNum = 1, totalItems = 1) {
@@ -9097,7 +9121,7 @@ async function exportServerItem(code, s, itemNum = 1, totalItems = 1) {
       const parts = data.qc.checks.map(c => (c.status === 'PASS' ? '✅ ' : '⚠️ ') + c.item + ': ' + (c.detail || c.status));
       qcDetails.textContent = parts.slice(0, 5).join(' • ');
     } else {
-      qcDetails.textContent = '✅ ' + s.w + '×' + s.h + ' • ✅ ' + s.fps + ' FPS CFR • ✅ yuv420p Rec.709 • ✅ 45 Mbps • ✅ Audio: Compliant (No Silent Track)';
+      qcDetails.textContent = 'ℹ️ PC সার্ভার QC রিপোর্ট পাঠায়নি — যাচাই করা হয়নি। অনুরোধ করা সেটিংস: ' + s.w + '×' + s.h + ' • ' + s.fps + ' FPS।';
     }
   }
   const btnFullQc = $('btnViewFullQcReport');
@@ -9137,6 +9161,7 @@ async function exportBulk(codes, s) {
 
   const total = codes.length;
   let successCount = 0;
+  let galleryCount = 0;
   const fmt = (s.format || 'mp4').toUpperCase();
 
   for (let i = 0; i < total; i++) {
@@ -9158,7 +9183,8 @@ async function exportBulk(codes, s) {
         triggerDownload(result.dlUrl, result.filename);
         addCreatedVideoPreview(result.filename, result.dlUrl, result.size_mb, currentCode, result.meta_record);
       }
-      await savePromptToGallery(currentCode, result.filename);
+      const gr = await savePromptToGallery(currentCode, result.filename, { download: false });
+      if (gr.serverSaved) galleryCount++;
       successCount++;
       showToast(`Item ${i + 1} of ${total} Done`, `${result.filename} downloaded ✓`);
       await sleep(1000);
@@ -9175,8 +9201,11 @@ async function exportBulk(codes, s) {
   isBulkRunning = false;
 
   if (!cancelBulkRequested) {
-    setStatus(`🎉 Bulk Export Complete! Successfully exported and downloaded ${successCount} of ${total} videos. All saved in outputs/ and Gallery/.`, 100);
-    showToast('Bulk Export Finished!', `All ${successCount} videos downloaded ✓`);
+    /* Phase 29: report the real counts — the old message claimed
+       everything was saved in outputs/ and Gallery/ even when items
+       had failed or no PC server existed. */
+    setStatus(`Bulk Export শেষ: ${successCount}/${total}টি ভিডিও তৈরি ও ডাউনলোড হয়েছে। প্রম্পট PC-র Gallery-তে সেভ হয়েছে ${galleryCount}টি${galleryCount < successCount ? ' — বাকিগুলো Gallery-তে সেভ হয়নি (PC সার্ভার নেই/সাড়া দেয়নি)' : ''}।`, 100);
+    showToast('Bulk Export শেষ', `${successCount}/${total}টি ভিডিও ডাউনলোড হয়েছে ✓`);
   }
 }
 
@@ -9187,7 +9216,7 @@ if ($('cancelBulkBtn')) {
   });
 }
 
-async function exportBrowser(code, s) {
+async function exportBrowser(code, s, noticePrefix) {
   if (!loadPreview()) return;
   await sleep(900);
   let doc;
@@ -9214,7 +9243,7 @@ async function exportBrowser(code, s) {
   const stopped = new Promise(res => { rec.onstop = res; });
   const started = Date.now();
   rec.start(500);
-  setStatus('Exporting in browser — keep this tab in front…', 5);
+  setStatus((noticePrefix ? noticePrefix + ' ' : '') + 'ব্রাউজারে এক্সপোর্ট হচ্ছে (' + ext.toUpperCase() + ') — এই ট্যাবটি সামনে রাখুন…', 5);
   const timer = setInterval(() => {
     const el = (Date.now() - started) / 1000;
     timerEl.textContent = Math.min(el, s.duration).toFixed(1) + 's / ' + s.duration + 's';
@@ -9250,8 +9279,8 @@ async function exportBrowser(code, s) {
   $('downloadRow').style.display = 'flex';
   showExportVideo(lastBlobUrl, { filename: name, size_mb: (blob.size / 1048576).toFixed(1), w: s.w, h: s.h, fps: s.fps, duration: s.duration, encoder: 'Browser Canvas' });
   addCreatedVideoPreview(name, lastBlobUrl, (blob.size / 1048576).toFixed(1), code);
-  setStatus('Done — video ready. Play video above, download or save prompt to Gallery.', 100);
-  showToast('Export Done');
+  setStatus('✅ ব্রাউজার এক্সপোর্ট শেষ — ' + name + ' (' + (blob.size / 1048576).toFixed(1) + ' MB, ব্রাউজার এনকোডার, NVENC নয়)। উপরে ভিডিও দেখুন/ডাউনলোড করুন।', 100);
+  showToast('এক্সপোর্ট শেষ', name);
   timerEl.textContent = s.duration.toFixed(1) + 's';
 }
 
@@ -9279,19 +9308,29 @@ $('go').addEventListener('click', async () => {
       return;
     }
     const h = await serverHealthy();
+    let serverFailNotice = '';
     if (h) {
       try {
         await exportServer(rawInput, s);
         return;
       } catch (e) {
         if (s.w > 4096) throw e;
-        setStatus('PC server failed (' + e.message + ') — falling back to Browser mode…', 5);
+        serverFailNotice = '⚠ PC সার্ভারে রেন্ডার ব্যর্থ হয়েছে (' + e.message + ') — এখন ব্রাউজারেই এক্সপোর্ট হচ্ছে (NVENC/MP4 গ্যারান্টি নেই, ব্রাউজার যেই ফরম্যাট পারে সেটাই হবে)।';
+        setStatus(serverFailNotice + ' এই ট্যাবটি সামনে রাখুন।', 5);
+        showToast('ব্রাউজার এক্সপোর্ট হচ্ছে', 'PC সার্ভার ব্যর্থ — ব্রাউজারেই আসল ফাইল তৈরি হচ্ছে।');
         await sleep(800);
       }
     } else if (s.w > 4096) {
       throw new Error('8K Ultra HD requires PC server mode. Please double-click run.bat and open http://localhost:8030');
     }
-    await exportBrowser(rawInput, s);
+    /* Phase 29 (7b): auto mode with no PC server used to fall back
+       to browser export silently. The Bangla notice rides into
+       exportBrowser's status so loadPreview cannot overwrite it. */
+    const fallbackNotice = serverFailNotice || (!h
+      ? 'ℹ️ PC সার্ভার পাওয়া যায়নি — ব্রাউজারেই এক্সপোর্ট হচ্ছে (NVENC নয়; ফরম্যাট হবে ব্রাউজার যেটা পারে — MP4 বা WebM, ফাইলের নামেই লেখা থাকবে)।'
+      : '');
+    if (!h) showToast('ব্রাউজার এক্সপোর্ট হচ্ছে', 'PC সার্ভার নেই — ব্রাউজারেই আসল ফাইল তৈরি হচ্ছে।');
+    await exportBrowser(rawInput, s, fallbackNotice);
   } catch (e) {
     const errMsg = e && e.message ? e.message : String(e);
     // Full message, never truncated: #status wraps (pre-wrap +
@@ -11859,9 +11898,14 @@ const APP_FONT_SIZE_MAX = 20;
 const APP_FONT_SIZE_LARGE = 18;
 function applyAppFontSize(px) {
   const size = Math.min(APP_FONT_SIZE_MAX, Math.max(APP_FONT_SIZE_MIN, parseInt(px, 10) || APP_FONT_SIZE_DEFAULT));
-  try { localStorage.setItem('munajat_app_font_size', String(size)); } catch (e) {}
-  document.documentElement.style.fontSize = size + 'px';
-  if (document.body) document.body.style.zoom = String(size / APP_FONT_SIZE_DEFAULT);
+  /* Phase 29: shared js/app-font-size.js applies the same setting on
+     every subpage too (root/body font-size + CSS vars + zoom). */
+  if (window.MunajatFontSize) window.MunajatFontSize.apply(size);
+  else {
+    try { localStorage.setItem('munajat_app_font_size', String(size)); } catch (e) {}
+    document.documentElement.style.fontSize = size + 'px';
+    if (document.body) { document.body.style.zoom = String(size / APP_FONT_SIZE_DEFAULT); document.body.style.fontSize = size + 'px'; }
+  }
   const slider = $('appFontSizeSlider');
   if (slider) slider.value = String(size);
   const val = $('appFontSizeValue');
@@ -13562,21 +13606,65 @@ canvas, svg, video {
     }
   }
 
+  /* ── Phase 29: honest export routing ──────────────────────────────────
+     PC server (desktop app) reachable via /health → existing desktop
+     render endpoint, unchanged. No server (web) → real browser export
+     below. NVENC/MP4 is only ever claimed when the desktop server
+     actually did the work. */
+  async detectPcServer() {
+    if (typeof serverHealthy !== 'function') return null;
+    try {
+      const h = await Promise.race([
+        serverHealthy(),
+        new Promise(res => setTimeout(() => res(null), 2500))
+      ]);
+      this._pcServerBase = h ? (typeof serverBaseUsed !== 'undefined' ? serverBaseUsed : '') : null;
+      return h;
+    } catch (e) { this._pcServerBase = null; return null; }
+  }
+
+  editorExportFail(msg) {
+    const d = this.dom;
+    if (d.masterProgressBox) d.masterProgressBox.style.display = 'none';
+    const cancelBtn = $('btnCancelEditorExport');
+    if (cancelBtn) cancelBtn.style.display = 'none';
+    if (d.btnMasterExportVideo) d.btnMasterExportVideo.disabled = false;
+    showToast('এক্সপোর্ট ব্যর্থ হয়েছে', msg, 6000);
+  }
+
   async renderHtmlDirectly() {
     const d = this.dom;
     const code = d.activeHtmlCode.value || this.htmlCode;
-    if (!code) return showToast('No Code', 'No HTML animation code to render');
+    if (!code) return showToast('কোড নেই', 'আগে HTML অ্যানিমেশন কোড লোড বা পেস্ট করুন।');
 
-    showToast('Rendering HTML', 'Synthesizing updated HTML to MP4 via RTX 5060 NVENC…');
+    const health = await this.detectPcServer();
+    if (!health) {
+      /* Web: the browser cannot render arbitrary HTML to video inside the
+         editor. Motion Creator's browser export can (canvas code), so hand
+         the code over there instead of pretending to render here. */
+      if (typeof srcEl !== 'undefined' && srcEl) {
+        srcEl.value = code;
+        if (typeof inspectAndSyncCodeDuration === 'function') inspectAndSyncCodeDuration(code);
+        if (typeof loadPreview === 'function') loadPreview();
+      }
+      showTab('tool');
+      showToast('কোড Motion Creator-এ পাঠানো হয়েছে',
+        'ব্রাউজারে HTML সরাসরি রেন্ডার হয় না — Motion Creator-এ ⬆ Export / Render চাপলেই আসল ভিডিও ফাইল তৈরি হবে। MP4/NVENC রেন্ডারের জন্য ডেস্কটপ অ্যাপ (PC সার্ভার) লাগবে।', 7000);
+      return;
+    }
+
+    showToast('HTML রেন্ডার হচ্ছে', 'PC সার্ভারে HTML অ্যানিমেশন থেকে ভিডিও তৈরি হচ্ছে…');
     d.masterProgressBox.style.display = 'block';
-    d.masterStageText.textContent = 'Recording HTML animation with Playwright & RTX 5060 NVENC…';
+    d.masterSuccessBox.style.display = 'none';
+    d.masterStageText.textContent = 'PC সার্ভারে HTML অ্যানিমেশন রেকর্ড হচ্ছে…';
     d.masterProgressBar.style.width = '25%';
     d.masterPercentText.textContent = '25%';
+    this.renderStartTime = Date.now();
 
     try {
       const currentAudioBase64 = (this.audioTrack && this.audioTrack.base64) ? this.audioTrack.base64 : (window.latestTtsAudio ? window.latestTtsAudio.base64 : '');
       const currentAudioName = (this.audioTrack && this.audioTrack.filename) ? this.audioTrack.filename : (window.latestTtsAudio ? window.latestTtsAudio.filename : '');
-      const resp = await fetch('/api/video-editor/render', {
+      const resp = await fetch((this._pcServerBase || '') + '/api/video-editor/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -13595,15 +13683,14 @@ canvas, svg, video {
           music_vol: this.musicVol || 80
         })
       });
-      const data = await resp.json();
-      if (data.ok && data.job_id) {
+      const data = await resp.json().catch(() => null);
+      if (data && data.ok && data.job_id) {
         this.pollRenderProgress(data.job_id, true);
       } else {
-        throw new Error(data.error || 'Server render failed to start');
+        throw new Error((data && data.error) || ('PC সার্ভার রেন্ডার শুরু করতে পারেনি (HTTP ' + resp.status + ')'));
       }
     } catch (err) {
-      d.masterProgressBox.style.display = 'none';
-      showToast('Render Failed', err.message);
+      this.editorExportFail(err.message);
     }
   }
 
@@ -13683,11 +13770,13 @@ canvas, svg, video {
     const localUrl = URL.createObjectURL(file);
     this.loadVideoSource(localUrl, file.name);
 
-    // Also upload to PC server in background for FFmpeg NVENC access
+    // Also upload to PC server in background for FFmpeg access — only
+    // when a desktop server is actually reachable (never on plain web).
     const reader = new FileReader();
     reader.onload = async () => {
+      if (!(await this.detectPcServer())) return;
       try {
-        const resp = await fetch('/api/editor/upload', {
+        const resp = await fetch((this._pcServerBase || '') + '/api/editor/upload', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ filename: file.name, data: reader.result })
@@ -13804,22 +13893,32 @@ canvas, svg, video {
   // --- Master Export Execution (Feature 5) ---
   async executeMasterExport() {
     const d = this.dom;
+    if (this._exporting) return showToast('এক্সপোর্ট চলছে', 'আগের এক্সপোর্ট শেষ হওয়া পর্যন্ত অপেক্ষা করুন, অথবা বাতিল করুন।');
     if (!this.videoUrl && !this.htmlCode) {
-      return showToast('No Media', 'Please load a video or HTML animation code first');
+      return showToast('ভিডিও নেই', 'আগে একটি ভিডিও লোড করুন অথবা HTML অ্যানিমেশন কোড দিন।');
     }
-
-    if (!this.videoUrl && this.htmlCode) {
-      showToast('Rendering Video', 'Synthesizing HTML animation to MP4 with NVIDIA RTX 5060 NVENC before applying master edits...');
-      return this.renderHtmlDirectly();
-    }
+    if (!this.videoUrl && this.htmlCode) return this.renderHtmlDirectly();
 
     d.masterProgressBox.style.display = 'block';
     d.masterSuccessBox.style.display = 'none';
-    d.masterStageText.textContent = 'Synthesizing final video with NVIDIA RTX 5060 NVENC…';
+    const qcBadge = $('editorStockQcBadge');
+    if (qcBadge) qcBadge.style.display = 'none';
+    d.masterStageText.textContent = 'PC সার্ভার আছে কিনা যাচাই হচ্ছে…';
+    d.masterProgressBar.style.width = '5%';
+    d.masterPercentText.textContent = '5%';
+    d.masterElapsedText.textContent = 'Elapsed: 0.0s';
+    d.masterEtaText.textContent = '';
+    this.renderStartTime = Date.now();
+
+    const health = await this.detectPcServer();
+    if (!health) {
+      /* Web path: no desktop server — do a real browser export and say so. */
+      return this.executeBrowserCanvasExport();
+    }
+
+    d.masterStageText.textContent = 'PC সার্ভারে ভিডিও রেন্ডার হচ্ছে…';
     d.masterProgressBar.style.width = '15%';
     d.masterPercentText.textContent = '15%';
-    d.masterElapsedText.textContent = 'Elapsed: 0.0s';
-    this.renderStartTime = Date.now();
 
     const payload = {
       render_type: 'video_edit',
@@ -13861,117 +13960,432 @@ canvas, svg, video {
     };
 
     try {
-      const resp = await fetch('/api/video-editor/render', {
+      const resp = await fetch((this._pcServerBase || '') + '/api/video-editor/render', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await resp.json();
-      if (data.ok && data.job_id) {
+      const data = await resp.json().catch(() => null);
+      if (data && data.ok && data.job_id) {
         this.pollRenderProgress(data.job_id);
+      } else if (resp.status === 404 || !data) {
+        /* Server answered /health but has no editor endpoint (old desktop
+           build): fall back to a real browser export, and say so. */
+        showToast('ব্রাউজার এক্সপোর্ট হচ্ছে', 'PC সার্ভারে এডিটর রেন্ডার পাওয়া যায়নি — ব্রাউজারেই আসল ফাইল তৈরি হচ্ছে।', 5000);
+        return this.executeBrowserCanvasExport();
       } else {
-        throw new Error(data.error || 'Failed to start render');
+        throw new Error(data.error || 'PC সার্ভার রেন্ডার শুরু করতে পারেনি।');
       }
     } catch (err) {
-      // Fallback: Browser Canvas MediaRecorder export if PC server disconnected
-      showToast('Using Browser Export', 'PC server offline, executing Canvas export fallback…');
-      this.executeBrowserCanvasExport();
+      this.editorExportFail(err.message);
     }
   }
 
   pollRenderProgress(jobId, isHtmlRender = false) {
     const d = this.dom;
     if (this.renderPollInterval) clearInterval(this.renderPollInterval);
+    let misses = 0;
 
     this.renderPollInterval = setInterval(async () => {
       try {
-        const resp = await fetch(`/api/video-editor/status?job_id=${encodeURIComponent(jobId)}`);
-        const data = await resp.json();
-        if (data.ok) {
-          const pct = data.progress || 20;
-          d.masterProgressBar.style.width = pct + '%';
-          d.masterPercentText.textContent = pct + '%';
-          d.masterStageText.textContent = data.stage || 'Rendering video…';
-          const elapsed = ((Date.now() - this.renderStartTime) / 1000).toFixed(1);
-          d.masterElapsedText.textContent = `Elapsed: ${elapsed}s`;
+        const resp = await fetch((this._pcServerBase || '') + `/api/video-editor/status?job_id=${encodeURIComponent(jobId)}`);
+        const data = await resp.json().catch(() => null);
+        if (!data || !data.ok) throw new Error('status');
+        misses = 0;
+        const pct = data.progress || 20;
+        d.masterProgressBar.style.width = pct + '%';
+        d.masterPercentText.textContent = pct + '%';
+        d.masterStageText.textContent = data.stage || 'PC সার্ভারে রেন্ডার হচ্ছে…';
+        const elapsed = ((Date.now() - this.renderStartTime) / 1000).toFixed(1);
+        d.masterElapsedText.textContent = `Elapsed: ${elapsed}s`;
 
-          if (data.status === 'completed') {
-            clearInterval(this.renderPollInterval);
-            this.lastRenderResult = {
-              filename: data.output_filename,
-              url: data.output_url
-            };
-            d.masterProgressBox.style.display = 'none';
-            d.masterSuccessBox.style.display = 'flex';
-            d.masterSuccessMeta.textContent = `Output: ${data.output_filename} (${data.size_mb} MB) • Encoder: ${data.encoder || 'RTX 5060 NVENC'}`;
-            const qcText = $('editorStockQcText');
-            if (qcText && data.qc && data.qc.checks) {
-              const aCheck = data.qc.checks.find(c => c.item && c.item.includes('Audio'));
-              const audioStr = (aCheck && aCheck.detail) ? (data.qc.has_audio ? 'Audio: High-Fidelity Stereo' : 'Zero Silent Audio') : 'Zero Silent Audio';
-              qcText.textContent = `• ${data.qc.width}×${data.qc.height} • ${data.qc.fps}fps CFR • Rec.709 • ${audioStr}`;
-            }
-            d.btnDownloadEditorResult.href = data.output_url;
-            d.btnDownloadEditorResult.download = data.output_filename;
-
-            if (isHtmlRender) {
-              this.loadVideoSource(data.output_url, data.output_filename);
-              this.setMonitorMode('video');
-            }
-            showToast('Render Complete!', `Video saved: ${data.output_filename}`);
-          } else if (data.status === 'failed') {
-            clearInterval(this.renderPollInterval);
-            d.masterProgressBox.style.display = 'none';
-            showToast('Render Failed', data.error || 'FFmpeg process failed');
+        if (data.status === 'completed') {
+          clearInterval(this.renderPollInterval);
+          const outUrl = (this._pcServerBase || '') + data.output_url;
+          this.lastRenderResult = { filename: data.output_filename, url: outUrl };
+          d.masterProgressBox.style.display = 'none';
+          d.masterSuccessBox.style.display = 'flex';
+          d.masterSuccessMeta.textContent = `ফাইল: ${data.output_filename} (${data.size_mb} MB) • এনকোডার: ${data.encoder || 'PC সার্ভার'}`;
+          /* QC badge only when the server actually returned QC data. */
+          const qcBadge = $('editorStockQcBadge');
+          const qcText = $('editorStockQcText');
+          if (qcBadge && qcText && data.qc && data.qc.checks) {
+            const aCheck = data.qc.checks.find(c => c.item && c.item.includes('Audio'));
+            const audioStr = (aCheck && aCheck.detail) ? (data.qc.has_audio ? 'Audio: High-Fidelity Stereo' : 'Zero Silent Audio') : 'Zero Silent Audio';
+            qcText.textContent = `• ${data.qc.width}×${data.qc.height} • ${data.qc.fps}fps CFR • Rec.709 • ${audioStr}`;
+            qcBadge.style.display = 'flex';
+          } else if (qcBadge) {
+            qcBadge.style.display = 'none';
           }
+          d.btnDownloadEditorResult.href = outUrl;
+          d.btnDownloadEditorResult.download = data.output_filename;
+          if (isHtmlRender) {
+            this.loadVideoSource(outUrl, data.output_filename);
+            this.setMonitorMode('video');
+          }
+          showToast('রেন্ডার সম্পন্ন!', `ভিডিও তৈরি: ${data.output_filename}`);
+        } else if (data.status === 'failed') {
+          clearInterval(this.renderPollInterval);
+          this.editorExportFail(data.error || 'PC সার্ভারে রেন্ডার ব্যর্থ হয়েছে।');
         }
-      } catch (e) {}
+      } catch (e) {
+        if (++misses >= 20) {
+          clearInterval(this.renderPollInterval);
+          this.editorExportFail('PC সার্ভারের সাথে যোগাযোগ বিচ্ছিন্ন হয়েছে — রেন্ডার শেষ হয়েছে কিনা জানা যায়নি। ডেস্কটপ অ্যাপে Recent তালিকা দেখুন।');
+        }
+      }
     }, 500);
   }
 
-  // --- Browser Canvas Fallback Export ---
+  /* ── Real browser export (web path) ───────────────────────────────────
+     Plays the trimmed range once while drawing it to a canvas
+     (filters / aspect / fit / rotate / flip / vignette / text /
+     watermark applied) and records canvas + WebAudio-mixed sound with
+     MediaRecorder. Produces a genuine playable MP4 (where the browser
+     supports it) or WebM file. Honest limits, shown to the user:
+     max 1920px long edge, realtime recording, no reverse / seamless-loop
+     crossfade (desktop-only). Success is shown only after a real,
+     non-trivial file exists. */
   async executeBrowserCanvasExport() {
     const d = this.dom;
     const video = d.mainVideo;
-    if (!video.src) return showToast('No Video', 'Please load a video first');
+    if (!video || !video.src || !this.videoUrl) {
+      return this.editorExportFail('আগে একটি ভিডিও লোড করুন।');
+    }
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+      return this.editorExportFail('এই ব্রাউজারে ভিডিও এক্সপোর্ট সাপোর্ট নেই — Chrome ব্যবহার করুন অথবা ডেস্কটপ অ্যাপে রেন্ডার করুন।');
+    }
+    this._exporting = true;
+    this._exportCancelled = false;
+    if (d.btnMasterExportVideo) d.btnMasterExportVideo.disabled = true;
+    const cancelBtn = $('btnCancelEditorExport');
+    if (cancelBtn) {
+      cancelBtn.style.display = 'inline-block';
+      cancelBtn.onclick = () => { this._exportCancelled = true; };
+    }
+    d.masterProgressBox.style.display = 'block';
+    d.masterSuccessBox.style.display = 'none';
+    const qcBadge = $('editorStockQcBadge');
+    if (qcBadge) qcBadge.style.display = 'none';
+    this.renderStartTime = Date.now();
+    const pauseStyle = document.createElement('style');
+    pauseStyle.id = 'mvsExportPauseStyle';
+    pauseStyle.textContent = '*{animation-play-state:paused!important;transition:none!important}';
+    document.head.appendChild(pauseStyle);
+    if (d.bgBlurredVideo) { try { d.bgBlurredVideo.pause(); } catch (e) {} }
 
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1920;
-    canvas.height = video.videoHeight || 1080;
-    const ctx = canvas.getContext('2d');
-
-    const stream = canvas.captureStream(30);
-    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9' });
-    const chunks = [];
-
-    recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: 'video/webm' });
-      const url = URL.createObjectURL(blob);
-      const filename = `edited_${Date.now()}.webm`;
-      this.lastRenderResult = { filename, url };
-      d.masterProgressBox.style.display = 'none';
-      d.masterSuccessBox.style.display = 'flex';
-      d.masterSuccessMeta.textContent = `Output: ${filename} (Browser WebM Fallback)`;
-      d.btnDownloadEditorResult.href = url;
-      d.btnDownloadEditorResult.download = filename;
-      showToast('Browser Export Complete', 'WebM video exported successfully');
+    const prevState = {
+      time: video.currentTime, muted: video.muted, volume: video.volume,
+      rate: video.playbackRate, loop: this.isLooping
+    };
+    let audioCtx = null, recorder = null, rafId = 0, stream = null;
+    const cleanup = () => {
+      cancelAnimationFrame(rafId);
+      try { video.pause(); } catch (e) {}
+      this.isLooping = prevState.loop;
+      video.muted = prevState.muted;
+      video.volume = prevState.volume;
+      video.playbackRate = prevState.rate;
+      try { video.currentTime = Math.min(prevState.time || 0, video.duration || 0); } catch (e) {}
+      if (this.audioPlayer) { try { this.audioPlayer.pause(); } catch (e) {} }
+      if (this._origAudioGain) this._origAudioGain.gain.value = Math.max(0, Math.min(2, (this.origAudioVol || 100) / 100));
+      if (this._addedAudioGain) this._addedAudioGain.gain.value = Math.max(0, Math.min(2, (this.musicVol || 80) / 100));
+      if (cancelBtn) cancelBtn.style.display = 'none';
+      if (d.btnMasterExportVideo) d.btnMasterExportVideo.disabled = false;
+      const ps = document.getElementById('mvsExportPauseStyle');
+      if (ps) ps.remove();
+      this._exporting = false;
     };
 
-    video.currentTime = this.trimIn;
-    video.play();
-    recorder.start();
+    try {
+      /* Wait for metadata so dimensions/duration are real. */
+      if (video.readyState < 1 || !video.videoWidth) {
+        await new Promise((res, rej) => {
+          const t = setTimeout(() => rej(new Error('ভিডিও লোড হতে বেশি সময় নিচ্ছে — আবার চেষ্টা করুন।')), 15000);
+          video.addEventListener('loadedmetadata', () => { clearTimeout(t); res(); }, { once: true });
+        });
+      }
+      const srcW = video.videoWidth, srcH = video.videoHeight;
+      const duration = isFinite(video.duration) && video.duration > 0 ? video.duration : this.duration;
+      const trimIn = Math.max(0, Math.min(this.trimIn || 0, Math.max(0, duration - 0.1)));
+      let trimOut = this.trimOut && this.trimOut > trimIn ? Math.min(this.trimOut, duration) : duration;
+      if (trimOut - trimIn < 0.2) throw new Error('ট্রিমের সময় খুব ছোট — End Time বাড়িয়ে আবার চেষ্টা করুন।');
+      const speed = this.speed && this.speed > 0 ? this.speed : 1;
+      const fps = parseInt(d.exportFpsSelect.value, 10) || 30;
 
-    const drawFrame = () => {
-      if (video.currentTime >= this.trimOut || video.paused || video.ended) {
-        recorder.stop();
-        video.pause();
+      /* Output size: resolution select, reshaped by aspect preset,
+         capped at 1920px long edge for browser recording. */
+      let outW = srcW, outH = srcH;
+      const resVal = d.exportResolutionSelect.value;
+      if (resVal && resVal !== 'original' && /^\d+x\d+$/.test(resVal)) {
+        const parts = resVal.split('x'); outW = parseInt(parts[0], 10); outH = parseInt(parts[1], 10);
+      }
+      if (this.aspectRatio === '9:16' || this.aspectRatio === '16:9' || this.aspectRatio === '1:1') {
+        const longEdge = Math.max(outW, outH);
+        if (this.aspectRatio === '9:16') { outH = longEdge; outW = Math.round(longEdge * 9 / 16); }
+        else if (this.aspectRatio === '16:9') { outW = longEdge; outH = Math.round(longEdge * 9 / 16); }
+        else { outW = outH = Math.min(outW, outH); }
+      }
+      /* Browser recording never upscales past the source (that only
+         burns CPU and desyncs audio); bigger renders are desktop work. */
+      const capScale = Math.min(1, 1920 / Math.max(outW, outH),
+        Math.max(srcW, srcH) / Math.max(outW, outH));
+      outW = Math.max(2, Math.round(outW * capScale / 2) * 2);
+      outH = Math.max(2, Math.round(outH * capScale / 2) * 2);
+      const cappedNote = capScale < 1 ? ' (ব্রাউজারে সোর্স সাইজ/1920px পর্যন্ত — বড় সাইজের জন্য ডেস্কটপ অ্যাপ)' : '';
+      const skipped = [];
+      if (d.chkReverseVideo && d.chkReverseVideo.checked) skipped.push('রিভার্স');
+      if (d.chkSeamlessLoop && d.chkSeamlessLoop.checked) skipped.push('সিমলেস লুপ ক্রসফেড');
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outW; canvas.height = outH;
+      const ctx = canvas.getContext('2d');
+
+      /* Watermark image (if any) */
+      let wmImg = null;
+      if (this.watermark && this.watermark.dataUrl) {
+        wmImg = await new Promise(res => {
+          const img = new Image();
+          img.onload = () => res(img); img.onerror = () => res(null);
+          img.src = this.watermark.dataUrl;
+        });
+      }
+
+      /* Audio mix: original (unless muted) + added music/voiceover. */
+      const wantOrigAudio = !this.muteOrigAudio && !(d.chkMuteOrigAudio && d.chkMuteOrigAudio.checked);
+      const addedAudio = (this.audioTrack && this.audioPlayer && this.audioPlayer.src) ? this.audioPlayer : null;
+      const wantAudio = wantOrigAudio || !!addedAudio;
+      stream = canvas.captureStream(fps);
+      if (!wantOrigAudio && this._origAudioGain) this._origAudioGain.gain.value = 0;
+      let audioIncluded = false;
+      if (wantAudio) {
+        try {
+          audioCtx = this._exportAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          this._exportAudioCtx = audioCtx;
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+          const dest = audioCtx.createMediaStreamDestination();
+          const mixSeconds = (trimOut - trimIn) / speed;
+          if (wantOrigAudio) {
+            if (!this._origAudioSource) this._origAudioSource = audioCtx.createMediaElementSource(video);
+            const g = audioCtx.createGain();
+            this._origAudioGain = g;
+            g.gain.value = Math.max(0, Math.min(2, (this.origAudioVol || 100) / 100));
+            try { this._origAudioSource.disconnect(); } catch (e) {}
+            this._origAudioSource.connect(g); g.connect(dest); g.connect(audioCtx.destination);
+          }
+          if (addedAudio) {
+            if (!this._addedAudioSource) this._addedAudioSource = audioCtx.createMediaElementSource(addedAudio);
+            const g2 = audioCtx.createGain();
+            this._addedAudioGain = g2;
+            const baseVol = Math.max(0, Math.min(2, (this.musicVol || 80) / 100));
+            const now = audioCtx.currentTime;
+            const fadeIn = Math.max(0, this.audioFadeIn || 0);
+            const fadeOut = Math.max(0, this.audioFadeOut || 0);
+            g2.gain.setValueAtTime(fadeIn > 0 ? 0.0001 : baseVol, now);
+            if (fadeIn > 0) g2.gain.exponentialRampToValueAtTime(Math.max(baseVol, 0.0001), now + Math.min(fadeIn, mixSeconds));
+            if (fadeOut > 0 && mixSeconds > fadeOut) {
+              g2.gain.setValueAtTime(baseVol, now + mixSeconds - fadeOut);
+              g2.gain.exponentialRampToValueAtTime(0.0001, now + mixSeconds);
+            }
+            try { this._addedAudioSource.disconnect(); } catch (e) {}
+            this._addedAudioSource.connect(g2); g2.connect(dest); g2.connect(audioCtx.destination);
+          }
+          dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+          audioIncluded = stream.getAudioTracks().length > 0;
+        } catch (e) {
+          audioIncluded = false; /* video-only file; reported honestly below */
+        }
+      }
+
+      /* Format: honour the select where the browser can, else best real
+         option. The label always comes from the actual recorded mime. */
+      const wantWebm = d.exportFormatSelect.value === 'webm';
+      const candidates = wantWebm
+        ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4']
+        : ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4', 'video/webm'];
+      const mime = candidates.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+      const isMp4 = mime.indexOf('mp4') !== -1;
+      const ext = isMp4 ? 'mp4' : 'webm';
+      const formatLabel = isMp4 ? 'MP4 (ব্রাউজার এনকোডার)' : 'WebM (ব্রাউজার এনকোডার)';
+      const bitsPerSecond = Math.round(Math.min(12e6, Math.max(1.2e6, outW * outH * fps * 0.10)));
+      recorder = new MediaRecorder(stream, mime
+        ? { mimeType: mime, videoBitsPerSecond: bitsPerSecond, audioBitsPerSecond: 160000 }
+        : { videoBitsPerSecond: bitsPerSecond });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+      const stopped = new Promise(res => { recorder.onstop = res; });
+
+      const drawFrame = () => {
+        ctx.save();
+        ctx.filter = 'none';
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, outW, outH);
+        const rotated = (this.rotate === 90 || this.rotate === 270);
+        const effW = rotated ? srcH : srcW, effH = rotated ? srcW : srcH;
+        const drawInto = (dw, dh, blur) => {
+          ctx.save();
+          ctx.translate(outW / 2, outH / 2);
+          ctx.rotate((this.rotate || 0) * Math.PI / 180);
+          ctx.scale(this.flipH ? -1 : 1, this.flipV ? -1 : 1);
+          const scaleW = rotated ? dh : dw, scaleH = rotated ? dw : dh;
+          ctx.filter = blur ? 'blur(24px) brightness(0.6)' : (video.style.filter || 'none');
+          ctx.drawImage(video, -scaleW / 2, -scaleH / 2, scaleW, scaleH);
+          ctx.restore();
+        };
+        if (this.fitMode === 'crop') {
+          const s = Math.max(outW / effW, outH / effH);
+          drawInto(effW * s, effH * s, false);
+        } else {
+          if (this.fitMode === 'blur_bg' && Math.abs(effW / effH - outW / outH) > 0.02) {
+            const sb = Math.max(outW / effW, outH / effH) * 1.05;
+            drawInto(effW * sb, effH * sb, true);
+          }
+          const s = Math.min(outW / effW, outH / effH);
+          drawInto(effW * s, effH * s, false);
+        }
+        ctx.filter = 'none';
+        const vig = (this.filters && this.filters.vignette) || 0;
+        if (vig > 0) {
+          const grad = ctx.createRadialGradient(outW/2, outH/2, Math.min(outW,outH)*0.35, outW/2, outH/2, Math.max(outW,outH)*0.75);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(1, `rgba(0,0,0,${(0.88 * vig / 100).toFixed(2)})`);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, outW, outH);
+        }
+        if (wmImg) {
+          const wmW = outW * Math.max(0.05, Math.min(1, (this.watermark.scale || 30) / 100)) * 0.5;
+          const wmH = wmW * (wmImg.naturalHeight / Math.max(1, wmImg.naturalWidth));
+          const m = Math.round(outW * 0.02);
+          let x = outW - wmW - m, y = m;
+          if (this.watermark.pos === 'top-left') { x = m; y = m; }
+          else if (this.watermark.pos === 'bottom-left') { x = m; y = outH - wmH - m; }
+          else if (this.watermark.pos === 'bottom-right') { x = outW - wmW - m; y = outH - wmH - m; }
+          else if (this.watermark.pos === 'center') { x = (outW - wmW) / 2; y = (outH - wmH) / 2; }
+          ctx.globalAlpha = Math.max(0, Math.min(1, (this.watermark.opacity || 90) / 100));
+          ctx.drawImage(wmImg, x, y, wmW, wmH);
+          ctx.globalAlpha = 1;
+        }
+        if (this.textOverlay && this.textOverlay.text && this.textOverlay.text.trim()) {
+          const fontPx = Math.max(14, Math.round((this.textOverlay.size || 36) * outW / 1080));
+          ctx.font = `700 ${fontPx}px ${this.textOverlay.font || 'sans-serif'}`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(this.textOverlay.text).width;
+          let tx = outW / 2, ty = outH - fontPx;
+          if (this.textOverlay.pos === 'top-center') ty = fontPx;
+          else if (this.textOverlay.pos === 'center') ty = outH / 2;
+          else if (this.textOverlay.pos === 'top-left') { tx = tw / 2 + 24; ty = fontPx; }
+          else if (this.textOverlay.pos === 'top-right') { tx = outW - tw / 2 - 24; ty = fontPx; }
+          else if (this.textOverlay.pos === 'bottom-left') { tx = tw / 2 + 24; }
+          else if (this.textOverlay.pos === 'bottom-right') { tx = outW - tw / 2 - 24; }
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(tx - tw / 2 - 14, ty - fontPx * 0.75, tw + 28, fontPx * 1.5);
+          ctx.fillStyle = this.textOverlay.color || '#ffffff';
+          ctx.fillText(this.textOverlay.text, tx, ty);
+        }
+        ctx.restore();
+      };
+
+      /* Seek first, then record while playing — never stop on the
+         initial paused state (the old ~110-byte file bug), and disable
+         the editor's trim-loop during export so it cannot run forever. */
+      this.isLooping = false;
+      video.pause();
+      await new Promise(res => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; res(); } };
+        video.addEventListener('seeked', finish, { once: true });
+        try { video.currentTime = trimIn; } catch (e) { finish(); }
+        setTimeout(finish, 3000);
+      });
+      video.playbackRate = speed;
+      video.muted = false; /* gain node controls level/mute for the mix */
+      video.volume = 1;
+      drawFrame(); /* taint check happens here for cross-origin video */
+      try { canvas.toDataURL('image/png'); }
+      catch (e) { throw new Error('এই ভিডিওটি অন্য ওয়েবসাইট থেকে এসেছে বলে ব্রাউজার এক্সপোর্ট করা যাচ্ছে না — ভিডিও ফাইলটি আপলোড করে আবার চেষ্টা করুন, অথবা ডেস্কটপ অ্যাপ ব্যবহার করুন।'); }
+
+      const audioTrimInEl = $('inpAudioTrimIn');
+      const audioOffsetEl = $('inpAudioOffset');
+      if (addedAudio) {
+        const aIn = audioTrimInEl ? (parseFloat(audioTrimInEl.value) || 0) : 0;
+        const aOff = audioOffsetEl ? (parseFloat(audioOffsetEl.value) || 0) : 0;
+        try { addedAudio.currentTime = Math.max(0, aIn - aOff); } catch (e) {}
+        addedAudio.playbackRate = speed;
+      }
+
+      d.masterStageText.textContent = `ব্রাউজারে রেকর্ড হচ্ছে — ${formatLabel}, ${outW}×${outH}${cappedNote}। এই ট্যাব খোলা রাখুন।`;
+      recorder.start(250);
+      const playPromise = video.play();
+      if (addedAudio) addedAudio.play().catch(() => {});
+      if (playPromise) await playPromise.catch(() => { throw new Error('ভিডিও প্লে শুরু করা যায়নি — একবার Play চেপে আবার এক্সপোর্ট করুন।'); });
+
+      const totalSec = (trimOut - trimIn) / speed;
+      const deadline = Date.now() + (totalSec * 2 + 10) * 1000;
+      let lastCt = video.currentTime, lastAdvanceAt = Date.now(), stallRetried = false;
+      this._exportStalled = false;
+      await new Promise(res => {
+        const tick = () => {
+          drawFrame();
+          if (video.currentTime > lastCt + 0.05) { lastCt = video.currentTime; lastAdvanceAt = Date.now(); }
+          else if (!this._exportCancelled && Date.now() - lastAdvanceAt > 2500 && !stallRetried) {
+            stallRetried = true;
+            video.play().catch(() => {});
+          } else if (!this._exportCancelled && Date.now() - lastAdvanceAt > 6000) {
+            this._exportStalled = true;
+            return res();
+          }
+          const doneSec = Math.max(0, (video.currentTime - trimIn) / speed);
+          const pct = Math.min(99, Math.round(doneSec / totalSec * 100));
+          d.masterProgressBar.style.width = pct + '%';
+          d.masterPercentText.textContent = pct + '%';
+          d.masterElapsedText.textContent = `Elapsed: ${((Date.now() - this.renderStartTime) / 1000).toFixed(1)}s`;
+          d.masterEtaText.textContent = `${doneSec.toFixed(1)}s / ${totalSec.toFixed(1)}s রেকর্ড হয়েছে`;
+          if (this._exportCancelled || video.currentTime >= trimOut - 0.02 || video.ended || Date.now() > deadline) return res();
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      });
+      try { video.pause(); } catch (e) {}
+      if (addedAudio) { try { addedAudio.pause(); } catch (e) {} }
+      if (recorder.state !== 'inactive') recorder.stop();
+      await stopped;
+
+      if (this._exportStalled) {
+        throw new Error('ভিডিও প্লেব্যাক আটকে গেছে বলে এক্সপোর্ট বন্ধ করা হয়েছে — কোনো ফাইল সেভ হয়নি। ট্যাবটি সামনে রেখে আবার চেষ্টা করুন।');
+      }
+      if (this._exportCancelled) {
+        cleanup();
+        d.masterProgressBox.style.display = 'none';
+        showToast('এক্সপোর্ট বাতিল হয়েছে', 'কোনো ফাইল তৈরি হয়নি।');
         return;
       }
-      ctx.filter = video.style.filter || 'none';
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      requestAnimationFrame(drawFrame);
-    };
-    drawFrame();
+      const blob = new Blob(chunks, { type: isMp4 ? 'video/mp4' : 'video/webm' });
+      if (!blob.size || blob.size < 10000) {
+        throw new Error('রেকর্ড করা ফাইলটি খালি/অসম্পূর্ণ হয়েছে — ভিডিওটি প্লে হয় কিনা দেখে আবার চেষ্টা করুন। কোনো ফাইল সেভ হয়নি।');
+      }
+      const base = (this.videoFilename || 'video').replace(/\.[a-z0-9]+$/i, '').replace(/[^\w\-]+/g, '_') || 'video';
+      const filename = `${base}_edited.${ext}`;
+      const url = URL.createObjectURL(blob);
+      this.lastRenderResult = { filename, url };
+      const sizeMb = (blob.size / 1048576).toFixed(2);
+      const audioNote = audioIncluded
+        ? (addedAudio && wantOrigAudio ? 'অডিও: মূল শব্দ + যোগ করা অডিও মিক্স'
+          : addedAudio ? 'অডিও: যোগ করা অডিও (মূল শব্দ Mute)' : 'অডিও: মূল ভিডিওর শব্দ')
+        : (wantAudio ? 'অডিও: যোগ করা যায়নি (শুধু ভিডিও)' : 'অডিও: নেই (Mute করা ছিল)');
+      const skipNote = skipped.length ? ` • ব্রাউজারে হয়নি: ${skipped.join(', ')} (ডেস্কটপ অ্যাপে হবে)` : '';
+      cleanup();
+      d.masterProgressBox.style.display = 'none';
+      d.masterSuccessBox.style.display = 'flex';
+      d.masterSuccessMeta.textContent =
+        `ফাইল: ${filename} (${sizeMb} MB) • ${formatLabel} • ${outW}×${outH} • ${fps}fps • ${totalSec.toFixed(1)}s • ${audioNote}${skipNote}`;
+      d.btnDownloadEditorResult.href = url;
+      d.btnDownloadEditorResult.download = filename;
+      showToast('ভিডিও তৈরি হয়েছে!', `${filename} (${sizeMb} MB) — Download বাটনে ক্লিক করে সেভ করুন।`, 6000);
+    } catch (err) {
+      try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+      cleanup();
+      this.editorExportFail(err.message || 'ব্রাউজার এক্সপোর্ট ব্যর্থ হয়েছে।');
+    }
   }
 
   resetWorkspace() {
@@ -14504,29 +14918,44 @@ function cleanStyleValue(v) {
 
 /* Voice style: accept a "Voice Style: ..." / "ভয়েস স্টাইল: ..." line anywhere
    in the answer, a bare heading with the value on the next line, and finally
-   the legacy OUTPUT 2 block. Previously only the OUTPUT 2 block was tried,
-   so a hand-written answer's style line was missed and "Default style" shown. */
+   the legacy OUTPUT 2 block. Heading lines themselves ("OUTPUT 2 — BANGLA
+   TTS VOICE OVER STYLE & PERSONA" followed by "====") must never be taken
+   as the style value. */
 function extractVoiceStyle(text) {
   if (!text) return '';
-  const lineRe = /(?:voice\s*style|voiceover\s*style|vo\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন|কণ্ঠের\s*ধরন|voice\s*persona|persona|ভয়েস\s*পারসোনা|পারসোনা)\s*[:：=\-—–]\s*([^\n\r]+)/i;
-  const m = text.match(lineRe);
-  if (m && m[1]) {
-    const v = cleanStyleValue(m[1]);
-    if (v) return v;
+  const lines = String(text).split(/\r?\n/);
+  const labelRe = /(?:voice\s*style|voiceover\s*style|vo\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন|কণ্ঠের\s*ধরন|voice\s*persona|ভয়েস\s*পারসোনা|পারসোনা)\s*[:：]\s*(.+)$/i;
+  for (const line of lines) {
+    if (/^\s*(?:[=#\-—_*]{2,}\s*)?(?:output\s*\d|#{1,6}\s)/i.test(line)) continue;
+    const m = line.match(labelRe);
+    if (m && m[1]) {
+      const v = cleanStyleValue(m[1]);
+      if (v && !/^[=#\-—_*]+$/.test(v)) return v;
+    }
   }
-  const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (/^\s*(?:#{1,6}\s*)?\*{0,2}\s*(?:voice\s*style|voiceover\s*style|ভয়েসওভার\s*স্টাইল|ভয়েস\s*স্টাইল|কণ্ঠস্বর(?:ের)?\s*ধরন)\s*\*{0,2}\s*[:：]?\s*$/i.test(lines[i])) {
       for (let j = i + 1; j < lines.length; j++) {
+        if (/^\s*[=#\-—_*]{3,}\s*$/.test(lines[j])) continue;
         const v = cleanStyleValue(lines[j]);
         if (v) return v;
       }
     }
   }
-  const block = text.match(/(?:OUTPUT\s*2|##\s*OUTPUT\s*2|\*\*OUTPUT\s*2|বাংলা\s*TTS\s*ভয়েসওভার\s*স্টাইল|VOICE\s*PERSONA|ভয়েস\s*পারসোনা)[^]*?(?:STYLE|INSTRUCTIONS|স্টাইল)?(?:[\s:\-—=]+|\n)([^]*?)(?=(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:|$))/i);
-  if (block && block[1]) {
-    const first = block[1].split(/\r?\n/).map(cleanStyleValue).filter(Boolean)[0];
-    if (first) return first;
+  /* Legacy OUTPUT 2 block: first real content line after the heading and
+     its ==== separator, stopping at OUTPUT 3. */
+  let inBlock = false;
+  for (const line of lines) {
+    const t = line.trim();
+    if (!inBlock) {
+      if (/output\s*2\b/i.test(t) || /বাংলা\s*TTS\s*ভয়েসওভার\s*স্টাইল/.test(t)) inBlock = true;
+      continue;
+    }
+    if (/output\s*3\b/i.test(t)) break;
+    if (!t || /^[=#\-—_*]{3,}$/.test(t) || t.charAt(0) === '|' || t.charAt(0) === '#') continue;
+    if (/^(speaking rate|rate|pitch|segment|tone)\b/i.test(t)) continue;
+    const v = cleanStyleValue(t.replace(/^[-*•]\s*/, '').replace(/^(?:voice\s*)?persona\s*[:：]\s*/i, ''));
+    if (v) return v;
   }
   return '';
 }
@@ -14546,15 +14975,32 @@ function isMostlyBangla(s) {
 
 /* Is this line a script heading (not a chatty sentence that happens to
    mention the word "script")? Accepts "OUTPUT 3 — BANGLA VOICEOVER SCRIPT
-   TEXT", "### Output 3: Voiceover Script", "স্ক্রিপ্ট:", and short
+   TEXT", "=== OUTPUT 3 — BANGLA VOICEOVER SCRIPT TEXT ===",
+   "### Output 3: Voiceover Script (full text)", "স্ক্রিপ্ট:", and short
    "…script:" lead-ins. A long sentence never qualifies. */
 function isScriptHeading(line) {
-  const t = String(line || '').trim();
+  let t = String(line || '').trim();
   if (!t) return false;
-  if (/^\s*(?:#{1,6}\s*)?(?:\*{1,2}\s*)?(?:output\s*\d+\s*[-–—:.]?\s*)?(?:বাংলা\s+|bangla\s+)?(?:ভয়েসওভার\s+|voiceover\s+)?(?:স্ক্রিপ্ট|script|সংলাপ|narration|dialogue)(?:\s+(?:text|টেক্সট))?\s*(?:\*{1,2})?\s*[:：\-—–]?\s*$/i.test(t)) return true;
+  t = t.replace(/^[=#\-—_*\s>]+/, '').replace(/[=#\-—_*\s]+$/, '').trim();
+  if (/^(?:#{1,6}\s*)?(?:\*{1,2}\s*)?(?:output\s*\d+\s*[-–—:.]?\s*)?(?:বাংলা\s+|bangla\s+)?(?:ভয়েসওভার\s+|voiceover\s+)?(?:স্ক্রিপ্ট|script|সংলাপ|narration|dialogue)(?:\s+(?:text|টেক্সট))?(?:\s*\([^)]*\))?\s*(?:\*{1,2})?\s*[:：\-—–]?\s*$/i.test(t)) return true;
   const words = t.split(/\s+/);
   if (words.length <= 8 && /[:：]\s*$/.test(t) && /(স্ক্রিপ্ট|script|সংলাপ|ভয়েসওভার|voiceover|narration|dialogue)/i.test(t)) return true;
   return false;
+}
+
+/* Which package section does this heading line open, if any?
+   'html' | 'style' | 'script' | 'cue' | null. Tolerates the master
+   prompt's ==== separators, markdown headings and bold wrappers. */
+function hubSectionKind(line) {
+  const raw = String(line || '').trim();
+  if (!raw) return null;
+  const t = raw.replace(/^[=#\-—_*\s>]+/, '').replace(/[=#\-—_*\s]+$/, '').trim();
+  const out = t.match(/^(?:#{1,6}\s*)?(?:\*{1,2}\s*)?output\s*([1-4])\b/i);
+  if (out) return ['html', 'style', 'script', 'cue'][parseInt(out[1], 10) - 1];
+  if (/^(?:#{1,6}\s*)?(?:\*{1,2}\s*)?(?:scene\s+timecodes?|cue\s*-?\s*sheet|timecodes?\s+cue|টাইমকোড|কিউ\s*-?\s*শিট)\b/i.test(t)) return 'cue';
+  if (isScriptHeading(raw)) return 'script';
+  if (/^(?:#{1,6}\s*)?(?:\*{1,2}\s*)?(?:bangla\s+tts\s+)?(?:voice\s*over|voiceover|ভয়েসওভার)\s+(?:style|স্টাইল)\b/i.test(t)) return 'style';
+  return null;
 }
 
 function timedSpokenText(line) {
@@ -14675,46 +15121,68 @@ function extractVoiceScript(text, htmlCode) {
     .replace(/<!doctype\s+html[\s\S]*?<\/html>/gi, '\n');
   const lines = withoutHtml.split(/\r?\n/);
 
-  // (1) Timed script lines, in any common format, anywhere in the answer.
-  // Guard: a cue-sheet row ("- Scene 1: 00:00.0 – 00:06.5 (12 words) — Heart pops…")
-  // looks timed too, but it is NOT script — it carries a "(N words)" count and
-  // its spoken part has no Bengali. Real timed script lines are always Bangla.
-  const timed = [];
+  /* Tag every line with the package section it belongs to. This is the
+     core leak fix: OUTPUT 4 cue-sheet rows (even written in Bangla, even
+     timed) and OUTPUT 2 style-table rows can never become script, and
+     an explicit OUTPUT 3 / script section always wins over timed lines
+     found elsewhere. */
+  const sections = [];
+  let current = null;
   for (const line of lines) {
-    if (!line || line.includes('<') || line.includes('```')) continue;
-    if (/\(\s*\d+\s*words?\s*\)/i.test(line)) continue;
-    const spoken = timedSpokenText(line);
-    if (spoken && spoken.length >= 2 && /[\u0980-\u09FF]/.test(spoken) && timed.indexOf(spoken) === -1) timed.push(spoken);
+    const kind = hubSectionKind(line);
+    if (kind) current = kind;
+    sections.push(current);
   }
-  if (timed.length) return timed.join('\n');
+  const isTableRow = t => t.charAt(0) === '|' || (t.match(/\|/g) || []).length >= 2;
+  const isMeta = t => /^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল|speaking rate|totals?)\s*[:：]/i.test(t);
+  const spokenFrom = (line) => {
+    const timed = timedSpokenText(line);
+    if (timed) return timed;
+    return cleanScriptLine(line.trim());
+  };
 
-  // (2) Plain numbered / bulleted Bangla lines under a script heading.
-  const stopRe = /(^\s*#{1,6}\s*(?!.*(স্ক্রিপ্ট|script))|OUTPUT\s*[14]|HTML|টাইমকোড|CUE|কিউ-?শিট|SCENE\s*TIMECODES)/i;
-  let inSection = false;
+  // (1) Explicit script section (OUTPUT 3 / script heading): plain or
+  // timed Bangla lines until the next section heading.
   const sectionLines = [];
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!inSection) {
-      if (isScriptHeading(trimmed)) inSection = true;
-      continue;
-    }
-    if (stopRe.test(trimmed) && sectionLines.length) break;
-    if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
-    if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল)\s*[:：]/i.test(trimmed)) continue;
+  for (let i = 0; i < lines.length; i++) {
+    if (sections[i] !== 'script') continue;
+    const trimmed = lines[i].trim();
+    if (!trimmed || hubSectionKind(trimmed) || trimmed.charAt(0) === '#') continue;
+    if (trimmed.includes('<') || trimmed.includes('```') || isTableRow(trimmed) || isMeta(trimmed)) continue;
+    if (/\(\s*\d+\s*words?\s*\)/i.test(trimmed)) continue;
     if (!isMostlyBangla(trimmed)) continue;
-    const cleaned = cleanScriptLine(trimmed);
-    if (cleaned && cleaned.length >= 2) sectionLines.push(cleaned);
+    const cleaned = spokenFrom(trimmed);
+    if (cleaned && cleaned.length >= 2 && isMostlyBangla(cleaned)) sectionLines.push(cleaned);
   }
   if (sectionLines.length) return sectionLines.join('\n');
 
-  // (3) Legacy OUTPUT 3 block (perfected master-prompt format).
+  // (2) Timed Bangla lines anywhere EXCEPT cue/style/html sections and
+  // table rows. A cue-sheet row ("- Scene 1: 00:00.0 – 00:06.5 — …")
+  // looks timed too, but it is NOT script.
+  const timed = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (sections[i] === 'cue' || sections[i] === 'style' || sections[i] === 'html') continue;
+    if (!line || line.includes('<') || line.includes('```')) continue;
+    if (isTableRow(line.trim())) continue;
+    if (/\(\s*\d+\s*words?\s*\)/i.test(line)) continue;
+    const spoken = timedSpokenText(line);
+    if (spoken && spoken.length >= 2 && isMostlyBangla(spoken) && timed.indexOf(spoken) === -1) timed.push(spoken);
+  }
+  if (timed.length) return timed.join('\n');
+
+  // (3) Legacy OUTPUT 3 block (perfected master-prompt format), bounded
+  // so it can never run into the cue sheet.
   const scriptMatch = text.match(/(?:OUTPUT\s*3|##\s*OUTPUT\s*3|\*\*OUTPUT\s*3|বাংলা\s*ভয়েসওভার\s*স্ক্রিপ্ট|PART\s*B:)[^]*?(?:TEXT|স্ক্রিপ্ট|SCRIPT)?[^ঀ-৿]*([ঀ-৿][\s\S]*?)(?=(?:OUTPUT\s*4|##\s*OUTPUT\s*4|##\s*SCENE\s*TIMECODES|\*\*OUTPUT\s*4|SCENE\s*TIMECODES|Production\s*synchronization|$))/i);
   if (scriptMatch && scriptMatch[1].trim()) {
     let s = scriptMatch[1].trim();
     s = s.replace(/^```[a-zA-Z0-9_-]*\s*\n?/i, '').replace(/\n?```\s*$/i, '');
     s = s.replace(/[-=—_]{3,}[\s\S]*$/g, '').trim();
     s = s.replace(/\n\s*---+\s*$/g, '').trim();
-    if (s) return s;
+    /* Keep only mostly-Bangla lines — drops any cue/style residue. */
+    const kept = s.split(/\r?\n/).map(l => l.trim()).filter(l => l && isMostlyBangla(l) && !isTableRow(l));
+    if (kept.length) return kept.join('\n');
+    if (s && isMostlyBangla(s)) return s;
   }
 
   // (4) Markdown code fence containing Bengali text.
@@ -14724,14 +15192,15 @@ function extractVoiceScript(text, htmlCode) {
     if (candidate && !candidate.includes('<html') && !candidate.includes('<canvas')) return candidate;
   }
 
-  // (5) Fallback: every non-empty Bangla line outside code, minus headings
-  // and metadata labels — never just the title line on its own.
+  // (5) Fallback: every non-empty Bangla line outside code and outside
+  // cue/style/html sections, minus headings and metadata labels.
   const generic = [];
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (let i = 0; i < lines.length; i++) {
+    if (sections[i] === 'cue' || sections[i] === 'style' || sections[i] === 'html') continue;
+    const trimmed = lines[i].trim();
     if (!trimmed || trimmed.charAt(0) === '#' || trimmed.includes('<') || trimmed.includes('```')) continue;
-    if (/^[-=—_]{3,}$/.test(trimmed)) continue;
-    if (/^(title|topic|বিষয়|টাইটেল|duration|সময়কাল|voice\s*style|ভয়েস\s*স্টাইল|output\s*\d|scene\s*\d+\s*[:：]?$|সিন\s*\d+\s*[:：]?$)/i.test(trimmed)) continue;
+    if (/^[-=—_]{3,}$/.test(trimmed) || isTableRow(trimmed) || isMeta(trimmed)) continue;
+    if (/^(output\s*\d|scene\s*\d+\s*[:：]?$|সিন\s*\d+\s*[:：]?$)/i.test(trimmed)) continue;
     if (!isMostlyBangla(trimmed)) continue;
     if (/^\d{1,2}:\d{2}/.test(toLatinDigits(trimmed))) continue;
     const cleaned = cleanScriptLine(trimmed);
@@ -14739,8 +15208,10 @@ function extractVoiceScript(text, htmlCode) {
   }
   if (generic.length) return generic.join('\n');
 
-  // (6) Last resort: first contiguous Bengali block (previous behaviour).
-  const noCodeText = text.replace(/```[\s\S]*?```/g, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  // (6) Last resort: first contiguous Bengali block (previous behaviour),
+  // still excluding the cue sheet.
+  const noCue = lines.filter((l, i) => sections[i] !== 'cue' && sections[i] !== 'style').join('\n');
+  const noCodeText = noCue.replace(/```[\s\S]*?```/g, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '');
   const bengaliBlock = noCodeText.match(/([\u0980-\u09FF][\u0980-\u09FF\s\d।,?!:;"'“”‘’—\-\.\(\)]{20,})/);
   if (bengaliBlock) return bengaliBlock[1].trim();
 
@@ -15002,19 +15473,26 @@ window.addEventListener('DOMContentLoaded', () => {
         $('inpAutoSyncTimestamps').value = parsed.timestamps.join(', ');
       }
 
-      renderMasterReviewPanel(parsed);
-      /* v7.0 auto-routing: when the toggle is on and both routes have
-         something to send, route immediately. Never auto-routes when
-         Parse found nothing usable — the manual buttons stay available. */
+      try { renderMasterReviewPanel(parsed); } catch (e) { /* review panel must never block routing */ }
+      /* Auto-routing: route whatever was actually found (script and/or
+         HTML), motion first (same tab), then TTS (new tab). The toast
+         reports only what really happened — popup-blocked is said out
+         loud, with the visible কথাশিল্পী link as the fallback. */
       const autoRouteOn = $('chkHubAutoRoute') ? $('chkHubAutoRoute').checked : true;
-      if (autoRouteOn && parsed.htmlCode && parsed.voScript) {
-        routeHubToTts(true);
-        routeHubToMotion(true, false);
-        showToast('✅ ভয়েস কথাশিল্পীতে গেছে, কোড মোশন ক্রিয়েটরে গেছে', 'কথাশিল্পী নতুন ট্যাবে খুলেছে; মোশন ক্রিয়েটর ট্যাবে কোড প্রস্তুত।');
+      if (autoRouteOn && (parsed.htmlCode || parsed.voScript)) {
+        const motionOk = parsed.htmlCode ? routeHubToMotion(true, false) : false;
+        const ttsResult = parsed.voScript ? routeHubToTts(true) : 'none';
+        const parts = [];
+        if (motionOk) parts.push('কোড মোশন ক্রিয়েটরে গেছে');
+        if (ttsResult === 'opened') parts.push('ভয়েস কথাশিল্পীতে গেছে (নতুন ট্যাব)');
+        else if (ttsResult === 'saved') parts.push('স্ক্রিপ্ট সংরক্ষিত — নিচের "কথাশিল্পী খুলুন" লিংকে ক্লিক করুন (ব্রাউজার নতুন ট্যাব আটকে দিয়েছে)');
+        if (!parsed.htmlCode) parts.push('HTML কোড পাওয়া যায়নি');
+        if (!parsed.voScript) parts.push('স্ক্রিপ্ট পাওয়া যায়নি');
+        showToast('অটো-পার্সিং সম্পন্ন!', parts.join(' • '), 6000);
       } else if (autoRouteOn) {
-        showToast('অটো-পার্সিং সম্পন্ন!', !parsed.htmlCode ? 'HTML কোড পাওয়া যায়নি — নিচের বাটন দিয়ে ম্যানুয়ালি চেক করুন।' : 'স্ক্রিপ্ট পাওয়া যায়নি — নিচের বাটন দিয়ে ম্যানুয়ালি চেক করুন।');
+        showToast('অটো-পার্সিং সম্পন্ন!', 'HTML কোড ও স্ক্রিপ্ট — কোনোটাই পাওয়া যায়নি। AI-এর পুরো উত্তর পেস্ট করেছেন কিনা দেখুন।', 6000);
       } else {
-        showToast('অটো-পার্সিং সম্পন্ন!', 'ভয়েসওভার ও কোড প্রস্তুত হয়েছে।');
+        showToast('অটো-পার্সিং সম্পন্ন!', 'ভয়েসওভার ও কোড প্রস্তুত হয়েছে — নিচের বাটন দিয়ে পাঠান।');
       }
     });
   }
@@ -15035,37 +15513,57 @@ window.addEventListener('DOMContentLoaded', () => {
   /* v7.0: the two routes as named functions so the Parse handler can call
      them for auto-routing too. quiet=true skips the per-route toast — the
      caller shows one combined confirmation instead. */
+  /* Returns 'opened' (new tab really opened), 'saved' (prefill stored
+     but popup blocked — visible link is the fallback), or false.
+     Prefill is written to BOTH sessionStorage and localStorage and read
+     back to verify: sessionStorage is not cloned into a new tab in
+     every browser, localStorage is same-origin and always shared. */
   function routeHubToTts(quiet) {
     if (!masterParsedData.voScript) {
       if (!quiet) showToast('স্ক্রিপ্ট নেই', 'আগে AI-এর উত্তর পার্স করুন।');
       return false;
     }
-    /* Web v2.0: KothaShilpi runs in the browser now — hand the script to the
-       web voice page via sessionStorage and open it in a new tab. */
-    try {
-      sessionStorage.setItem('munajat-tts-prefill', JSON.stringify({
-        text: masterParsedData.voScript,
-        style: masterParsedData.voStyle,
-        emotion: 'inspiring'
-      }));
-    } catch (e) {}
-    window.open('kothashilpi/kothashilpi.html', '_blank');
-    if (!quiet) showToast('Bangla TTS-এ পাঠানো হয়েছে!', 'ভয়েসওভার প্লে ও রেকর্ড করুন।');
-    return true;
+    const payload = JSON.stringify({
+      text: masterParsedData.voScript,
+      style: masterParsedData.voStyle || '',
+      emotion: 'inspiring',
+      ts: Date.now()
+    });
+    let stored = false;
+    try { sessionStorage.setItem('munajat-tts-prefill', payload); stored = sessionStorage.getItem('munajat-tts-prefill') === payload; } catch (e) {}
+    try { localStorage.setItem('munajat-tts-prefill', payload); stored = stored || localStorage.getItem('munajat-tts-prefill') === payload; } catch (e) {}
+    const link = $('lnkOpenKothashilpi');
+    if (link) link.style.display = stored ? 'block' : 'none';
+    if (!stored) {
+      if (!quiet) showToast('স্ক্রিপ্ট সংরক্ষণ করা যায়নি', 'ব্রাউজারের স্টোরেজ বন্ধ আছে — স্ক্রিপ্টটি কপি করে কথাশিল্পীতে পেস্ট করুন।', 6000);
+      return false;
+    }
+    const win = window.open('kothashilpi/kothashilpi.html', '_blank');
+    if (!win) {
+      if (!quiet) showToast('স্ক্রিপ্ট সংরক্ষিত আছে', 'ব্রাউজার নতুন ট্যাব আটকে দিয়েছে — নিচের "কথাশিল্পী খুলুন" লিংকে ক্লিক করুন, স্ক্রিপ্ট তৈরি পাবেন।', 6000);
+      return 'saved';
+    }
+    if (!quiet) showToast('Bangla TTS-এ পাঠানো হয়েছে!', 'নতুন ট্যাবে কথাশিল্পী খুলেছে — স্ক্রিপ্ট তৈরি আছে।');
+    return 'opened';
   }
   function routeHubToMotion(quiet, switchTab) {
     if (!masterParsedData.htmlCode) {
       if (!quiet) showToast('কোড নেই', 'আগে AI-এর উত্তর পার্স করুন।');
       return false;
     }
-    if (typeof srcEl !== 'undefined' && srcEl) {
-      srcEl.value = masterParsedData.htmlCode;
-      if (typeof inspectAndSyncCodeDuration === 'function') inspectAndSyncCodeDuration(masterParsedData.htmlCode);
-      if (typeof loadPreview === 'function') loadPreview();
-    }
-    if (switchTab) showTab('tool');
-    if (!quiet) showToast('Motion Creator-এ পাঠানো হয়েছে!', 'প্রিভিউ চালু হয়েছে।');
-    return true;
+    let ok = false;
+    try {
+      if (typeof srcEl !== 'undefined' && srcEl) {
+        srcEl.value = masterParsedData.htmlCode;
+        ok = srcEl.value === masterParsedData.htmlCode;
+        if (typeof inspectAndSyncCodeDuration === 'function') inspectAndSyncCodeDuration(masterParsedData.htmlCode);
+        if (typeof loadPreview === 'function') loadPreview();
+      }
+    } catch (e) { ok = false; }
+    if (switchTab && ok) showTab('tool');
+    if (!quiet) showToast(ok ? 'Motion Creator-এ পাঠানো হয়েছে!' : 'পাঠানো যায়নি',
+      ok ? 'প্রিভিউ চালু হয়েছে।' : 'Motion Creator-এর কোড বক্স পাওয়া যায়নি।');
+    return ok;
   }
 
   const sendTtsBtn = $('btnSendToBanglaTts');

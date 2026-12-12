@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Munajat Cartoon Studio 2 — বাংলা কার্টুন ভিডিও বানান</title>
@@ -468,7 +469,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <div>
             <label for="voiceEngine">ভয়েস ইঞ্জিন</label>
             <select id="voiceEngine">
-              <option value="edge" selected>Edge TTS — ফ্রি, key লাগে না</option>
+              <option value="edge" selected>Edge TTS — ফ্রি, কিন্তু এই ব্রাউজারে কাজ নাও করতে পারে (Gemini key নির্ভরযোগ্য)</option>
               <option value="gemini">Gemini — নিজের ফ্রি key (BYOK)</option>
               <option value="elevenlabs">ElevenLabs — নিজের key (BYOK)</option>
               <option value="cartesia">Cartesia — নিজের key (BYOK)</option>
@@ -476,7 +477,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             </select>
           </div>
           <div>
-            <div id="vbox-edge"><label for="edgeVoice">Edge ভয়েস</label><select id="edgeVoice"></select></div>
+            <div id="vbox-edge"><label for="edgeVoice">Edge ভয়েস</label><select id="edgeVoice"></select><div class="muted">⚠ Edge ভয়েস এই ব্রাউজারে কাজ নাও করতে পারে — ব্যর্থ হলে Gemini key ব্যবহার করুন।</div></div>
             <div id="vbox-gemini" hidden><label for="geminiVoice">Gemini ভয়েস</label><select id="geminiVoice"></select></div>
             <div id="vbox-elevenlabs" hidden><label for="elevenlabsVoice">ElevenLabs ভয়েস</label><select id="elevenlabsVoice"></select>
               <div class="btnrow"><button type="button" class="btn ghost sm" data-loadvoices="elevenlabs">ভয়েস তালিকা আনুন</button></div></div>
@@ -826,7 +827,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         </div>
       </div>
       <div class="btnrow">
-        <button type="button" class="btn ghost" id="btnMotionAiVoice">🎙 ফ্রি AI ভয়েস (Edge) বানান</button>
+        <button type="button" class="btn ghost" id="btnMotionAiVoice">🎙 AI ভয়েস (Edge — ব্রাউজারে কাজ নাও করতে পারে) বানান</button>
         <button type="button" class="btn ghost" id="btnMotionPreview">▶ প্রিভিউ</button>
         <button type="button" class="btn" id="btnMotionRender">🎬 MP4 রেন্ডার করুন</button>
       </div>
@@ -876,7 +877,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <select id="promoMusic"></select>
         </div>
       </div>
-      <label for="promoVoiceText">ভয়েসের লেখা (ফ্রি Edge AI ভয়েস, ঐচ্ছিক)</label>
+      <label for="promoVoiceText">ভয়েসের লেখা (Edge AI ভয়েস — ব্রাউজারে কাজ নাও করতে পারে, ঐচ্ছিক)</label>
       <input type="text" id="promoVoiceText" placeholder="যেমন: খাঁটি সরিষার তেল এখন মাত্র তিনশ পঞ্চাশ টাকায়!">
       <div class="btnrow">
         <button type="button" class="btn ghost" id="btnPromoPreview">▶ প্রিভিউ</button>

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>কথাশিল্পী — KothaShilpi Voice Studio (Web) — Munajat Motion Video Studio</title>
@@ -239,7 +240,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
     <label>ভয়েসের মাধ্যম / Voice engine</label>
     <div class="radio-row">
-      <label><input type="radio" name="ttsEngine" value="edge" checked> Edge TTS — ফ্রি (MP3)</label>
+      <label><input type="radio" name="ttsEngine" value="edge" checked> Edge TTS — ফ্রি, কিন্তু এই ব্রাউজারে কাজ নাও করতে পারে (Gemini key নির্ভরযোগ্য)</label>
       <label><input type="radio" name="ttsEngine" value="gemini"> Gemini TTS — নিজের key (WAV)</label>
       <label><input type="radio" name="ttsEngine" value="elevenlabs"> ElevenLabs TTS — নিজের ফ্রি key (MP3)</label>
       <label><input type="radio" name="ttsEngine" value="cartesia"> Cartesia TTS — নিজের ফ্রি key (MP3)</label>
@@ -421,13 +422,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   });
   gemSel.value = 'Fenrir';
 
-  /* --- prefill from Studio "Send to Bangla TTS" --- */
+  /* --- prefill from Studio "Send to Bangla TTS" ---
+     Hub writes the prefill to sessionStorage AND localStorage (verified
+     read-back): sessionStorage is not cloned into a new tab in every
+     browser, localStorage is same-origin and always shared. Accept a
+     localStorage prefill only while fresh (30 min) so an old script can
+     never resurface uninvited; clear both copies once used. */
   try {
-    var pre = JSON.parse(sessionStorage.getItem('munajat-tts-prefill') || 'null');
+    var pre = null;
+    try { pre = JSON.parse(sessionStorage.getItem('munajat-tts-prefill') || 'null'); } catch (e) {}
+    if (!pre || !pre.text) {
+      try {
+        var preLocal = JSON.parse(localStorage.getItem('munajat-tts-prefill') || 'null');
+        if (preLocal && preLocal.text && preLocal.ts && (Date.now() - preLocal.ts) < 30 * 60 * 1000) pre = preLocal;
+      } catch (e) {}
+    }
     if (pre && pre.text) {
       $('ttsText').value = pre.text;
-      sessionStorage.removeItem('munajat-tts-prefill');
-      setStatus('Studio থেকে স্ক্রিপ্ট এসেছে — ভয়েস বানান চাপুন।', 'ok');
+      try { sessionStorage.removeItem('munajat-tts-prefill'); } catch (e) {}
+      try { localStorage.removeItem('munajat-tts-prefill'); } catch (e) {}
+      setStatus('Studio থেকে স্ক্রিপ্ট এসেছে' + (pre.style ? ' (স্টাইল: ' + pre.style + ')' : '') + ' — ভয়েস বানান চাপুন।', 'ok');
     }
   } catch (e) {}
 

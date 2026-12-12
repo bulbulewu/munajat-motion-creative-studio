@@ -1248,7 +1248,13 @@
             var idx = ev.data.indexOf('\r\n\r\n');
             var head = idx >= 0 ? ev.data.slice(0, idx) : ev.data;
             if (head.indexOf('Path:turn.end') !== -1) {
-              done(null, new Blob(audioParts, { type: 'audio/mpeg' }));
+              /* Phase 29: turn.end with NO audio frames is a failure,
+                 never an empty-blob "success". */
+              if (!audioParts.length) {
+                done(new Error('Edge TTS কোনো অডিও পাঠায়নি — এই ব্রাউজারে Edge ভয়েস কাজ নাও করতে পারে। Gemini key ব্যবহার করুন।'));
+              } else {
+                done(null, new Blob(audioParts, { type: 'audio/mpeg' }));
+              }
             }
             /* turn.start / response / audio.metadata need no action here */
             return;
@@ -1280,7 +1286,7 @@
 
       ws.onerror = function () {
         if (!audioParts.length) {
-          done(new Error('Edge TTS-এ সংযোগ করা যায়নি (সার্ভার সংযোগ প্রত্যাখ্যান করেছে, ব্যস্ত, অথবা প্রতি মিনিটের সীমা শেষ)। একটু পরে আবার চেষ্টা করুন, অথবা Gemini ভয়েস / ব্রাউজার ভয়েস ব্যবহার করুন।'));
+          done(new Error('Edge TTS-এ সংযোগ করা যায়নি — এই ব্রাউজারে Edge ভয়েস কাজ নাও করতে পারে (সার্ভার সংযোগ প্রত্যাখ্যান করেছে, ব্যস্ত, অথবা প্রতি মিনিটের সীমা শেষ)। Gemini key ব্যবহার করুন, অথবা একটু পরে আবার চেষ্টা করুন।'));
         }
       };
       ws.onclose = function (ev) {
@@ -1393,6 +1399,11 @@
     var baseRate = parseInt(String(opts.rate || '+0%').replace('%', ''), 10) || 0;
     var speedPct = (opts.speed && opts.speed !== 1) ? Math.round((opts.speed - 1) * 100) : 0;
     var effRate = (baseRate + speedPct >= 0 ? '+' : '') + (baseRate + speedPct) + '%';
+    if (!String(opts.text || '').trim()) {
+      var emptyErr = new Error('ভয়েসের লেখা খালি — আগে লেখা দিন।');
+      emptyErr.engine = 'edge'; emptyErr.noAudio = true;
+      return Promise.reject(emptyErr);
+    }
     var chunks = chunkText(opts.text || '', 1500);
     var results = [];
     var failedChunks = [];
@@ -1414,8 +1425,15 @@
       });
     });
     return chain.then(function () {
-      /* MP3 frames concatenate cleanly into one valid MP3 file. */
-      return new Blob(results, { type: 'audio/mpeg' });
+      /* MP3 frames concatenate cleanly into one valid MP3 file.
+         Phase 29: a zero-byte result is a failure, never a success. */
+      var blob = new Blob(results, { type: 'audio/mpeg' });
+      if (!blob.size) {
+        var err = new Error('Edge TTS খালি অডিও ফেরত দিয়েছে — এই ব্রাউজারে Edge ভয়েস কাজ নাও করতে পারে। Gemini key ব্যবহার করুন।');
+        err.engine = 'edge'; err.noAudio = true;
+        throw err;
+      }
+      return blob;
     });
   }
 

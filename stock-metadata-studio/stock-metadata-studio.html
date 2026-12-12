@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
+<script src="../js/app-font-size.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stock Metadata Studio — Munajat Motion Video Studio</title>
@@ -398,7 +399,7 @@ var STYLES = [
   { bn:'⬛ সাদা-কালো', kw:['black and white','monochrome','black and white photography'] }
 ];
 /* ট্রেডমার্ক / নিষিদ্ধ শব্দ — QC সতর্কবার্তার জন্য (ছোট তালিকা, সতর্কতা মাত্র) */
-var BANNED_WORDS = ['adobe','photoshop','shutterstock','getty','istock','dreamstime','nike','adidas','coca-cola','coke','pepsi','samsung','iphone','google','facebook','instagram','disney','marvel','mcdonald','kfc','bmw','toyota','sony','canon','nikon','microsoft','windows'];
+var BANNED_WORDS = ['adobe','photoshop','shutterstock','getty','istock','dreamstime','nike','adidas','coca-cola','coca cola','coke','pepsi','samsung','iphone','ipad','apple','google','youtube','facebook','instagram','whatsapp','telegram','tiktok','twitter','netflix','amazon','disney','marvel','lego','starbucks','mcdonald','mcdonalds','kfc','bmw','audi','mercedes','ferrari','porsche','toyota','honda','sony','canon','nikon','microsoft','windows','playstation','xbox','nintendo','pokemon','barbie','ikea','gucci','rolex'];
 var FILENAME_STOP = ['img','image','photo','dsc','dscn','px','pic','file','screenshot','whatsapp','fb','untitled','copy','final','edited','export','jpeg','jpg','png','raw'];
 /* ক্রেতা-অভিপ্রায় (buyer-intent) শব্দ — ব্যবসা/বিজ্ঞাপন/মার্কেটিং কাজে কেনা হয়, বাণিজ্যিক চাহিদা বেশি */
 var BUYER_INTENT = ['business','marketing','advertising','advertisement','background','template','mockup','banner','presentation','promotion','sale','sales','discount','corporate','branding','brand','commercial','product','ecommerce','e-commerce','shopping','retail','finance','investment','office','meeting','teamwork','startup','entrepreneur','success','growth','strategy','seo','digital','website','web','brochure','flyer','poster','billboard','social','campaign','offer','deal','shop','store','online','advert','ads','copy','space','workspace','professional','planning','money','banking'];
@@ -428,12 +429,22 @@ function getGeminiKey(){ try{ return localStorage.getItem(GEMINI_KEY_NAME)||''; 
 
 /* ---------- কীওয়ার্ড পার্স / QC ---------- */
 function parseKeywords(text){
-  var seen={}, out=[];
+  /* Phase 29: duplicates are KEPT (not silently removed) so the
+     duplicate warning can actually fire and the user can fix them. */
+  var out=[];
   String(text||'').split(/[,\n;]+/).forEach(function(k){
     k=k.trim().toLowerCase().replace(/\s+/g,' ');
-    if(k && !seen[k]){ seen[k]=1; out.push(k); }
+    if(k) out.push(k);
   });
   return out;
+}
+function keywordWarnings(f){
+  var dup=findDuplicates(f.keywords);
+  var banned=findBanned(f.title,f.description,f.keywords);
+  var parts=[];
+  if(dup.length) parts.push('⚠ ডুপ্লিকেট কীওয়ার্ড: '+dup.join(', ')+' — একবারই রাখুন।');
+  if(banned.length) parts.push('⚠ ট্রেডমার্ক/ব্র্যান্ড শব্দ: '+banned.join(', ')+' — Adobe Stock এগুলো প্রত্যাখ্যান করতে পারে, সরিয়ে দিন।');
+  return parts.join(' ');
 }
 function findDuplicates(list){
   var seen={}, dup=[];
@@ -441,8 +452,15 @@ function findDuplicates(list){
   return dup;
 }
 function findBanned(title, desc, kws){
-  var hay=(title+' '+desc+' '+kws.join(' ')).toLowerCase(), found=[];
-  BANNED_WORDS.forEach(function(w){ if(hay.indexOf(w)>=0) found.push(w); });
+  /* Word-boundary match (Phase 29): substring matching flagged
+     innocent words and missed punctuation-separated brands. */
+  var hay=' '+String(title||'')+' '+String(desc||'')+' '+(kws||[]).join(' ')+' ';
+  hay=hay.toLowerCase().replace(/[^a-z0-9]+/g,' ');
+  var found=[];
+  BANNED_WORDS.forEach(function(w){
+    var needle=' '+w.replace(/[^a-z0-9]+/g,' ')+' ';
+    if(hay.indexOf(needle)>=0) found.push(w);
+  });
   return found;
 }
 function qcStatus(f){
@@ -518,8 +536,7 @@ function renderList(){
       + '<label>বর্ণনা</label>'
       + '<textarea data-field="description" data-id="'+f.id+'" placeholder="ছবির বিস্তারিত বর্ণনা (Adobe CSV-তে যায় না, XMP ও Shutterstock-এ যায়)…">'+esc(f.description)+'</textarea>'
       + '<label>কীওয়ার্ড <span class="counter" id="kc-'+f.id+'">'+bn(f.keywords.length)+' / ২০০</span>'
-      + (dup.length? ' <span class="dup-warn">⚠ ডুপ্লিকেট: '+esc(dup.join(', '))+'</span>':'')
-      + (banned.length? ' <span class="dup-warn">⚠ ট্রেডমার্ক শব্দ: '+esc(banned.join(', '))+'</span>':'')
+      + ' <span class="dup-warn" id="kwarn-'+f.id+'">'+esc(keywordWarnings(f))+'</span>'
       + '</label>'
       + '<textarea data-field="keywords" data-id="'+f.id+'" placeholder="কমা দিয়ে কীওয়ার্ড লিখুন — যেমন: sunset, river, bangladesh">'+esc(f.keywords.join(', '))+'</textarea>'
       + '<div class="kw-input-note">কমা / নতুন লাইন দিয়ে আলাদা করুন। ডুপ্লিকেট নিজে থেকেই ধরা পড়বে।</div>'
@@ -564,6 +581,10 @@ document.addEventListener('input', function(e){
   if(field==='title'){ f.title=t.value; var c=$('tc-'+f.id); if(c){ c.textContent=bn(t.value.length)+' / ২০০'; c.className='counter '+(t.value.length>=MAX_TITLE?'over':'ok'); } }
   if(field==='description'){ f.description=t.value; }
   if(field==='keywords'){ f.keywords=parseKeywords(t.value); var k=$('kc-'+f.id); if(k){ k.textContent=bn(f.keywords.length)+' / ২০০'; k.className='counter '+(f.keywords.length>MAX_KEYWORDS?'over':'ok'); } }
+  /* Phase 29: warnings update LIVE while typing (no re-render, so
+     focus/caret stay put) — previously they only appeared after a
+     full renderList(), i.e. effectively never while editing. */
+  var wEl=$('kwarn-'+f.id); if(wEl) wEl.textContent=keywordWarnings(f);
   updateStats();
 });
 document.addEventListener('change', function(e){
@@ -1189,7 +1210,7 @@ window.SMS = { addFiles:addFiles, files:function(){ return files; }, embedJpeg:e
   verifyEmbedded:verifyEmbedded, buildXmp:buildXmp, adobeCsvRows:adobeCsvRows, masterCsvRows:masterCsvRows,
   magnificCsvRows:magnificCsvRows, isBuyerIntent:isBuyerIntent, TREND_MONTHS:TREND_MONTHS, renderTrend:renderTrend,
   getAdobeKey:getAdobeKey, adobeSearch:adobeSearch, ADOBE_API_URL:ADOBE_API_URL,
-  getGeminiKey:getGeminiKey, parseKeywords:parseKeywords, qcStatus:qcStatus, renderList:renderList };
+  getGeminiKey:getGeminiKey, parseKeywords:parseKeywords, qcStatus:qcStatus, renderList:renderList, findDuplicates:findDuplicates, findBanned:findBanned, keywordWarnings:keywordWarnings, addFiles:addFiles, files:function(){return files;} };
 })();
 </script>
 </body>
