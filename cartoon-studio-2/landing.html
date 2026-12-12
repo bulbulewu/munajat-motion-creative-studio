@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munajat Cartoon Studio 2 — ৫ ধাপে বাংলা কার্টুন ভিডিও বানান, সম্পূর্ণ ফ্রি</title>
+<meta name="description" content="চরিত্র বাছুন, গল্প লিখুন, ভয়েস দিন, এডিট করুন, MP4 রেন্ডার করুন — থাম্বনেইল ও SEO সহ। ব্রাউজারেই চলে, কোনো পেমেন্ট লাগে না, জোর করে ওয়াটারমার্ক বসে না।">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700;800&display=swap');
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b1120; color:#e2e8f0; font:15px/1.7 'Hind Siliguri', system-ui, sans-serif; }
+  a { color:#38bdf8; }
+  .wrap { max-width:1060px; margin:0 auto; padding:0 18px 70px; position:relative; z-index:1; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:18px 0; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .brand img { width:44px; height:44px; border-radius:12px; }
+  .brand b { font-size:18px; background:linear-gradient(90deg,#a78bfa,#14b8a6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .cta { display:inline-block; background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff !important; text-decoration:none;
+    font-weight:800; padding:13px 28px; border-radius:99px; font-size:16px; box-shadow:0 8px 30px rgba(124,58,237,.45); }
+  .cta:hover { transform:translateY(-2px); }
+  .cta.ghost { background:#1e293b; border:1px solid #334155; box-shadow:none; }
+  .hero { text-align:center; padding:34px 0 10px; }
+  .hero h1 { font-size:clamp(30px,5.4vw,52px); line-height:1.25; margin:10px 0; color:#f8fafc; }
+  .hero h1 .grad { background:linear-gradient(90deg,#a78bfa,#14b8a6,#f59e0b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hero p { font-size:18px; color:#94a3b8; max-width:720px; margin:0 auto 22px; }
+  .pillrow { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:18px 0 6px; }
+  .pill { background:rgba(20,184,166,.14); border:1px solid rgba(20,184,166,.45); color:#5eead4;
+    border-radius:99px; padding:5px 14px; font-size:13.5px; font-weight:700; }
+  .stage { position:relative; margin:26px auto 6px; max-width:860px; background:linear-gradient(180deg,#1e293b,#0f172a);
+    border:1px solid #334155; border-radius:24px; padding:18px 10px 4px; overflow:hidden; }
+  .stage .chars { display:flex; justify-content:center; align-items:flex-end; gap:2px; flex-wrap:wrap; }
+  .stage canvas { width:150px; height:188px; }
+  @media (max-width:640px){ .stage canvas{ width:104px; height:130px; } }
+  .stage .ground { height:14px; background:linear-gradient(90deg,transparent,#14b8a6,transparent); border-radius:99px; opacity:.5; margin:2px 30px 14px; }
+  section { margin-top:56px; }
+  h2 { font-size:clamp(24px,3.6vw,34px); color:#f8fafc; text-align:center; margin:0 0 8px; }
+  .sub { text-align:center; color:#94a3b8; max-width:680px; margin:0 auto 26px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:18px; padding:20px; }
+  .card .ic { font-size:30px; display:block; margin-bottom:8px; }
+  .card h3 { margin:0 0 6px; color:#f8fafc; font-size:17px; }
+  .card p { margin:0; color:#94a3b8; font-size:14.5px; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; counter-reset:step; }
+  .step { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:18px; padding:20px; text-align:center; }
+  .step .num { width:46px; height:46px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; font-weight:800; font-size:20px; }
+  .step h3 { margin:0 0 6px; color:#f8fafc; font-size:16px; }
+  .step p { margin:0; color:#94a3b8; font-size:14px; }
+  .showgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px; }
+  .showcell { background:rgba(15,23,42,.7); border:1px solid #334155; border-radius:16px; padding:8px 4px 6px; text-align:center; }
+  .showcell canvas { width:104px; height:130px; display:block; margin:0 auto; }
+  .showcell span { font-size:12.5px; font-weight:700; color:#cbd5e1; }
+  .pricecard { max-width:560px; margin:0 auto; background:linear-gradient(160deg,rgba(124,58,237,.22),rgba(20,184,166,.14));
+    border:1px solid #14b8a6; border-radius:22px; padding:28px; text-align:center; }
+  .pricecard .amount { font-size:44px; font-weight:800; color:#f8fafc; }
+  .pricecard ul { text-align:left; color:#cbd5e1; padding-left:22px; }
+  .faq details { background:rgba(17,26,46,.88); border:1px solid #1e293b; border-radius:14px; padding:16px 20px; margin-bottom:10px; }
+  .faq summary { cursor:pointer; font-weight:700; color:#f8fafc; font-size:16px; }
+  .faq p { color:#94a3b8; margin:8px 0 0; }
+  .finalcta { text-align:center; margin-top:60px; background:linear-gradient(135deg,rgba(124,58,237,.3),rgba(20,184,166,.22));
+    border:1px solid #334155; border-radius:24px; padding:40px 20px; }
+  footer { text-align:center; color:#64748b; margin-top:44px; font-size:13.5px; }
+  .mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .mm-blob{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
+  .mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%)}
+  .mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%)}
+  .mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%)}
+</style>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i></div>
+<div class="wrap">
+  <div class="topbar">
+    <a class="brand" href="../index.html">
+      <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio">
+      <b>Munajat Cartoon Studio 2</b>
+    </a>
+    <div>
+      <a class="cta ghost" href="../index.html" style="padding:10px 20px;font-size:14.5px">🏠 মূল স্টুডিও</a>
+      <a class="cta" href="cartoon-studio-2.html" style="padding:10px 22px;font-size:14.5px">🎬 অ্যাপ খুলুন</a>
+    </div>
+  </div>
+
+  <div class="hero">
+    <svg width="120" height="34" viewBox="0 0 120 34" aria-hidden="true">
+      <circle cx="18" cy="17" r="11" fill="#7c3aed"/><circle cx="48" cy="17" r="11" fill="#14b8a6"/>
+      <circle cx="78" cy="17" r="11" fill="#f59e0b"/><circle cx="106" cy="17" r="8" fill="#db2777"/>
+      <circle cx="14" cy="13" r="3" fill="#fff" opacity=".7"/><circle cx="44" cy="13" r="3" fill="#fff" opacity=".7"/>
+    </svg>
+    <h1>৫ ধাপে <span class="grad">বাংলা কার্টুন ভিডিও</span> বানান —<br>সম্পূর্ণ ফ্রি, ব্রাউজারেই</h1>
+    <p>চরিত্র বাছুন, গল্প লিখুন বা AI দিয়ে লেখান, ভয়েস দিন, দৃশ্য সাজান, MP4 রেন্ডার করুন।
+    থাম্বনেইল আর SEO-ও একই জায়গায়। কোনো ইনস্টল নেই, কোনো পেমেন্ট নেই।</p>
+    <a class="cta" href="cartoon-studio-2.html">🚀 এখনই ভিডিও বানানো শুরু করুন</a>
+    <div class="pillrow">
+      <span class="pill">✅ সম্পূর্ণ ফ্রি</span>
+      <span class="pill">🚫 জোর করে ওয়াটারমার্ক নয়</span>
+      <span class="pill">🧕 শালীন পোশাকের চরিত্র</span>
+      <span class="pill">🗣 উপভাষায় স্ক্রিপ্ট</span>
+      <span class="pill">📱 9:16 · 16:9 · 1:1</span>
+    </div>
+    <div class="stage" aria-label="কার্টুন চরিত্রদের সারি">
+      <div class="chars" id="heroChars"></div>
+      <div class="ground"></div>
+    </div>
+    <p style="font-size:13.5px;color:#64748b">উপরের চরিত্রগুলো অ্যাপের নিজস্ব কার্টুন ইঞ্জিনেই আঁকা — ভিডিওতেও ঠিক এমনই দেখাবে।</p>
+  </div>
+
+  <section>
+    <h2>কী কী পাবেন</h2>
+    <p class="sub">একটি অ্যাপেই পুরো কাজ — আলাদা আলাদা টুলে দৌড়াতে হবে না।</p>
+    <div class="grid">
+      <div class="card"><span class="ic">🧑‍🤝‍🧑</span><h3>বড় চরিত্র লাইব্রেরি</h3>
+        <p>পরিবার, বাচ্চা, বয়স্ক, গ্রামের মানুষ, পেশা, স্কুল, হাসপাতাল, শহর, ইতিহাস, ধর্মীয়, রূপকথা, বিজ্ঞান, ভৌতিক, পশুপাখি, English — ১৫ ক্যাটাগরি। গায়ের রঙ, পোশাক (হিজাব, পাঞ্জাবি+টুপি, শাড়ি, সালোয়ার কামিজ, ডাক্তারের কোট, কৃষক…), চুল, চশমা, দাড়ি, ক্যাপ বদলে হাজারো কম্বিনেশন। পছন্দের চরিত্র “আমার চরিত্রে” সংরক্ষণ করে সব ভিডিওতে ব্যবহার করুন।</p></div>
+      <div class="card"><span class="ic">✍️</span><h3>গল্প ও Script</h3>
+        <p>১০টি ভিজ্যুয়াল স্টাইল, ১৪টি ভাষা/উপভাষা (চট্টগ্রাম, নোয়াখালী, বরিশাল, সিলেট, রংপুরসহ)। নিজের ফ্রি Gemini key দিয়ে সরাসরি স্ক্রিপ্ট, অথবা প্রম্পট কপি করে Claude/ChatGPT/Gemini থেকে এনে পেস্ট। ফরম্যাট যাচাই বাংলায় ভুল ধরিয়ে দেয়। ১২টি রেডি গল্প এক ক্লিকে।</p></div>
+      <div class="card"><span class="ic">🎙</span><h3>Voice ও গান</h3>
+        <p>ফ্রি Edge AI ভয়েস, নিজের key দিয়ে Gemini/ElevenLabs/Cartesia/Fish (BYOK), টেলিপ্রম্পটারে নিজে পড়ে রেকর্ড, অথবা অডিও ফাইল আপলোড। ব্যাকগ্রাউন্ড গান অ্যাপের নিজস্ব তৈরি — কপিরাইটের ঝামেলা নেই। ডাকিংয়ে ভয়েসের সময় গান নিজে কমে যায়।</p></div>
+      <div class="card"><span class="ic">🎬</span><h3>Edit ও Render</h3>
+        <p>দৃশ্য ধরে জায়গা, চরিত্র, মুখের ভাব, ভঙ্গি, ক্যামেরা, ক্যাপশন, শব্দ — সব বদলান, লাইভ প্রিভিউ দেখুন। 720p/1080p, 24/30fps, আসল MP4 (H.264) ডাউনলোড। ওয়াটারমার্ক শুধু আপনি চাইলে।</p></div>
+      <div class="card"><span class="ic">🖼</span><h3>থাম্বনেইল ও SEO</h3>
+        <p>1280×720 ও 1080×1920 থাম্বনেইল — দৃশ্যের ফ্রেম বা রঙিন পেছন, বড় লেখা, হাইলাইট শব্দ, টেনে বসানো চরিত্র, টেমপ্লেট। YouTube/Facebook/TikTok-এর জন্য Title, Description, Tags — AI দিয়ে বা নিজে, এক ক্লিকে কপি।</p></div>
+      <div class="card"><span class="ic">🎞</span><h3>মোশন স্টুডিও</h3>
+        <p>টেক্সট ভিডিও (পপ, ফেড, টাইপরাইটার, স্লাইড, জুম, ঢেউ অ্যানিমেশন) আর প্রোডাক্ট প্রোমো (ছবি, দাম, অফার) — ভয়েস ও গানসহ MP4 রেন্ডার, একই অ্যাপে।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>মাত্র ৫টি ধাপ</h2>
+    <p class="sub">প্রথম ভিডিও বানাতে কারিগরি জ্ঞান লাগবে না — ধাপে ধাপে এগিয়ে যান।</p>
+    <div class="steps">
+      <div class="step"><div class="num">১</div><h3>গল্প ও Script</h3><p>আইডিয়া দিন, স্টাইল ও উপভাষা বাছুন, AI বা নিজে স্ক্রিপ্ট লিখুন।</p></div>
+      <div class="step"><div class="num">২</div><h3>Voice ও Video</h3><p>AI ভয়েস, নিজের রেকর্ডিং বা ফাইল — সঙ্গে গান ও শব্দ।</p></div>
+      <div class="step"><div class="num">৩</div><h3>Edit</h3><p>দৃশ্য সাজান, চরিত্র-ক্যামেরা-ক্যাপশন ঠিক করুন, প্রিভিউ দেখুন।</p></div>
+      <div class="step"><div class="num">৪</div><h3>Render</h3><p>আকার ও মান বেছে MP4 ডাউনলোড করুন।</p></div>
+      <div class="step"><div class="num">৫</div><h3>থাম্বনেইল ও SEO</h3><p>থাম্বনেইল বানান, Title-Tags কপি করে আপলোড করুন।</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>চরিত্রদের সঙ্গে পরিচিত হোন</h2>
+    <p class="sub">শালীন পোশাক প্রথম শ্রেণির নাগরিক — হিজাব, পাঞ্জাবি+টুপি, বোরকা থেকে ডাক্তারের কোট, কৃষকের গামছা পর্যন্ত।</p>
+    <div class="showgrid" id="showChars"></div>
+  </section>
+
+  <section>
+    <h2>দাম? একদম ফ্রি।</h2>
+    <p class="sub">কোনো লুকানো শর্ত নেই — যা ফ্রি, তা ফ্রিই। যেখানে নিজের key লাগে, সেখানে পরিষ্কার লেখা থাকে।</p>
+    <div class="pricecard">
+      <div class="amount">৳০</div>
+      <p style="color:#94a3b8;margin:4px 0 14px">সবসময়ের জন্য ফ্রি · কোনো কার্ড লাগে না</p>
+      <ul>
+        <li>সব ধাপ, সব চরিত্র, সব স্টাইল — কোনো লক নেই</li>
+        <li>MP4 রেন্ডার ও থাম্বনেইল — জোর করে ওয়াটারমার্ক বসে না</li>
+        <li>ফ্রি Edge AI ভয়েস — key ছাড়াই</li>
+        <li>Gemini/ElevenLabs/Cartesia/Fish ভয়েস ও AI স্ক্রিপ্ট: <b>নিজের ফ্রি key (BYOK)</b> — key শুধু আপনার ব্রাউজারেই থাকে</li>
+        <li>প্রজেক্ট আপনার ব্রাউজারেই সংরক্ষিত — আমাদের সার্ভারে যায় না</li>
+      </ul>
+      <a class="cta" href="cartoon-studio-2.html">🎬 ফ্রিতে শুরু করুন</a>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>সাধারণ প্রশ্ন</h2>
+    <p class="sub">আরও জানতে চাইলে অ্যাপের ভেতরেই প্রতিটি ধাপে বাংলা নির্দেশনা আছে।</p>
+    <details><summary>ভিডিও বানাতে কি টাকা লাগবে?</summary>
+      <p>না। অ্যাপের সবকিছু ফ্রি। শুধু কিছু AI ভয়েস/স্ক্রিপ্ট সুবিধায় নিজের ফ্রি API key (BYOK) লাগতে পারে — সেটাও ফ্রি টিয়ারেই চলে, আর key ছাড়া কপি-পেস্ট পদ্ধতি ও ফ্রি Edge ভয়েস তো আছেই।</p></details>
+    <details><summary>ওয়াটারমার্ক থাকবে কি?</summary>
+      <p>না, জোর করে কোনো ওয়াটারমার্ক বসে না। চাইলে নিজের চ্যানেলের নাম ওয়াটারমার্ক হিসেবে বসাতে পারেন — সেটা আপনার পছন্দ।</p></details>
+    <details><summary>চরিত্রগুলো কি বাস্তব ছবির মতো?</summary>
+      <p>না — সৎভাবে বলছি, চরিত্রগুলো সরল 2D কার্টুন, অ্যাপের নিজস্ব ইঞ্জিনে আঁকা। এতে সুবিধা হলো একই চরিত্র প্রতিটি দৃশ্যে হুবহু একই থাকে, আর রেন্ডার হয় আপনার ব্রাউজারেই।</p></details>
+    <details><summary>রেন্ডারে কত সময় লাগবে?</summary>
+      <p>রেন্ডার রিয়েল-টাইমে হয় — ৬০ সেকেন্ডের ভিডিও বানাতে প্রায় ৬০ সেকেন্ড, তারপর MP4 রূপান্তরে আরও কিছুটা। লম্বা ভিডিওর জন্য ডেস্কটপ অ্যাপের NVENC রেন্ডার দ্রুততর।</p></details>
+    <details><summary>আমার প্রজেক্ট কোথায় থাকে?</summary>
+      <p>আপনার নিজের ব্রাউজারেই (localStorage + IndexedDB)। JSON ব্যাকআপ ডাউনলোড করে রাখতে পারেন, অন্য ব্রাউজারে ইমপোর্টও করা যায়।</p></details>
+    <details><summary>উপভাষায় স্ক্রিপ্ট হয়?</summary>
+      <p>হ্যাঁ — চট্টগ্রাম, নোয়াখালী, বরিশাল, সিলেট, রংপুর, ময়মনসিংহ, খুলনা, কুমিল্লা, টাঙ্গাইলসহ সহজ বাংলা, চলিত, English, Hindi, Urdu — AI প্রম্পটে ভাষা উল্লেখ করে দেওয়া হয়।</p></details>
+  </section>
+
+  <div class="finalcta">
+    <h2 style="margin-bottom:10px">আজই আপনার প্রথম কার্টুন ভিডিও বানান</h2>
+    <p class="sub" style="margin-bottom:20px">রেডি গল্প দিয়ে শুরু করলে কয়েক মিনিটেই প্রথম ভিডিও তৈরি।</p>
+    <a class="cta" href="cartoon-studio-2.html">🚀 Munajat Cartoon Studio 2 খুলুন</a>
+    <p style="margin-top:16px"><a href="../index.html">🏠 Munajat Motion Video Studio-র মূল পেজে ফিরুন</a></p>
+  </div>
+
+  <footer>
+    Munajat Cartoon Studio 2 — Munajat Motion Video Studio-র অংশ। সব চরিত্র, গল্প ও গান এই অ্যাপের জন্য নিজস্ব তৈরি।
+  </footer>
+</div>
+<script src="../cartoon-studio/cartoon-engine.js"></script>
+<script>
+(function () {
+  var E = window.MunajatCartoon;
+  if (!E) return;
+  var hero = [
+    { name: 'দাদা', outfit: 'panjabi-topi', age: 'elder', hair: 'grey', beard: true, color: '#f1f5f9' },
+    { name: 'শিউলি', outfit: 'hijab', color: '#db2777' },
+    { name: 'রফিক', outfit: 'panjabi-topi', color: '#0d9488' },
+    { name: 'টুনটুন', outfit: 'tshirt-pants', age: 'child', color: '#f59e0b', scale: 0.68 },
+    { name: 'মিম', outfit: 'frock', age: 'child', hair: 'long', color: '#ec4899', scale: 0.68 },
+    { name: 'মিনি', kind: 'cat', color: '#f59e0b', scale: 0.8 }
+  ];
+  var heroBox = document.getElementById('heroChars');
+  hero.forEach(function (ch) {
+    var c = document.createElement('canvas');
+    c.width = 300; c.height = 376;
+    c.title = ch.name;
+    heroBox.appendChild(c);
+    E.drawCharacterStandalone(c, ch, { t: 0.8 });
+  });
+  var show = [
+    { name: 'ইমাম সাহেব', outfit: 'panjabi-topi', beard: true, color: '#f8fafc' },
+    { name: 'পর্দানশীল মহিলা', outfit: 'burqa', color: '#1e293b' },
+    { name: 'ডাক্তার', outfit: 'doctor-coat', glasses: true, color: '#2563eb' },
+    { name: 'কৃষক কাকা', outfit: 'farmer', skinKey: 'warm', color: '#f8fafc' },
+    { name: 'ছাত্রী ফাতিমা', outfit: 'hijab', age: 'child', color: '#1e3a5f', scale: 0.68 },
+    { name: 'রাজকন্যা', outfit: 'frock', hair: 'long', color: '#f472b6' },
+    { name: 'বিজ্ঞানী আপা', outfit: 'doctor-coat', hair: 'bun', glasses: true, color: '#0ea5e9' },
+    { name: 'গরু লালি', kind: 'cow', color: '#f8fafc', scale: 1.05 },
+    { name: 'টিয়া পাখি', kind: 'bird', color: '#22c55e', scale: 0.8 },
+    { name: 'চা দোকানদার', outfit: 'shirt-pants', skinKey: 'warm', color: '#ea580c' },
+    { name: 'দাদি', outfit: 'hijab', age: 'elder', hair: 'grey', color: '#7c3aed' },
+    { name: 'কুকুর টমি', kind: 'dog', color: '#b45309', scale: 0.9 }
+  ];
+  var showBox = document.getElementById('showChars');
+  show.forEach(function (ch) {
+    var cell = document.createElement('div');
+    cell.className = 'showcell';
+    var c = document.createElement('canvas');
+    c.width = 208; c.height = 260;
+    var label = document.createElement('span');
+    label.textContent = ch.name;
+    cell.appendChild(c);
+    cell.appendChild(label);
+    showBox.appendChild(cell);
+    E.drawCharacterStandalone(c, ch, { t: 0.8 });
+  });
+})();
+</script>
+</body>
+</html>

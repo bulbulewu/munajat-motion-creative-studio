@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munajat Cartoon Studio 2 — বাংলা কার্টুন ভিডিও বানান</title>
+<meta name="description" content="৫ ধাপে বাংলা কার্টুন গল্পের ভিডিও বানান — চরিত্র, স্ক্রিপ্ট, ভয়েস, এডিট, রেন্ডার, থাম্বনেইল ও SEO। সম্পূর্ণ ফ্রি, ব্রাউজারেই চলে।">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 'Hind Siliguri', system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; position: relative; z-index: 1; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  h1 { font-size: 24px; margin: 4px 0 2px; background: linear-gradient(90deg,#a78bfa,#14b8a6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { position: relative; background: rgba(17,26,46,.88); border: 1px solid #1e293b; border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .card::before { content:''; position:absolute; top:0; left:28px; right:28px; height:1px; background: linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(20,184,166,.75),transparent); pointer-events:none; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13.5px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="number"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 100px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .btn { background: linear-gradient(135deg,#7c3aed,#0d9488); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #b91c1c; }
+  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .status { margin-top: 12px; font-size: 13.5px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .note.warn { background: #451a03; border-color: #92400e; color: #fed7aa; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+  .pill.ok { background: #065f46; color: #34d399; }
+  .pill.busy { background: #78350f; color: #fbbf24; }
+  .pill.idle { background: #334155; color: #94a3b8; }
+  .skill-card { border: 1px solid #334155; border-radius: 14px; padding: 14px; margin-top: 12px; background: rgba(15,23,42,.6); }
+  .skill-card.disabled { opacity: .6; }
+  .skill-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .skill-head b { font-size: 16px; color: #f8fafc; }
+  .scene-row { border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px; margin-top: 8px; background: rgba(15,23,42,.6); font-size: 13.5px; }
+  progress { width: 100%; height: 14px; }
+  video { width: 100%; max-width: 420px; border-radius: 10px; border: 1px solid #334155; margin-top: 10px; display: block; }
+  video[hidden], audio[hidden], div[hidden] { display: none !important; }
+  input[type="file"] { color: #cbd5e1; font-size: 13.5px; }
+  #previewCanvas { width: 100%; max-width: 380px; border-radius: 14px; border: 1px solid #334155; display: block; margin: 10px auto; background: #0b1120; }
+  .tele-line { font-size: 20px; line-height: 1.7; background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 16px; min-height: 76px; color: #f8fafc; }
+  .creator-input-row { display: grid; grid-template-columns: 130px 1fr 120px 1fr auto auto; gap: 8px; margin-top: 8px; align-items: center; }
+  @media (max-width: 800px) { .creator-input-row { grid-template-columns: 1fr 1fr; } }
+  .check-label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  pre { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12.5px; line-height: 1.55; color: #bae6fd; }
+  details summary { cursor: pointer; font-weight: 700; color: #f8fafc; font-size: 15px; }
+  .mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .mm-blob{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
+  .mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%)}
+  .mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%)}
+  .mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%)}
+</style>
+<style>
+/* -- Studio sidebar shell (same classes/styles as index.html) -- */
+:root{
+  --text:#e2e8f0; --text-muted:#94a3b8;
+  --card-bg:#1e293b; --card-border:#334155;
+  --input-bg:#0f172a; --accent:#2563eb; --accent-cyan:#38bdf8;
+  --sidebar-bg:rgba(14,18,36,0.88); --sidebar-border:rgba(255,255,255,0.08);
+}
+.badge{display:inline-block;background:#16a34a;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.off{background:#475569}
+.app-layout{display:flex;min-height:100vh;position:relative;z-index:1;background:transparent}
+.app-sidebar{width:260px;min-width:260px;max-width:260px;background:var(--sidebar-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid var(--sidebar-border);box-shadow:4px 0 30px rgba(0,0,0,0.35);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px;box-sizing:border-box;z-index:100;overflow-y:auto;transition:all 0.2s ease}
+.sidebar-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--card-border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.sidebar-brand h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-0.3px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.version-pill{font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;padding:2px 7px;border-radius:99px}
+.sidebar-status-box{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--input-bg);border:1px solid var(--card-border);padding:6px 10px;border-radius:8px}
+.sidebar-refresh-btn{background:transparent;color:var(--accent-cyan);font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-nav{display:flex;flex-direction:column;gap:5px;flex:1;margin:4px 0 0;padding:0}
+.sidebar-nav .tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text-muted);border:1px solid transparent;font-size:14px;font-weight:600;transition:all 0.15s ease;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.sidebar-nav .tabbtn:hover:not(.active){background:rgba(124,58,237,0.16);color:#f1f5f9;border-color:rgba(168,85,247,0.35);box-shadow:0 0 18px rgba(124,58,237,0.25);transform:translateX(3px)}
+.sidebar-nav .tabbtn.active{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#ffffff;border:1px solid rgba(255,255,255,0.2);box-shadow:0 0 25px rgba(124,58,237,0.5),0 4px 15px rgba(20,184,166,0.35);transform:translateX(4px)}
+.sidebar-footer{padding-top:12px;margin-top:auto;border-top:1px solid var(--card-border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px}
+.sidebar-hw-pill{display:flex;align-items:center;gap:6px;color:#38bdf8;font-weight:700}
+.app-main-content{flex:1;min-width:0;padding:16px 20px 40px;box-sizing:border-box;overflow-x:hidden}
+.sidebar-nav .nav-group{display:flex;flex-direction:column;gap:5px}
+.sidebar-nav .nav-sub{display:flex;flex-direction:column;gap:5px;margin-left:12px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.35)}
+.sidebar-nav .nav-group.collapsed .nav-sub{display:none}
+.sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub{display:flex}
+.sidebar-nav .nav-group-head .nav-caret{margin-left:auto;transition:transform 0.2s ease;font-size:11px;opacity:0.8}
+.sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret{transform:rotate(-90deg)}
+.sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head{background:rgba(124,58,237,0.18);color:#f1f5f9;border-color:rgba(168,85,247,0.35)}
+.sidebar-nav .nav-ext-desc{font-size:11.5px;line-height:1.5;color:var(--text-muted);padding:0 4px 2px 2px}
+.sidebar-nav .nav-ext-tag{display:inline-block;font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.35);border-radius:99px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.sidebar-nav .nav-ext-mark{margin-left:auto;font-size:12px;opacity:0.8}
+.sidebar-toggle-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#38bdf8;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center}
+.sidebar-toggle-btn:hover{background:rgba(56,189,248,0.2);border-color:#38bdf8;transform:scale(1.05)}
+.floating-sidebar-btn{position:fixed;top:18px;left:18px;z-index:9999;background:linear-gradient(135deg,#7c3aed,#0d9488);border:1px solid rgba(255,255,255,0.25);color:#ffffff;border-radius:10px;width:42px;height:42px;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.5);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);display:none;align-items:center;justify-content:center}
+.floating-sidebar-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,0.7)}
+body.sidebar-collapsed .app-sidebar{display:none !important}
+body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
+body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+@media (max-width:960px){
+  .app-layout{flex-direction:column}
+  .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
+  .sidebar-nav{flex-direction:row !important;flex-wrap:wrap !important}
+  .sidebar-nav .tabbtn{width:auto !important}
+}
+</style>
+
+<style>
+  .wrap { max-width: 1080px; }
+  .stepbar { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
+  .stepbtn { flex:1 1 auto; background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:12px;
+    padding:10px 8px; font-size:13.5px; font-weight:700; cursor:pointer; font-family:inherit; text-align:center; }
+  .stepbtn.active { background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; border-color:transparent; }
+  .stepbtn:hover:not(.active) { border-color:#7c3aed; color:#f1f5f9; }
+  .startgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin:12px 0; }
+  .startcard { background:linear-gradient(145deg,rgba(124,58,237,.25),rgba(20,184,166,.18)); border:1px solid #334155;
+    border-radius:16px; padding:18px; cursor:pointer; text-align:left; color:#f1f5f9; font-family:inherit; }
+  .startcard:hover { border-color:#14b8a6; }
+  .startcard .big { font-size:30px; display:block; margin-bottom:6px; }
+  .startcard b { font-size:16px; display:block; }
+  .startcard span { color:#94a3b8; font-size:13px; }
+  .proj-card,.story-card { border:1px solid #334155; border-radius:14px; padding:14px; margin-top:12px; background:rgba(15,23,42,.6); }
+  .proj-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .proj-head b { font-size:16px; color:#f8fafc; }
+  .chargrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:10px; margin-top:12px; }
+  .charcell { background:rgba(15,23,42,.7); border:1px solid #334155; border-radius:14px; padding:8px 4px 6px;
+    text-align:center; cursor:pointer; color:#e2e8f0; font-family:inherit; }
+  .charcell:hover { border-color:#14b8a6; }
+  .charcell.selected { border-color:#a78bfa; box-shadow:0 0 0 2px rgba(167,139,250,.5); }
+  .charcell canvas { width:96px; height:120px; display:block; margin:0 auto; }
+  .charcell .nm { font-size:12.5px; font-weight:700; display:block; margin-top:4px; }
+  .catchips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .catchip { background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:99px; padding:6px 14px;
+    font-size:13px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .catchip.active { background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; border-color:transparent; }
+  .castrow { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .castcell { text-align:center; background:rgba(15,23,42,.7); border:1px solid #334155; border-radius:14px; padding:8px; width:118px; }
+  .castcell canvas { width:88px; height:110px; display:block; margin:0 auto; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .swatch { width:34px; height:34px; border-radius:10px; border:2px solid #334155; cursor:pointer; padding:0; }
+  .swatch.selected { border-color:#f8fafc; box-shadow:0 0 0 2px #7c3aed; }
+  .checklist { margin:10px 0; padding-left:20px; }
+  .checklist li { margin:4px 0; }
+  .checklist .bad { color:#f87171; } .checklist .good { color:#34d399; } .checklist .warnli { color:#fbbf24; }
+  .scene-card { border:1px solid #334155; border-radius:14px; padding:14px; margin-top:12px; background:rgba(15,23,42,.6); }
+  .scene-card.sel { border-color:#14b8a6; }
+  .minirow { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .thumbwrap { position:relative; max-width:640px; margin:10px auto; }
+  #thumbCanvas { width:100%; border-radius:14px; border:1px solid #334155; display:block; background:#0b1120; touch-action:none; }
+  #editCanvas,#motionCanvas,#promoCanvas { width:100%; max-width:400px; border-radius:14px; border:1px solid #334155;
+    display:block; margin:10px auto; background:#0b1120; }
+  #motionCanvas,#promoCanvas { max-width:460px; }
+  input[type="range"] { width:100%; accent-color:#14b8a6; }
+  input[type="color"] { width:52px; height:38px; border:1px solid #334155; border-radius:8px; background:#0f172a; padding:2px; cursor:pointer; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; }
+  .tab2 { background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:10px; padding:8px 14px;
+    font-weight:700; cursor:pointer; font-family:inherit; font-size:13.5px; }
+  .tab2.active { background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff; border-color:transparent; }
+  .website-link { background:linear-gradient(135deg,#7c3aed,#0d9488); color:#fff !important; text-decoration:none;
+    font-weight:700; padding:8px 16px; border-radius:99px; font-size:14px; white-space:nowrap; }
+  .tele-line { font-size:20px; }
+  .storagebar { height:10px; background:#1e293b; border-radius:99px; overflow:hidden; margin-top:6px; }
+  .storagebar i { display:block; height:100%; background:linear-gradient(90deg,#7c3aed,#14b8a6); }
+</style>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i></div>
+<button type="button" id="btnExpandSidebar" class="floating-sidebar-btn" title="Show Sidebar / সাইডবার দেখান" onclick="document.body.classList.remove('sidebar-collapsed')">☰</button>
+<div class="app-layout">
+<aside id="appSidebar" class="app-sidebar">
+    <div class="sidebar-header">
+      <a href="../index.html" class="sidebar-brand">
+        <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:44px;height:44px;border-radius:12px">
+        <div>
+          <h2>Munajat Motion Video Studio</h2>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.0.0</span>
+          </div>
+        </div>
+      </a>
+      <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="modeBadge" class="badge off">Browser mode</span>
+          <a href="cartoon-studio-2.html" id="refreshBtn" class="sidebar-refresh-btn">⟳ Refresh</a>
+        </div>
+        <button type="button" id="btnCollapseSidebar" class="sidebar-toggle-btn" title="Hide Sidebar (Expand to Full Screen) / সাইডবার লুকান" onclick="document.body.classList.add('sidebar-collapsed')">◀</button>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
+      <div class="nav-group" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="true" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMasterHub" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></a>
+          <a href="../index.html" id="tabBtnTool" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Motion Creator</span></a>
+          <a href="../index.html" id="tabBtnTool2" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></a>
+          <a href="../cartoon-studio/cartoon-studio.html" class="tabbtn" style="text-decoration:none"><span>🎨</span> <span>Munajat Cartoon Studio</span></a>
+          <a href="cartoon-studio-2.html" class="tabbtn active" style="text-decoration:none"><span>🎬</span> <span>Munajat Cartoon Studio 2</span></a>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMetadata" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
+          <a href="../stock-metadata-studio/stock-metadata-studio.html" class="tabbtn" style="text-decoration:none"><span>🌐</span> <span>Stock Metadata Studio</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+          <a href="../adobe-stock-tracker/adobe-stock-tracker.html" class="tabbtn" style="text-decoration:none"><span>🔍</span> <span>Adobe Stock Tracker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+        </div>
+      </div>
+      <a href="../index.html" id="tabBtnPromptify" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
+      <a href="../index.html" id="tabBtnEditor" class="tabbtn" style="text-decoration:none"><span>🎞</span> <span>Video Editor</span></a>
+      <a href="../ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/scheduler.html" class="tabbtn" style="text-decoration:none"><span>📅</span> <span>Scheduler</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/drive-setup.html" class="tabbtn" style="text-decoration:none"><span>📁</span> <span>Drive সেটআপ</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../kothashilpi/kothashilpi.html" id="tabBtnKothashilpi" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Bangla TTS</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../index.html" id="tabBtnAiApi" class="tabbtn" style="text-decoration:none"><span>🔑</span> <span>AI API Settings</span></a>
+      <a href="../index.html" id="tabBtnSettings" class="tabbtn" style="text-decoration:none"><span>⚙</span> <span>Settings &amp; Themes</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-hw-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
+        <span>Cloud Web Edition (0% GPU)</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Free Web &amp; Mobile Motion Suite</div>
+    </div>
+  </aside>
+  <main id="appMain" class="app-main-content">
+<div class="wrap">
+  <div class="topbar">
+    <span class="muted">৫ ধাপে বাংলা কার্টুন ভিডিও — ব্রাউজারেই চলে, সম্পূর্ণ ফ্রি</span>
+    <a class="website-link" href="landing.html">🌐 ওয়েবসাইট</a>
+  </div>
+
+  <h1>🎬 Munajat Cartoon Studio 2</h1>
+  <p class="sub">চরিত্র বাছুন → গল্প ও Script → Voice → Edit → Render → থাম্বনেইল ও SEO</p>
+
+  <div class="note">
+    <b>সৎ সীমা:</b> চরিত্রগুলো এই অ্যাপের নিজস্ব 2D কার্টুন ইঞ্জিনে আঁকা (প্যারামেট্রিক) — ছবির মতো বাস্তব নয়।
+    রেন্ডার রিয়েল-টাইমে হয় (৬০ সেকেন্ডের ভিডিও বানাতে প্রায় ৬০ সেকেন্ড)। AI স্ক্রিপ্ট/ভয়েসে নিজের ফ্রি key (BYOK)
+    অথবা কপি-পেস্ট পদ্ধতি — কোনো পেমেন্ট লাগে না, জোর করে ওয়াটারমার্কও বসে না।
+    সব প্রজেক্ট আপনার ব্রাউজারেই সংরক্ষিত থাকে।
+  </div>
+
+  <nav class="stepbar" id="stepbar" aria-label="ধাপসমূহ">
+    <button type="button" class="stepbtn" data-step="home">🏠 হোম</button>
+    <button type="button" class="stepbtn" data-step="characters">🧑‍🤝‍🧑 চরিত্র</button>
+    <button type="button" class="stepbtn" data-step="story">১. গল্প ও Script</button>
+    <button type="button" class="stepbtn" data-step="voice">২. Voice ও Video</button>
+    <button type="button" class="stepbtn" data-step="edit">৩. Edit</button>
+    <button type="button" class="stepbtn" data-step="render">৪. Render</button>
+    <button type="button" class="stepbtn" data-step="thumbseo">৫. থাম্বনেইল ও SEO</button>
+    <button type="button" class="stepbtn" data-step="motion">🎞 মোশন স্টুডিও</button>
+  </nav>
+  <div class="status" id="globalStatus"></div>
+
+  <!-- ================= হোম ================= -->
+  <section data-panel="home">
+    <div class="card">
+      <h2>🚀 শুরু করুন</h2>
+      <div class="startgrid">
+        <button type="button" class="startcard" id="startNew"><span class="big">🎬</span><b>নতুন ভিডিও</b><span>খালি প্রজেক্ট থেকে ধাপে ধাপে বানান</span></button>
+        <button type="button" class="startcard" id="startOwnStory"><span class="big">✍️</span><b>নিজের গল্প</b><span>নিজের লেখা স্ক্রিপ্ট দিয়ে শুরু করুন</span></button>
+        <button type="button" class="startcard" id="startReady"><span class="big">📚</span><b>রেডি গল্প</b><span>তৈরি গল্প এক ক্লিকে লোড করুন</span></button>
+      </div>
+      <div class="btnrow">
+        <label class="btn ghost" style="cursor:pointer;margin:0">⬆ প্রজেক্ট JSON ইমপোর্ট
+          <input type="file" id="importProjectInput" accept=".json,application/json" hidden>
+        </label>
+      </div>
+      <label>ব্রাউজার স্টোরেজ ব্যবহার</label>
+      <div class="storagebar"><i id="storageFill" style="width:0%"></i></div>
+      <p class="muted" id="storageText">হিসাব হচ্ছে…</p>
+    </div>
+
+    <div class="card">
+      <h2>🗂 আমার প্রজেক্ট</h2>
+      <div id="projectList"></div>
+      <div class="status" id="projectStatus"></div>
+    </div>
+
+    <div class="card" id="readyStoriesCard">
+      <h2>📚 রেডি গল্প — এক ক্লিকে শুরু</h2>
+      <p class="muted" style="margin-top:0">সব গল্প এই অ্যাপের জন্য নতুন করে লেখা — পরিবার-বান্ধব, পরিষ্কার হাসি ও শিক্ষা। লোড করলে নতুন প্রজেক্ট তৈরি হবে, মূল গল্প বদলাবে না।</p>
+      <div id="readyStoryList"></div>
+    </div>
+  </section>
+
+  <!-- ================= চরিত্র ================= -->
+  <section data-panel="characters" hidden>
+    <div class="card">
+      <h2>🧑‍🤝‍🧑 চরিত্র লাইব্রেরি</h2>
+      <p class="muted" id="charCountText" style="margin-top:0"></p>
+      <div class="catchips" id="charCatChips"></div>
+      <div class="chargrid" id="charGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎨 চরিত্র কাস্টমাইজ করুন</h2>
+      <div class="row">
+        <div>
+          <canvas id="charPreview" width="360" height="450" style="width:100%;max-width:270px;border-radius:14px;border:1px solid #334155;background:linear-gradient(180deg,#1e293b,#0f172a);display:block;margin:0 auto"></canvas>
+          <p class="muted" style="text-align:center" id="charPreviewName"></p>
+        </div>
+        <div>
+          <label for="custName">চরিত্রের নাম</label>
+          <input type="text" id="custName">
+          <label for="custOutfit">পোশাক</label>
+          <select id="custOutfit"></select>
+          <label>গায়ের রঙ</label>
+          <div class="swatches" id="custSkin"></div>
+          <label>পোশাকের রঙ</label>
+          <div class="swatches" id="custColor"></div>
+          <div class="row">
+            <div>
+              <label for="custHair">চুল</label>
+              <select id="custHair">
+                <option value="short">ছোট চুল</option>
+                <option value="bun">খোঁপা</option>
+                <option value="long">লম্বা চুল</option>
+                <option value="bald">টাক</option>
+                <option value="grey">পাকা চুল</option>
+              </select>
+            </div>
+            <div>
+              <label for="custAge">বয়স</label>
+              <select id="custAge">
+                <option value="adult">প্রাপ্তবয়স্ক</option>
+                <option value="child">শিশু</option>
+                <option value="elder">বয়স্ক</option>
+              </select>
+            </div>
+          </div>
+          <div class="btnrow">
+            <label class="check-label"><input type="checkbox" id="custGlasses"> চশমা</label>
+            <label class="check-label"><input type="checkbox" id="custBeard"> দাড়ি</label>
+            <label class="check-label"><input type="checkbox" id="custCap"> ক্যাপ</label>
+          </div>
+          <div class="btnrow">
+            <button type="button" class="btn" id="btnAddToCast">➕ এই প্রজেক্টের কাস্টে যোগ করুন</button>
+            <button type="button" class="btn ghost" id="btnSaveMyChar">💾 আমার চরিত্রে সংরক্ষণ</button>
+          </div>
+          <div class="status" id="charStatus"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⭐ আমার চরিত্র</h2>
+      <p class="muted" style="margin-top:0">সংরক্ষিত চরিত্র সব প্রজেক্টে ব্যবহার করা যায়।</p>
+      <div class="chargrid" id="myCharGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎭 এই প্রজেক্টের কাস্ট</h2>
+      <div class="castrow" id="castRow"></div>
+      <div class="btnrow">
+        <button type="button" class="btn" data-goto="story">পরের ধাপ: গল্প ও Script ➡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ১. গল্প ও Script ================= -->
+  <section data-panel="story" hidden>
+    <div class="card">
+      <h2>১. গল্প ও Script</h2>
+      <div class="row">
+        <div>
+          <label for="projTitle">ভিডিওর শিরোনাম</label>
+          <input type="text" id="projTitle" placeholder="যেমন: টুনটুনের মজার কাণ্ড">
+        </div>
+        <div>
+          <label for="projStyle">ভিজ্যুয়াল স্টাইল</label>
+          <select id="projStyle"></select>
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="projFormat">আকার (Format)</label>
+          <select id="projFormat">
+            <option value="9:16">9:16 — Reels / Shorts / TikTok</option>
+            <option value="16:9">16:9 — YouTube</option>
+            <option value="1:1">1:1 — Square</option>
+          </select>
+        </div>
+        <div>
+          <label for="projLength">দৈর্ঘ্য (সেকেন্ড)</label>
+          <input type="number" id="projLength" min="10" max="600" step="5" value="45">
+        </div>
+        <div>
+          <label for="projDialect">স্ক্রিপ্টের ভাষা / উপভাষা</label>
+          <select id="projDialect"></select>
+        </div>
+      </div>
+      <label for="projIdea">গল্পের আইডিয়া (AI-কে দিতে)</label>
+      <textarea id="projIdea" rows="3" placeholder="যেমন: গ্রামের এক ছেলে বৃষ্টির দিনে দাদির জন্য ওষুধ আনতে গিয়ে মজার কাণ্ডে পড়ে, শেষে সবাই হাসে আর শিক্ষা পায়।"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>🤖 AI দিয়ে স্ক্রিপ্ট বানান</h2>
+      <p class="muted" style="margin-top:0">দুটি পথই ফ্রি: <b>(ক)</b> নিজের ফ্রি Gemini key (BYOK — কথাশিল্পী/AI Video Maker-এ সংরক্ষণ করা key এখানেও চলবে);
+      <b>(খ)</b> প্রম্পট কপি করে Claude / ChatGPT / Gemini-তে পেস্ট করুন, উত্তর এনে নিচের স্ক্রিপ্ট বাক্সে পেস্ট করুন।</p>
+      <div class="btnrow" style="margin-top:4px">
+        <button type="button" class="btn" id="btnGeminiScript">✨ Gemini দিয়ে স্ক্রিপ্ট (নিজের key)</button>
+        <button type="button" class="btn ghost" id="btnHandoffScript">📋 কপি-পেস্ট প্রম্পট বানান</button>
+      </div>
+      <label for="scriptPrompt">কপি-পেস্ট প্রম্পট</label>
+      <textarea id="scriptPrompt" rows="6" placeholder="“কপি-পেস্ট প্রম্পট বানান” চাপলে এখানে প্রম্পট আসবে।"></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn green" id="btnCopyScriptPrompt">📋 প্রম্পট কপি করুন</button>
+      </div>
+      <div class="status" id="scriptAiStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>✍️ স্ক্রিপ্ট (নিজে লিখুন বা পেস্ট করুন)</h2>
+      <p class="muted" style="margin-top:0">ফরম্যাট: <code>[দৃশ্য: জায়গার বর্ণনা]</code> দিয়ে নতুন দৃশ্য,
+      <code>[চরিত্র: নাম] সংলাপ</code> দিয়ে সংলাপের লাইন। সাধারণ লাইন = কথকের বর্ণনা।</p>
+      <textarea id="scriptText" rows="14" placeholder="[দৃশ্য: গ্রামের ঘরের ভেতর, সকাল]&#10;সকালে টুনটুন ঘুম থেকে উঠল।&#10;[চরিত্র: টুনটুন] মা, আজ স্কুলে মজার দিন!&#10;[চরিত্র: মা] আগে নাশতা খেয়ে নাও।"></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnCheckScript">🔍 ফরম্যাট যাচাই করুন</button>
+        <button type="button" class="btn" id="btnScriptToScenes">🎬 স্ক্রিপ্ট থেকে দৃশ্য বানান</button>
+      </div>
+      <div id="scriptCheckResult"></div>
+      <div class="status" id="scriptStatus"></div>
+      <div class="btnrow">
+        <button type="button" class="btn" data-goto="voice">পরের ধাপ: Voice ও Video ➡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ২. Voice ও Video ================= -->
+  <section data-panel="voice" hidden>
+    <div class="card">
+      <h2>২. Voice ও Video</h2>
+      <p class="muted" style="margin-top:0">ভয়েস না দিলে ভিডিও নীরব হবে (শুধু গান/শব্দ থাকতে পারে)। ভয়েস দিলে দৃশ্যগুলোর দৈর্ঘ্য অডিও অনুযায়ী মিলিয়ে নেওয়া হয়।</p>
+      <div class="tabs" id="voiceTabs">
+        <button type="button" class="tab2 active" data-vtab="ai">🤖 AI ভয়েস</button>
+        <button type="button" class="tab2" data-vtab="record">🎙 নিজে রেকর্ড (টেলিপ্রম্পটার)</button>
+        <button type="button" class="tab2" data-vtab="file">📁 ফাইল আপলোড</button>
+      </div>
+
+      <div data-vpanel="ai">
+        <label for="voiceText">ভয়েসের লেখা (স্ক্রিপ্ট থেকে আসে)</label>
+        <textarea id="voiceText" rows="5"></textarea>
+        <div class="btnrow" style="margin-top:6px">
+          <button type="button" class="btn ghost sm" id="btnVoiceTextFromScript">↻ স্ক্রিপ্ট থেকে লেখা আনুন</button>
+        </div>
+        <div class="row">
+          <div>
+            <label for="voiceEngine">ভয়েস ইঞ্জিন</label>
+            <select id="voiceEngine">
+              <option value="edge" selected>Edge TTS — ফ্রি, key লাগে না</option>
+              <option value="gemini">Gemini — নিজের ফ্রি key (BYOK)</option>
+              <option value="elevenlabs">ElevenLabs — নিজের key (BYOK)</option>
+              <option value="cartesia">Cartesia — নিজের key (BYOK)</option>
+              <option value="fish">Fish Audio — নিজের key (BYOK)</option>
+            </select>
+          </div>
+          <div>
+            <div id="vbox-edge"><label for="edgeVoice">Edge ভয়েস</label><select id="edgeVoice"></select></div>
+            <div id="vbox-gemini" hidden><label for="geminiVoice">Gemini ভয়েস</label><select id="geminiVoice"></select></div>
+            <div id="vbox-elevenlabs" hidden><label for="elevenlabsVoice">ElevenLabs ভয়েস</label><select id="elevenlabsVoice"></select>
+              <div class="btnrow"><button type="button" class="btn ghost sm" data-loadvoices="elevenlabs">ভয়েস তালিকা আনুন</button></div></div>
+            <div id="vbox-cartesia" hidden><label for="cartesiaVoice">Cartesia ভয়েস</label><select id="cartesiaVoice"></select>
+              <div class="btnrow"><button type="button" class="btn ghost sm" data-loadvoices="cartesia">ভয়েস তালিকা আনুন</button></div></div>
+            <div id="vbox-fish" hidden><label for="fishVoice">Fish Audio ভয়েস</label><select id="fishVoice"></select>
+              <div class="btnrow"><button type="button" class="btn ghost sm" data-loadvoices="fish">ভয়েস তালিকা আনুন</button></div></div>
+          </div>
+        </div>
+        <label for="voiceMode">তৈরির ধরন</label>
+        <select id="voiceMode">
+          <option value="full" selected>পুরো স্ক্রিপ্ট একসাথে</option>
+          <option value="perline">লাইন ধরে ধরে (প্রতিটি লাইন আলাদা করে জোড়া দেওয়া হবে)</option>
+        </select>
+        <div class="btnrow">
+          <button type="button" class="btn" id="btnAiVoice">🎙 AI ভয়েস বানান</button>
+          <button type="button" class="btn ghost" id="btnVoicePreviewLine">▶ প্রথম লাইন শুনুন (প্রিভিউ)</button>
+        </div>
+      </div>
+
+      <div data-vpanel="record" hidden>
+        <label>টেলিপ্রম্পটার — লাইন ধরে ধরে পড়ুন</label>
+        <div class="tele-line" id="teleLine">স্ক্রিপ্ট তৈরি হলে এখানে লাইন ধরে ধরে দেখাবে।</div>
+        <p class="muted" id="teleCount"></p>
+        <div class="btnrow">
+          <button type="button" class="btn ghost sm" id="btnTelePrev">⬅ আগের লাইন</button>
+          <button type="button" class="btn ghost sm" id="btnTeleNext">পরের লাইন ➡</button>
+          <button type="button" class="btn" id="btnTeleRecord">🎙 এই লাইন রেকর্ড করুন</button>
+          <button type="button" class="btn green" id="btnTeleJoin">✅ সব টেক জোড়া দিয়ে ভয়েস বানান</button>
+        </div>
+        <div id="teleTakes"></div>
+      </div>
+
+      <div data-vpanel="file" hidden>
+        <label for="voiceFile">অডিও ফাইল আপলোড করুন (MP3/WAV/M4A)</label>
+        <input type="file" id="voiceFile" accept="audio/*">
+      </div>
+
+      <audio id="voiceAudio" controls hidden style="width:100%;margin-top:12px"></audio>
+      <div class="status" id="voiceStatus"></div>
+      <div class="btnrow">
+        <button type="button" class="btn ghost sm" id="btnClearVoice">🗑 ভয়েস মুছুন</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎵 ব্যাকগ্রাউন্ড গান ও শব্দ</h2>
+      <p class="muted" style="margin-top:0">গানগুলো এই অ্যাপের নিজস্ব তৈরি (ব্রাউজারে সিন্থেসাইজ করা লুপ) — কোনো কপিরাইটের ঝামেলা নেই, ফ্রি ব্যবহার করুন।</p>
+      <div class="row">
+        <div>
+          <label for="bgmSelect">ব্যাকগ্রাউন্ড গান</label>
+          <select id="bgmSelect"></select>
+        </div>
+        <div>
+          <label for="sfxPreviewSelect">শব্দ (SFX) শুনে দেখুন — দৃশ্যে বসাতে Edit ধাপে যান</label>
+          <div style="display:flex;gap:8px">
+            <select id="sfxPreviewSelect" style="flex:1"></select>
+            <button type="button" class="btn ghost" id="btnSfxPreview">▶</button>
+          </div>
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="voiceVol">ভয়েসের আওয়াজ (<span id="voiceVolVal">100</span>%)</label>
+          <input type="range" id="voiceVol" min="0" max="150" value="100">
+        </div>
+        <div>
+          <label for="musicVol">গানের আওয়াজ (<span id="musicVolVal">25</span>%)</label>
+          <input type="range" id="musicVol" min="0" max="100" value="25">
+        </div>
+        <div>
+          <label class="check-label" style="margin-top:34px"><input type="checkbox" id="ducking" checked> ডাকিং (ভয়েসের সময় গান কমবে)</label>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnBgmPreview">▶ গান শুনুন</button>
+        <button type="button" class="btn" data-goto="edit">পরের ধাপ: Edit ➡</button>
+      </div>
+      <div class="status" id="musicStatus"></div>
+    </div>
+  </section>
+
+  <!-- ================= ৩. Edit ================= -->
+  <section data-panel="edit" hidden>
+    <div class="card">
+      <h2>৩. Edit — দৃশ্য সাজান</h2>
+      <canvas id="editCanvas" width="540" height="960"></canvas>
+      <div class="btnrow" style="justify-content:center">
+        <button type="button" class="btn ghost" id="btnPlayPause">▶ চালান</button>
+        <span class="muted" id="playTime" style="align-self:center">০.০ / ০.০ সেকেন্ড</span>
+      </div>
+      <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="টাইমলাইন">
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnAddScene">➕ দৃশ্য যোগ করুন</button>
+        <button type="button" class="btn ghost" id="btnScenesFromScript">↻ স্ক্রিপ্ট থেকে আবার দৃশ্য বানান</button>
+      </div>
+      <div class="status" id="editStatus"></div>
+      <div id="sceneList"></div>
+      <div class="btnrow">
+        <button type="button" class="btn" data-goto="render">পরের ধাপ: Render ➡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ৪. Render ================= -->
+  <section data-panel="render" hidden>
+    <div class="card">
+      <h2>৪. Render — ভিডিও বানান</h2>
+      <div class="row3">
+        <div>
+          <label for="renderFormat">আকার</label>
+          <select id="renderFormat">
+            <option value="9:16">9:16 — Reels / Shorts</option>
+            <option value="16:9">16:9 — YouTube</option>
+            <option value="1:1">1:1 — Square</option>
+          </select>
+        </div>
+        <div>
+          <label for="renderRes">রেজোলিউশন</label>
+          <select id="renderRes">
+            <option value="1080" selected>1080p (ভালো মান)</option>
+            <option value="720">720p (দ্রুত, ছোট ফাইল)</option>
+          </select>
+        </div>
+        <div>
+          <label for="renderFps">FPS</label>
+          <select id="renderFps">
+            <option value="30" selected>30 fps</option>
+            <option value="24">24 fps</option>
+          </select>
+        </div>
+      </div>
+      <label for="watermarkText">ওয়াটারমার্ক লেখা (ঐচ্ছিক — খালি রাখলে কোনো ওয়াটারমার্ক বসবে না)</label>
+      <input type="text" id="watermarkText" placeholder="যেমন: মজার ধামাকা">
+      <label class="check-label" style="margin-top:10px"><input type="checkbox" id="renderSubtitles" checked> বর্ণনার সাবটাইটেল দেখাও</label>
+      <div class="btnrow">
+        <button type="button" class="btn" id="btnRender">🎬 ভিডিও বানান ও ডাউনলোড করুন</button>
+      </div>
+      <progress id="renderProgress" value="0" max="100" style="margin-top:12px"></progress>
+      <video id="renderVideo" controls hidden></video>
+      <div class="status" id="renderStatus"></div>
+      <p class="muted">MP4 রূপান্তর ব্রাউজারের ভেতরেই হয় (ffmpeg.wasm)। রূপান্তর না হলে আসল ফরম্যাট (WebM) দেওয়া হবে
+      এবং এখানে সৎভাবে লেখা থাকবে — WebM-কে কখনো MP4 বলা হয় না। লম্বা ভিডিও বা 4K রেন্ডারের জন্য ডেস্কটপ অ্যাপের
+      NVENC রেন্ডার দ্রুততর হবে।</p>
+      <div class="btnrow">
+        <button type="button" class="btn" data-goto="thumbseo">পরের ধাপ: থাম্বনেইল ও SEO ➡</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ৫. থাম্বনেইল ও SEO ================= -->
+  <section data-panel="thumbseo" hidden>
+    <div class="card">
+      <h2>৫. থাম্বনেইল বানান</h2>
+      <div class="thumbwrap"><canvas id="thumbCanvas" width="1280" height="720"></canvas></div>
+      <p class="muted" style="text-align:center">চরিত্র টেনে (drag) জায়গা বদলান।</p>
+      <div class="row3">
+        <div>
+          <label for="thumbSize">আকার</label>
+          <select id="thumbSize">
+            <option value="1280x720" selected>1280×720 — YouTube</option>
+            <option value="1080x1920">1080×1920 — Reels / Shorts</option>
+          </select>
+        </div>
+        <div>
+          <label for="thumbBgMode">পেছনের ছবি</label>
+          <select id="thumbBgMode">
+            <option value="scene" selected>দৃশ্যের ফ্রেম</option>
+            <option value="solid">একরঙা</option>
+          </select>
+        </div>
+        <div>
+          <label for="thumbSceneIdx">কোন দৃশ্য</label>
+          <select id="thumbSceneIdx"></select>
+        </div>
+      </div>
+      <label>পেছনের রঙ (একরঙা হলে)</label>
+      <div class="swatches" id="thumbBgSwatches"></div>
+      <div class="row">
+        <div>
+          <label for="thumbText1">মূল লেখা</label>
+          <input type="text" id="thumbText1" placeholder="যেমন: টুনটুনের কাণ্ড!">
+        </div>
+        <div>
+          <label for="thumbText2">দ্বিতীয় লেখা</label>
+          <input type="text" id="thumbText2" placeholder="যেমন: শেষে যা হলো…">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="thumbHighlight">হাইলাইট শব্দ (মূল লেখার ভেতরের)</label>
+          <input type="text" id="thumbHighlight" placeholder="যেমন: কাণ্ড">
+        </div>
+        <div>
+          <label for="thumbTemplate">টেমপ্লেট</label>
+          <select id="thumbTemplate">
+            <option value="bold-bottom">বড় লেখা নিচে</option>
+            <option value="top-band">উপরে ব্যান্ড</option>
+            <option value="center-pop">মাঝখানে ঝলমলে</option>
+            <option value="side-text">পাশে লেখা</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="thumbFontSize">লেখার আকার (<span id="thumbFontSizeVal">100</span>%)</label>
+          <input type="range" id="thumbFontSize" min="50" max="180" value="100">
+        </div>
+        <div>
+          <label for="thumbTextColor">লেখার রঙ</label>
+          <input type="color" id="thumbTextColor" value="#fde047">
+        </div>
+        <div>
+          <label for="thumbOutlineColor">আউটলাইন রঙ</label>
+          <input type="color" id="thumbOutlineColor" value="#020617">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label class="check-label"><input type="checkbox" id="thumbShadow" checked> লেখায় ছায়া</label>
+        </div>
+        <div>
+          <label for="thumbCharSize">নির্বাচিত চরিত্রের আকার (<span id="thumbCharSizeVal">100</span>%)</label>
+          <input type="range" id="thumbCharSize" min="40" max="220" value="100">
+        </div>
+      </div>
+      <label>চরিত্র যোগ করুন (ক্লিক করলেই থাম্বনেইলে বসবে)</label>
+      <div class="chargrid" id="thumbCharGrid"></div>
+      <div class="btnrow">
+        <button type="button" class="btn ghost sm" id="btnThumbRemoveChar">🗑 নির্বাচিত চরিত্র সরান</button>
+        <button type="button" class="btn" id="btnThumbDownload">⬇ থাম্বনেইল PNG ডাউনলোড</button>
+      </div>
+      <div class="status" id="thumbStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔍 Title ও SEO</h2>
+      <div class="row">
+        <div>
+          <label for="seoPlatform">প্ল্যাটফর্ম</label>
+          <select id="seoPlatform">
+            <option value="youtube">YouTube</option>
+            <option value="facebook">Facebook</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+        </div>
+        <div>
+          <label for="seoLang">ভাষা</label>
+          <select id="seoLang">
+            <option value="bangla">বাংলা</option>
+            <option value="english">English</option>
+            <option value="both">বাংলা + English</option>
+          </select>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="btnSeoGemini">✨ Gemini দিয়ে SEO (নিজের key)</button>
+        <button type="button" class="btn ghost" id="btnSeoPrompt">📋 কপি-পেস্ট প্রম্পট বানান</button>
+      </div>
+      <label for="seoPrompt">কপি-পেস্ট প্রম্পট</label>
+      <textarea id="seoPrompt" rows="5"></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn green" id="btnCopySeoPrompt">📋 প্রম্পট কপি করুন</button>
+      </div>
+      <label for="seoPaste">AI-এর উত্তর পেস্ট করুন</label>
+      <textarea id="seoPaste" rows="5" placeholder="Title: ...&#10;Description: ...&#10;Tags: ..."></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnSeoParse">✅ উত্তর থেকে ঘরগুলো ভরুন</button>
+      </div>
+      <label for="seoTitle">শিরোনাম (Title)</label>
+      <div style="display:flex;gap:8px"><input type="text" id="seoTitle" style="flex:1">
+        <button type="button" class="btn ghost sm" data-copyfield="seoTitle">📋 কপি</button></div>
+      <label for="seoDesc">বর্ণনা (Description)</label>
+      <textarea id="seoDesc" rows="5"></textarea>
+      <div class="btnrow"><button type="button" class="btn ghost sm" data-copyfield="seoDesc">📋 বর্ণনা কপি</button></div>
+      <label for="seoTags">ট্যাগ / হ্যাশট্যাগ</label>
+      <div style="display:flex;gap:8px"><input type="text" id="seoTags" style="flex:1">
+        <button type="button" class="btn ghost sm" data-copyfield="seoTags">📋 কপি</button></div>
+      <div class="status" id="seoStatus"></div>
+    </div>
+  </section>
+
+  <!-- ================= মোশন স্টুডিও ================= -->
+  <section data-panel="motion" hidden>
+    <div class="card">
+      <h2>🎞 মোশন স্টুডিও — টেক্সট ভিডিও</h2>
+      <label for="motionLines">লাইনগুলো (প্রতি লাইনে একটি করে)</label>
+      <textarea id="motionLines" rows="5" placeholder="আসসালামু আলাইকুম&#10;আজকের ভিডিওতে স্বাগতম&#10;শেষ পর্যন্ত দেখুন"></textarea>
+      <div class="row3">
+        <div>
+          <label for="motionAnim">লেখার অ্যানিমেশন</label>
+          <select id="motionAnim">
+            <option value="pop">পপ (Pop)</option>
+            <option value="fade">ফেড (Fade)</option>
+            <option value="typewriter">টাইপরাইটার</option>
+            <option value="slide">স্লাইড</option>
+            <option value="zoom">জুম</option>
+            <option value="wave">ঢেউ (Wave)</option>
+          </select>
+        </div>
+        <div>
+          <label for="motionBg">পেছনের স্টাইল</label>
+          <select id="motionBg">
+            <option value="violet-teal">ভায়োলেট → টিল</option>
+            <option value="sunset">সূর্যাস্ত</option>
+            <option value="night">রাতের আকাশ</option>
+            <option value="green">সবুজ মাঠ</option>
+            <option value="paper">কাগজ</option>
+            <option value="dots">বিন্দু প্যাটার্ন</option>
+          </select>
+        </div>
+        <div>
+          <label for="motionFormat">আকার</label>
+          <select id="motionFormat">
+            <option value="9:16">9:16</option>
+            <option value="16:9">16:9</option>
+            <option value="1:1">1:1</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="motionFont">ফন্ট</label>
+          <select id="motionFont">
+            <option value="'Hind Siliguri', sans-serif">Hind Siliguri</option>
+            <option value="system-ui, sans-serif">System Sans</option>
+            <option value="Georgia, serif">Serif</option>
+          </select>
+        </div>
+        <div>
+          <label for="motionDuration">মোট দৈর্ঘ্য (সেকেন্ড, ১০–৬০; ০ = অটো)</label>
+          <input type="number" id="motionDuration" min="0" max="60" value="0">
+        </div>
+        <div>
+          <label for="motionLogo">লোগো / নাম (নিচে দেখাবে)</label>
+          <input type="text" id="motionLogo" placeholder="যেমন: মজার ধামাকা">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="motionVoiceFile">ভয়েস ফাইল (ঐচ্ছিক)</label>
+          <input type="file" id="motionVoiceFile" accept="audio/*">
+        </div>
+        <div>
+          <label for="motionMusic">গান</label>
+          <select id="motionMusic"></select>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnMotionAiVoice">🎙 ফ্রি AI ভয়েস (Edge) বানান</button>
+        <button type="button" class="btn ghost" id="btnMotionPreview">▶ প্রিভিউ</button>
+        <button type="button" class="btn" id="btnMotionRender">🎬 MP4 রেন্ডার করুন</button>
+      </div>
+      <canvas id="motionCanvas" width="540" height="960"></canvas>
+      <progress id="motionProgress" value="0" max="100"></progress>
+      <video id="motionVideo" controls hidden></video>
+      <div class="status" id="motionStatus"></div>
+    </div>
+
+    <div class="card">
+      <h2>🛍 প্রোডাক্ট প্রোমো</h2>
+      <label for="promoImage">পণ্যের ছবি আপলোড করুন</label>
+      <input type="file" id="promoImage" accept="image/*">
+      <div class="row3">
+        <div>
+          <label for="promoHeadline">হেডলাইন</label>
+          <input type="text" id="promoHeadline" placeholder="যেমন: খাঁটি সরিষার তেল">
+        </div>
+        <div>
+          <label for="promoPrice">দাম</label>
+          <input type="text" id="promoPrice" placeholder="যেমন: মাত্র ৳৩৫০">
+        </div>
+        <div>
+          <label for="promoOffer">অফার</label>
+          <input type="text" id="promoOffer" placeholder="যেমন: আজ অর্ডারে ডেলিভারি ফ্রি!">
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="promoLayout">অ্যানিমেশন লেআউট</label>
+          <select id="promoLayout">
+            <option value="zoom">ছবি জুম + লেখা পপ</option>
+            <option value="slide">পাশ থেকে স্লাইড</option>
+            <option value="bounce">বাউন্স</option>
+          </select>
+        </div>
+        <div>
+          <label for="promoFormat">আকার</label>
+          <select id="promoFormat">
+            <option value="9:16">9:16</option>
+            <option value="16:9">16:9</option>
+            <option value="1:1">1:1</option>
+          </select>
+        </div>
+        <div>
+          <label for="promoMusic">গান</label>
+          <select id="promoMusic"></select>
+        </div>
+      </div>
+      <label for="promoVoiceText">ভয়েসের লেখা (ফ্রি Edge AI ভয়েস, ঐচ্ছিক)</label>
+      <input type="text" id="promoVoiceText" placeholder="যেমন: খাঁটি সরিষার তেল এখন মাত্র তিনশ পঞ্চাশ টাকায়!">
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnPromoPreview">▶ প্রিভিউ</button>
+        <button type="button" class="btn" id="btnPromoRender">🎬 MP4 রেন্ডার করুন</button>
+      </div>
+      <canvas id="promoCanvas" width="540" height="960"></canvas>
+      <progress id="promoProgress" value="0" max="100"></progress>
+      <video id="promoVideo" controls hidden></video>
+      <div class="status" id="promoStatus"></div>
+    </div>
+  </section>
+
+</div>
+  </main>
+</div>
+<script src="../js/tts.js"></script>
+<script src="../cartoon-studio/cartoon-engine.js"></script>
+<script src="cs2-data.js"></script>
+<script src="cartoon-studio-2.js"></script>
+<script>
+function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}
+</script>
+</body>
+</html>
