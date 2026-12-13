@@ -1,1 +1,18 @@
-{"background_color":"#0f1523","description":"Bangla motion graphics video maker — Motion Creator 2 tab as an installable web app.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"bn","name":"Motion Creator 2 — Munajat Motion Video Studio","orientation":"any","scope":"./","short_name":"Motion Creator 2","start_url":"./index.html","theme_color":"#0f1523"}
+{
+  "name": "Munajat Motion Video Studio",
+  "short_name": "Munajat Studio",
+  "description": "বাংলায় কার্টুন গল্প, মোশন ভিডিও ও প্রোডাক্ট প্রোমো বানান — সম্পূর্ণ ফ্রি, নিজের key দিয়ে। Bangla cartoon story, motion video and product promo maker — free, bring your own key.",
+  "lang": "bn",
+  "start_url": "./index.html?tab=home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#7c3aed",
+  "background_color": "#f4f1fd",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

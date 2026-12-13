@@ -301,7 +301,7 @@
         + '<div class="btnrow"><button type="button" class="btn sm" data-story="' + st.id + '">📖 এই গল্প দিয়ে শুরু করুন</button></div></div>';
     }).join('');
   }
-  function loadReadyStory(st) {
+  function loadReadyStory(st, targetStep) {
     var proj = createProject(st.title, {
       name: st.title, title: st.title, style: st.style, format: st.format,
       length: st.length, dialect: st.dialect, script: st.script,
@@ -314,9 +314,93 @@
     proj.thumb.text1 = st.title;
     saveProject(true);
     refreshAll();
-    gotoStep('story');
+    if (targetStep === 'voice') {
+      /* Home example remake: scenes + teleprompter lines are ready, land
+         on Voice so the user can self-record or pick an AI voice. */
+      voiceTextFromScript();
+      refreshTele();
+      gotoStep('voice');
+      setStatus('voiceStatus', '✅ “' + st.title + '” নতুন প্রজেক্ট হিসেবে তৈরি — '
+        + bnNum(proj.scenes.length) + 'টি দৃশ্য ও টেলিপ্রম্পটারের লাইন তৈরি। '
+        + 'নিজের গলায় লাইন ধরে রেকর্ড করুন, অথবা উপরে AI ভয়েস বেছে বানান।', 'ok');
+    } else {
+      gotoStep('story');
+    }
     setStatus('scriptStatus', '✅ রেডি গল্প লোড হয়েছে — ' + bnNum(proj.scenes.length)
       + 'টি দৃশ্য তৈরি। চাইলে স্ক্রিপ্ট বদলে আবার দৃশ্য বানান।', 'ok');
+    return proj;
+  }
+
+  /* ================= deep links from Home (Phase 31) =================
+     ?action=new|own-story|characters|ready|promo
+     ?story=<id>&voice=1  (example remake into a NEW project)
+     ?project=<id>        (open existing project)
+     ?step=<panel>        (allowlisted panel)
+     Params are stripped after handling so a refresh never creates a
+     duplicate project. Runs after init's normal open-current flow. */
+  function stripDeepLinkParams(keys) {
+    try {
+      var u = new URL(window.location.href);
+      keys.forEach(function (k) { u.searchParams.delete(k); });
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+  function handleDeepLink() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var action = params.get('action');
+    var storyId = params.get('story');
+    var projectId = params.get('project');
+    var step = params.get('step');
+    if (!action && !storyId && !projectId && !step) return;
+    stripDeepLinkParams(['action', 'story', 'voice', 'project', 'step']);
+    var STEPS = ['home', 'characters', 'story', 'voice', 'edit', 'render', 'thumbseo', 'motion'];
+    if (storyId) {
+      var st = DATA.STORIES.filter(function (x) { return x.id === storyId; })[0];
+      if (st) { loadReadyStory(st, params.get('voice') === '1' ? 'voice' : 'story'); return; }
+      gotoStep('home');
+      setStatus('globalStatus', '⚠️ ওই উদাহরণ গল্পটি পাওয়া যায়নি — রেডি গল্পের তালিকা থেকে বাছুন।', 'err');
+      return;
+    }
+    if (projectId) {
+      if (/^[A-Za-z0-9_-]+$/.test(projectId) && loadProjectData(projectId)) {
+        if (P && P.id === projectId) { gotoStep('characters'); }
+        else if (openProject(projectId)) { gotoStep('characters'); }
+        setStatus('globalStatus', '✅ প্রজেক্ট খোলা হয়েছে: ' + (P ? P.name : ''), 'ok');
+      } else {
+        gotoStep('home');
+        setStatus('globalStatus', '⚠️ প্রজেক্টটি পাওয়া যায়নি — হয়তো মুছে ফেলা হয়েছে।', 'err');
+      }
+      return;
+    }
+    if (action === 'new') {
+      if (createProject('নতুন কার্টুন ভিডিও')) gotoStep('characters');
+    } else if (action === 'own-story') {
+      if (createProject('আমার গল্প')) {
+        gotoStep('story');
+        setTimeout(function () { $('scriptText').focus(); }, 60);
+      }
+    } else if (action === 'characters') {
+      gotoStep('characters'); /* current project from init — no new project */
+    } else if (action === 'ready') {
+      gotoStep('home');
+      setTimeout(function () {
+        $('readyStoriesCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 380);
+    } else if (action === 'promo') {
+      gotoStep('motion');
+      setTimeout(function () {
+        var card = $('promoCard') || $('promoHeadline');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 380);
+    } else if (!action && step && STEPS.indexOf(step) !== -1) {
+      gotoStep(step);
+    } else {
+      /* Unknown action/step: say so in Bangla instead of silently
+         landing on Home (QA Phase 31). */
+      gotoStep('home');
+      setStatus('globalStatus', '⚠️ ওই লিংকটি বোঝা যায়নি — হোম থেকে আবার বাছুন।', 'err');
+    }
   }
   function normalizeCastChar(c) {
     return {
@@ -2634,6 +2718,7 @@
       createProject('নতুন কার্টুন ভিডিও');
     }
     gotoStep('home');
+    handleDeepLink();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

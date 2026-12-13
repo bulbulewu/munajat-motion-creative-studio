@@ -4,11 +4,13 @@
 <script src="js/app-font-size.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Munajat Motion Video Studio v1.0.0 — Web Online Edition</title>
+<title>Munajat Motion Video Studio v1.1.3 — Web Online Edition</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192x192.png">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f1523">
+  <!-- Phase 31: PWA install capture + service worker (early, before MC2 gaps) -->
+  <script src="js/pwa-install.js"></script>
+  <meta name="theme-color" content="#7c3aed">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta property="og:image" content="assets/munajat-logo.png">
@@ -1850,6 +1852,8 @@
   <script src="motion_creator_2_gaps15.js"></script>
   <!-- Phase 30: shared light/dark theme (css/app-theme.css + js/app-theme.js) -->
   <link rel="stylesheet" href="css/app-theme.css">
+  <!-- Phase 31: Home dashboard styles (on --mt-* theme variables) -->
+  <link rel="stylesheet" href="css/home.css">
   <script src="js/app-theme.js"></script>
 </head>
 <body>
@@ -1869,7 +1873,7 @@
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.0.0</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.3</span>
           </div>
         </div>
       </div>
@@ -1884,12 +1888,13 @@
 
     <!-- Sidebar Menu Options (Attached Image 1) -->
     <nav class="sidebar-nav tabs">
+      <button type="button" id="tabBtnHome" class="tabbtn active" onclick="showTab('home')"><span>🏠</span> <span>হোম</span></button>
       <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
       <div class="nav-group collapsed" id="navGroupMotion">
         <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="false" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
         <div class="nav-sub">
           <button type="button" id="tabBtnMasterHub" class="tabbtn" onclick="showTab('masterhub')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></button>
-          <button type="button" id="tabBtnTool" class="tabbtn active" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
+          <button type="button" id="tabBtnTool" class="tabbtn" onclick="showTab('tool')"><span>🎬</span> <span>Motion Creator</span></button>
           <button type="button" id="tabBtnTool2" class="tabbtn" onclick="showTab('tool2')" style="background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></button>
           <a href="cartoon-studio/cartoon-studio.html" class="tabbtn" style="text-decoration:none"><span>🎨</span> <span>Munajat Cartoon Studio</span></a>
           <a href="cartoon-studio-2/cartoon-studio-2.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Munajat Cartoon Studio 2</span></a>
@@ -1933,10 +1938,130 @@
       <div class="mm-topbar-brand">
         <img src="assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:26px;height:26px;border-radius:7px">
         <strong>Munajat Motion Video Studio</strong>
-        <span class="version-pill">v1.0.0</span>
+        <span class="version-pill">v1.1.3</span>
       </div>
       <div class="mm-topbar-search"><span aria-hidden="true">🔎</span><input type="search" id="mmMenuSearch" placeholder="মেনু খুঁজুন… / Search menu…" aria-label="মেনু খুঁজুন"></div>
     </div>
+    <!-- ══════════════════════════════════════════════════════════════════
+       🏠 HOME DASHBOARD (Phase 31) — default landing tab.
+       Hero + quick start + original examples + unified projects/folders
+       + storage + PWA install. Dynamic parts render from js/home.js.
+       ══════════════════════════════════════════════════════════════════ -->
+  <section class="card" id="homeCard" aria-label="হোম">
+    <div class="home-hero">
+      <img class="home-hero-logo" src="assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio লোগো">
+      <div class="home-hero-main">
+        <h2 class="home-title">Munajat Motion Video Studio <span class="home-version">v1.1.3</span></h2>
+        <p class="home-tagline">বাংলায় কার্টুন গল্প, মোশন ভিডিও আর প্রোডাক্ট প্রোমো বানান — নিজের গলায়, নিজের গল্পে, সম্পূর্ণ ফ্রি।</p>
+        <div class="home-chips">
+          <span class="home-chip">✅ সম্পূর্ণ ফ্রি</span>
+          <span class="home-chip">🔑 নিজের API key (BYOK)</span>
+          <span class="home-chip">📱 মোবাইল + PC</span>
+          <span class="home-chip">🇧🇩 বাংলা ইন্টারফেস</span>
+        </div>
+      </div>
+      <div class="home-hero-actions">
+        <button type="button" class="home-btn home-btn-primary" id="homeInstallBtn">📲 অ্যাপ ইনস্টল করুন</button>
+        <a class="home-btn home-btn-ghost" href="cartoon-studio-2/cartoon-studio-2.html?action=new">🎬 নতুন ভিডিও শুরু করুন</a>
+        <div class="home-storage-mini" id="homeStorageMini" aria-live="polite"></div>
+      </div>
+    </div>
+    <div class="home-install-help" id="homeInstallHelp" hidden>
+      <b>📲 ফোনে অ্যাপের মতো ইনস্টল করুন</b>
+      <ol>
+        <li><b>Android / Chrome:</b> ব্রাউজারের মেনু (⋮) → “Install app” বা “Add to Home screen” চাপুন।</li>
+        <li><b>iPhone / Safari:</b> Share বোতাম → “Add to Home Screen” চাপুন।</li>
+        <li>ইনস্টল হলে হোম স্ক্রিন থেকে সরাসরি খুলবে, অফলাইনেও হোম পেজ দেখা যাবে।</li>
+      </ol>
+      <span>ব্রাউজার ইনস্টল অফার করলে উপরের বোতামেই সরাসরি ইনস্টল হবে।</span>
+    </div>
+
+    <div class="home-sec-head">
+      <h3>🚀 দ্রুত শুরু করুন</h3>
+      <p>এক ক্লিকে সঠিক জায়গায় পৌঁছে যান</p>
+    </div>
+    <div class="home-quick-grid">
+      <a class="home-quick" href="cartoon-studio-2/cartoon-studio-2.html?action=new">
+        <span class="hq-icon" aria-hidden="true">🎬</span><b>নতুন ভিডিও</b>
+        <span>খালি কার্টুন প্রজেক্ট — চরিত্র বেছে ধাপে ধাপে বানান</span></a>
+      <a class="home-quick" href="cartoon-studio-2/cartoon-studio-2.html?action=own-story">
+        <span class="hq-icon" aria-hidden="true">✍️</span><b>নিজের গল্প</b>
+        <span>নিজের লেখা স্ক্রিপ্ট দিয়ে সরাসরি শুরু করুন</span></a>
+      <a class="home-quick" href="cartoon-studio-2/cartoon-studio-2.html?action=characters">
+        <span class="hq-icon" aria-hidden="true">🧑‍🎨</span><b>নিজের চরিত্র</b>
+        <span>চরিত্র বাছুন বা নিজের মতো সাজিয়ে সংরক্ষণ করুন</span></a>
+      <a class="home-quick" href="cartoon-studio-2/cartoon-studio-2.html?action=ready">
+        <span class="hq-icon" aria-hidden="true">📚</span><b>রেডি গল্প</b>
+        <span>১৩টি তৈরি বাংলা গল্প — এক ক্লিকে লোড করুন</span></a>
+      <button type="button" class="home-quick" data-home-tab="tool2">
+        <span class="hq-icon" aria-hidden="true">✨</span><b>মোশন ভিডিও</b>
+        <span>Motion Creator 2 — টেক্সট, আইকন আর অ্যানিমেশন</span></button>
+      <a class="home-quick" href="magic-studio/magic-studio.html?template=english-learn">
+        <span class="hq-icon" aria-hidden="true">🔤</span><b>শিক্ষামূলক</b>
+        <span>ইংরেজি শেখার ভিডিও — টপিক দিলেই স্ক্রিপ্ট</span></a>
+      <a class="home-quick" href="magic-studio/magic-studio.html?template=product-promo">
+        <span class="hq-icon" aria-hidden="true">🛍️</span><b>প্রোডাক্ট প্রোমো</b>
+        <span>পণ্যের পরিচিতি ও অফারের ভিডিও বানান</span></a>
+      <a class="home-quick" href="cartoon-studio/cartoon-studio.html?action=use">
+        <span class="hq-icon" aria-hidden="true">🧩</span><b>স্কিল দিয়ে ভিডিও</b>
+        <span>স্কিল বেছে স্ক্রিপ্ট দিন — শট লিস্ট থেকে ভিডিও</span></a>
+    </div>
+
+    <div class="home-sec-head">
+      <h3>🌟 উদাহরণ গল্প</h3>
+      <p>আমাদের নিজের লেখা গল্প — নমুনা ঝলক দেখুন, তারপর নিজের গলায় বানান</p>
+    </div>
+    <div class="home-examples-grid" id="homeExamples"></div>
+
+    <div class="home-sec-head">
+      <h3>📁 আমার প্রজেক্ট</h3>
+      <p>কার্টুন স্টুডিও ২, ম্যাজিক স্টুডিও ও AI Video Maker — সব এক জায়গায়</p>
+      <span class="home-sec-count" id="homeProjectCount"></span>
+    </div>
+    <div class="home-toolbar">
+      <input type="search" class="home-input" id="homeProjectSearch"
+        placeholder="🔎 প্রজেক্ট খুঁজুন — নাম, অ্যাপ বা ফোল্ডার…" aria-label="প্রজেক্ট খুঁজুন">
+      <select class="home-select" id="homeFolderFilter" aria-label="ফোল্ডার অনুযায়ী দেখুন">
+        <option value="all">সব ফোল্ডার</option>
+        <option value="none">ফোল্ডার ছাড়া</option>
+      </select>
+      <div class="home-folder-new">
+        <input type="text" class="home-input" id="homeNewFolderName" maxlength="40"
+          placeholder="নতুন ফোল্ডারের নাম…" aria-label="নতুন ফোল্ডারের নাম">
+        <button type="button" class="home-btn home-btn-ghost home-btn-sm" id="homeNewFolderBtn">📁 ফোল্ডার বানান</button>
+      </div>
+    </div>
+    <div class="home-folder-chips" id="homeFolderChips"></div>
+    <div class="home-status" id="homeProjectStatus" aria-live="polite"></div>
+    <div id="homeProjects"></div>
+
+    <div class="home-bottom-grid">
+      <div class="home-panel">
+        <h3>🧩 আমার স্কিল</h3>
+        <div id="homeSkills"><p>হিসাব হচ্ছে…</p></div>
+      </div>
+      <div class="home-panel">
+        <h3>💾 স্টোরেজ</h3>
+        <div id="homeStorage"><p>হিসাব হচ্ছে…</p></div>
+      </div>
+    </div>
+
+    <div class="home-modal-backdrop" id="homeScriptModal" hidden>
+      <div class="home-modal" role="dialog" aria-modal="true" aria-labelledby="homeScriptTitle">
+        <div class="home-modal-head">
+          <h3 id="homeScriptTitle"></h3>
+          <button type="button" class="home-modal-close" id="homeScriptClose" aria-label="বন্ধ করুন">✕</button>
+        </div>
+        <p class="home-example-meta" style="padding:0 1.25rem"><span class="home-pill" id="homeScriptMeta"></span></p>
+        <pre class="home-modal-script" id="homeScriptText"></pre>
+        <div class="home-modal-foot">
+          <a class="home-btn home-btn-primary" id="homeScriptRemake" href="cartoon-studio-2/cartoon-studio-2.html">🎙️ নিজের গলায় বানান</a>
+          <button type="button" class="home-btn home-btn-ghost" onclick="document.getElementById('homeScriptClose').click()">বন্ধ করুন</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
     <!-- ══════════════════════════════════════════════════════════════════
        ⚡ MASTER PROMPT HUB (AUTOMATED AI WORKFLOW & 1-CLICK SYNC - v6.2.30)
        ══════════════════════════════════════════════════════════════════ -->
@@ -2146,7 +2271,7 @@
 
   </div>
 
-  <div class="card" id="toolCard">
+  <div class="card" id="toolCard" style="display:none">
 
     <!-- ── Preview panel — positioned ABOVE the HTML textarea (Studio Live View) ── -->
     <div id="previewSection">
@@ -9373,6 +9498,7 @@ window.addEventListener('load', function () { _navSuppressAutoOpenOnLoad = false
 setTimeout(function () { _navSuppressAutoOpenOnLoad = false; }, 1500);
 
 function showTab(which) {
+      const isHome = which === 'home';
       const isMasterHub = which === 'masterhub';
       const isTool = which === 'tool';
       const isTool2 = which === 'tool2';
@@ -9384,6 +9510,7 @@ function showTab(which) {
       const isPrompt = which === 'prompt';
       const isSettings = which === 'settings';
 
+      if ($('homeCard')) $('homeCard').style.display = isHome ? 'block' : 'none';
       if ($('masterHubCard')) $('masterHubCard').style.display = isMasterHub ? 'block' : 'none';
       if ($('toolCard')) $('toolCard').style.display = isTool ? 'block' : 'none';
       if ($('tool2Card')) $('tool2Card').style.display = isTool2 ? 'block' : 'none';
@@ -9395,6 +9522,7 @@ function showTab(which) {
       if ($('promptCard')) $('promptCard').style.display = isPrompt ? 'block' : 'none';
       if ($('settingsCard')) $('settingsCard').style.display = isSettings ? 'block' : 'none';
 
+      if ($('tabBtnHome')) $('tabBtnHome').className = 'tabbtn' + (isHome ? ' active' : '');
       if ($('tabBtnMasterHub')) $('tabBtnMasterHub').className = 'tabbtn' + (isMasterHub ? ' active' : '');
       if ($('tabBtnTool')) $('tabBtnTool').className = 'tabbtn' + (isTool ? ' active' : '');
       if ($('tabBtnTool2')) $('tabBtnTool2').className = 'tabbtn' + (isTool2 ? ' active' : '');
@@ -9424,7 +9552,7 @@ function showTab(which) {
       /* ── Scroll-reveal safety: a tab switch must never leave its card at
          opacity 0. Tall cards (Settings is ~9,400px) can sit below the
          observer's ratio threshold forever, so reveal the shown card now. ── */
-      ['masterHubCard', 'toolCard', 'tool2Card', 'metadataCard', 'promptifyCard', 'editorCard', 'kothashilpiCard', 'aiApiCard', 'promptCard', 'settingsCard'].forEach(function (_id) {
+      ['homeCard', 'masterHubCard', 'toolCard', 'tool2Card', 'metadataCard', 'promptifyCard', 'editorCard', 'kothashilpiCard', 'aiApiCard', 'promptCard', 'settingsCard'].forEach(function (_id) {
         var _el = $(_id);
         if (_el && getComputedStyle(_el).display !== 'none') {
           _el.classList.add('mm-rv-in');
@@ -9455,6 +9583,7 @@ function showTab(which) {
         }
       }
 
+      if (isHome && window.MunajatHome && typeof window.MunajatHome.refresh === 'function') window.MunajatHome.refresh();
       if (isAiApi && typeof loadAiApiManager === 'function') loadAiApiManager();
       if (isTool2 && window.MagicMotionStudio) {
         if (typeof window.MagicMotionStudio.init === 'function') window.MagicMotionStudio.init();
@@ -15977,5 +16106,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
 </script>
 
+<!-- Phase 31: Home dashboard (example story data + renderer) -->
+<script src="cartoon-studio-2/cs2-data.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>

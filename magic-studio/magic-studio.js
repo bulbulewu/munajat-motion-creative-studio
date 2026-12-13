@@ -2266,6 +2266,45 @@
       }
     }
     gotoStep('home');
+    handleDeepLink();
+  }
+
+  /* ================= deep links from Home (Phase 31) =================
+     ?template=<allowlisted id>  (new project with that template)
+     ?project=<id>               (open existing project, land on topic)
+     Params are stripped after handling so a refresh never creates a
+     duplicate project. Runs after init's normal open-current flow. */
+  function handleDeepLink() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var templateId = params.get('template');
+    var projectId = params.get('project');
+    if (!templateId && !projectId) return;
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.delete('template');
+      u.searchParams.delete('project');
+      window.history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+    if (projectId) {
+      if (/^[A-Za-z0-9_-]+$/.test(projectId) && loadProjectData(projectId)) {
+        if (!(P && P.id === projectId)) openProject(projectId);
+        gotoStep('topic');
+        setStatus('globalStatus', '✅ প্রজেক্ট খোলা হয়েছে: ' + (P ? P.name : ''), 'ok');
+      } else {
+        gotoStep('home');
+        setStatus('globalStatus', '⚠️ প্রজেক্টটি পাওয়া যায়নি — হয়তো মুছে ফেলা হয়েছে।', 'err');
+      }
+      return;
+    }
+    var known = TEMPLATES.some(function (t) { return t.id === templateId; });
+    if (known) {
+      applyTemplate(templateId, true);
+      setTimeout(function () { var t = $('topicText'); if (t) t.focus(); }, 60);
+    } else {
+      gotoStep('home');
+      setStatus('globalStatus', '⚠️ ওই টেমপ্লেটটি পাওয়া যায়নি — নিচে থেকে বাছুন।', 'err');
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

@@ -17,7 +17,7 @@ html[data-app-theme="light"] {
   --input-bg: #ffffff; --input-border: #c9bfe8;
   --text: #211d3d; --text-muted: #57516e; --text-primary: #211d3d; --text-secondary: #57516e;
   --accent: #7c3aed; --accent-hover: #6d28d9; --accent-cyan: #0369a1;
-  --acc-1: #7c3aed; --acc-2: #0f766e; --acc-grad: linear-gradient(135deg, #7c3aed, #0d9488);
+  --acc-1: #7c3aed; --acc-2: #0f766e; --acc-grad: linear-gradient(135deg, #7c3aed, #0f766e);
   --sidebar-bg: rgba(255,255,255,.92); --sidebar-border: #e4ddf5;
   --bg-deep: #ece6fb; --bg-card: #ffffff; --bg-card-hover: #f6f2ff;
   --border-card: #e4ddf5; --border-glow: rgba(124,58,237,.35);
@@ -39,7 +39,7 @@ html[data-app-theme="dark"] {
   --input-bg: #171233; --input-border: #4a4180;
   --text: #f4f2ff; --text-muted: #bdb7dd; --text-primary: #f4f2ff; --text-secondary: #bdb7dd;
   --accent: #8b5cf6; --accent-hover: #7c3aed; --accent-cyan: #38bdf8;
-  --acc-1: #a78bfa; --acc-2: #2dd4bf; --acc-grad: linear-gradient(135deg, #7c3aed, #0d9488);
+  --acc-1: #a78bfa; --acc-2: #2dd4bf; --acc-grad: linear-gradient(135deg, #7c3aed, #0f766e);
   --sidebar-bg: rgba(24,19,48,.92); --sidebar-border: rgba(167,139,250,.22);
   --bg-deep: #0d0b1a; --bg-card: #1e1a36; --bg-card-hover: #262046;
   --border-card: #38315f; --border-glow: rgba(167,139,250,.45);
@@ -166,7 +166,7 @@ html[data-app-theme] th { background: var(--mt-card-soft) !important; color: var
 /* ── Buttons: big, friendly, colourful ── */
 html[data-app-theme] .btn, html[data-app-theme] button.full, html[data-app-theme] .cta,
 html[data-app-theme] .website-link {
-  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #fff !important;
   border: none !important; border-radius: 14px !important; font-weight: 800 !important;
   box-shadow: 0 8px 22px rgba(124,58,237,.35) !important;
 }
@@ -174,13 +174,13 @@ html[data-app-theme] .btn:hover, html[data-app-theme] button.full:hover, html[da
   transform: translateY(-2px); box-shadow: 0 12px 28px rgba(124,58,237,.45) !important;
 }
 html[data-app-theme] .btn.green, html[data-app-theme] button.green, html[data-app-theme] #dl {
-  background: linear-gradient(135deg, #16a34a, #0d9488) !important; color: #fff !important;
+  background: linear-gradient(135deg, #15803d, #0f766e) !important; color: #fff !important;
 }
 html[data-app-theme] .btn.red, html[data-app-theme] button.red {
   background: linear-gradient(135deg, #dc2626, #ea580c) !important; color: #fff !important;
 }
-html[data-app-theme] .btn.ghost, html[data-app-theme] button.sec, html[data-app-theme] .cta.ghost,
-html[data-app-theme] .action-btn-sm, html[data-app-theme] .tab2 {
+html[data-app-theme] .btn.ghost:not([style*="background"]), html[data-app-theme] button.sec:not([style*="background"]), html[data-app-theme] .cta.ghost:not([style*="background"]),
+html[data-app-theme] .action-btn-sm:not([style*="background"]), html[data-app-theme] .tab2:not([style*="background"]) {
   background: var(--mt-card-soft) !important; color: var(--mt-text) !important;
   border: 1.5px solid var(--mt-border) !important; border-radius: 12px !important; font-weight: 700;
 }
@@ -189,7 +189,7 @@ html[data-app-theme] .action-btn-sm:hover, html[data-app-theme] .tab2:hover {
   border-color: #7c3aed !important; color: var(--mt-violet) !important;
 }
 html[data-app-theme] .action-btn-primary, html[data-app-theme] .tab2.active {
-  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #fff !important;
   border-color: transparent !important;
 }
 html[data-app-theme] .status.ok { color: var(--mt-green) !important; }
@@ -225,7 +225,7 @@ html[data-app-theme] .sidebar-nav .tabbtn:hover:not(.active) {
   border-color: rgba(124,58,237,.4) !important; transform: translateX(3px);
 }
 html[data-app-theme] .sidebar-nav .tabbtn.active {
-  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #fff !important;
   border-color: transparent !important; box-shadow: 0 8px 20px rgba(124,58,237,.4) !important;
 }
 html[data-app-theme] .sidebar-nav .nav-sub { border-left-color: rgba(124,58,237,.45) !important; }
@@ -342,7 +342,7 @@ html[data-app-theme] .stepbtn {
 }
 html[data-app-theme] .stepbtn:hover:not(.active) { border-color: #7c3aed !important; color: var(--mt-violet) !important; }
 html[data-app-theme] .stepbtn.active {
-  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important;
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #fff !important;
   border-color: transparent !important; box-shadow: 0 8px 22px rgba(124,58,237,.4) !important;
 }
 html[data-app-theme] .startcard {
@@ -411,7 +411,7 @@ html[data-app-theme] .mm-dock-btn {
   border: 1px solid var(--mt-border) !important; border-radius: 12px !important;
 }
 html[data-app-theme] .mm-dtab.active, html[data-app-theme] .mm-itab.active, html[data-app-theme] .mm-pill.active {
-  background: linear-gradient(135deg, #7c3aed, #0d9488) !important; color: #fff !important; border-color: transparent !important;
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #fff !important; border-color: transparent !important;
 }
 html[data-app-theme="light"] [style*="linear-gradient(135deg, rgba(30, 41, 59"],
 html[data-app-theme="light"] [style*="linear-gradient(135deg,rgba(30,41,59"] {
@@ -431,3 +431,222 @@ html[data-app-theme] [class*="mc2g"][class$="-chip"] {
   background: var(--mt-card) !important; border-color: var(--mt-border) !important; color: var(--mt-text) !important;
 }
 html[data-app-theme] [class*="mc2g"][class$="-title"] { color: var(--mt-text) !important; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   Phase 31 contrast audit fixes (light theme dark-on-dark / pale-on-light,
+   verified by computed-style scan of all 15 pages + index tabs).
+   Root cause class: Phase 30 remapped pale inline text to dark, but some
+   dark backgrounds (extra hexes, rgba panels, class-based panels) stayed
+   dark. Fixes use theme variables so dark theme stays correct too.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* MC2 wizard back bar (user screenshot: #mc2g10BackToFork was dark text
+   on #161f31 navy in light theme) + fork "all options" link */
+html[data-app-theme] #mc2g10BackBar {
+  background: var(--mt-card-soft) !important; border: 1px solid var(--mt-border) !important;
+  color: var(--mt-muted) !important;
+}
+html[data-app-theme] #mc2g10BackBar span { color: var(--mt-muted) !important; }
+html[data-app-theme] #mc2g10BackToFork {
+  background: var(--mt-card) !important; color: var(--mt-text) !important;
+  border: 1.5px solid var(--mt-border) !important;
+}
+html[data-app-theme] #mc2g10BackToFork:hover { border-color: var(--mt-violet) !important; color: var(--mt-violet) !important; }
+html[data-app-theme] #mc2g10BtnAll { color: var(--mt-sky) !important; }
+
+/* MC2 gap-feature mini controls / notes (class-based dark navy + pale text) */
+html[data-app-theme] [class*="mc2g"][class$="-mini"],
+html[data-app-theme] [class*="mc2g"][class$="-prop"],
+html[data-app-theme] [class*="mc2g"][class$="-emoji"] {
+  background: var(--mt-card) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] [class*="mc2g"][class$="-input"] {
+  background: var(--mt-input) !important; border-color: var(--mt-input-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] [class*="mc2g"][class$="-note"] { color: var(--mt-muted) !important; }
+html[data-app-theme] .mc2g1-mini-btn { color: var(--mt-amber) !important; }
+
+/* Light: more inline dark-panel hexes/rgba → white card (text already
+   remapped dark above). Covers MC2 #161f31 buttons, Hub #0d1527/#091220
+   panels, Editor #0d1424/#090e18/#111928, Settings rgba navy panels. */
+html[data-app-theme="light"] [style*="background:#161f31"], html[data-app-theme="light"] [style*="background: #161f31"],
+html[data-app-theme="light"] [style*="background:#0d1527"], html[data-app-theme="light"] [style*="background: #0d1527"],
+html[data-app-theme="light"] [style*="background:#091220"], html[data-app-theme="light"] [style*="background: #091220"],
+html[data-app-theme="light"] [style*="background:#0d1424"], html[data-app-theme="light"] [style*="background: #0d1424"],
+html[data-app-theme="light"] [style*="background:#090e18"], html[data-app-theme="light"] [style*="background: #090e18"],
+html[data-app-theme="light"] [style*="background:#111928"], html[data-app-theme="light"] [style*="background: #111928"],
+html[data-app-theme="light"] [style*="background:#0b0f19"], html[data-app-theme="light"] [style*="background: #0b0f19"],
+html[data-app-theme="light"] [style*="background:#152035"], html[data-app-theme="light"] [style*="background: #152035"],
+html[data-app-theme="light"] [style*="background:rgba(10,14,28"], html[data-app-theme="light"] [style*="background: rgba(10, 14, 28"],
+html[data-app-theme="light"] [style*="background:rgba(20,26,50"], html[data-app-theme="light"] [style*="background: rgba(20, 26, 50"],
+html[data-app-theme="light"] [style*="background:rgba(15,23,42"], html[data-app-theme="light"] [style*="background: rgba(15, 23, 42"],
+html[data-app-theme="light"] [style*="background:rgba(17,26,46"], html[data-app-theme="light"] [style*="background: rgba(17, 26, 46"] {
+  background: #ffffff !important; background-color: #ffffff !important;
+}
+html[data-app-theme="light"] [style*="border:1px solid #28354f"],
+html[data-app-theme="light"] [style*="border: 1px solid #28354f"] {
+  border-color: #c9bfe8 !important;
+}
+html[data-app-theme="light"] [style*="color:#eab308"], html[data-app-theme="light"] [style*="color: #eab308"] {
+  color: #b45309 !important;
+}
+
+/* Class-based dark panels / pale text (both themes via variables) */
+html[data-app-theme] .inspector-section {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .inspector-title { color: var(--mt-sky) !important; }
+html[data-app-theme] .cal div {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .cal .head { background: transparent !important; color: var(--mt-muted) !important; }
+html[data-app-theme] .cal .ev { background: #0c4a6e !important; color: #ffffff !important; }
+html[data-app-theme] .cal .ev.held { background: #7f1d1d !important; color: #ffffff !important; }
+html[data-app-theme] .trend-month h3, html[data-app-theme] .trend-month ul { color: var(--mt-text) !important; }
+html[data-app-theme] .trend-month .gold { color: var(--mt-amber) !important; }
+html[data-app-theme] .trend-month .niche-en { color: var(--mt-muted) !important; }
+html[data-app-theme] .stat {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+}
+html[data-app-theme] .stat .num { color: var(--mt-text) !important; }
+html[data-app-theme] .stat .lbl, html[data-app-theme] .stat .sub2,
+html[data-app-theme] .empty { color: var(--mt-muted) !important; }
+html[data-app-theme] .seg button { color: var(--mt-muted) !important; }
+html[data-app-theme] .seg button.on { color: #ffffff !important; }
+html[data-app-theme] code, html[data-app-theme] pre {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .dropzone {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-input-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] details summary { color: var(--mt-text) !important; }
+html[data-app-theme] .hero p { color: var(--mt-muted) !important; }
+
+/* Promptify panels/labels */
+html[data-app-theme] .panel, html[data-app-theme] .proxy-box,
+html[data-app-theme] .api-key-panel {
+  background: var(--mt-card) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .format-label, html[data-app-theme] .web-note,
+html[data-app-theme] .cors-note, html[data-app-theme] .proxy-note,
+html[data-app-theme] .subhint { color: var(--mt-muted) !important; }
+html[data-app-theme] .proxy-label { color: var(--mt-text) !important; }
+html[data-app-theme] .version-tag {
+  background: var(--mt-card-soft) !important; color: var(--mt-violet) !important;
+  border: 1px solid var(--mt-border) !important;
+}
+html[data-app-theme] .get-key-link { color: var(--mt-sky) !important; }
+
+/* Badges: white text needs a darker ground in both themes */
+html[data-app-theme] span[style*="background:#059669"] { background: #047857 !important; }
+html[data-app-theme] .qc-badge {
+  background-image: linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)) !important;
+  color: #ffffff !important;
+}
+
+/* Phase 31 contrast round 2 (remaining audit findings) */
+html[data-app-theme] .mode-switch, html[data-app-theme] .format-switch {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+}
+html[data-app-theme] .mode-tab, html[data-app-theme] .format-tab { color: var(--mt-muted) !important; }
+html[data-app-theme] .mode-tab.active, html[data-app-theme] .format-tab.active { color: #ffffff !important; }
+html[data-app-theme] .secondary, html[data-app-theme] .browse {
+  background: var(--mt-card-soft) !important; color: var(--mt-text) !important;
+  border: 1.5px solid var(--mt-border) !important;
+}
+html[data-app-theme] #dropzone {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-input-border) !important;
+}
+html[data-app-theme] #dropzone strong { color: var(--mt-text) !important; }
+html[data-app-theme] #dropzone span { color: var(--mt-violet) !important; }
+html[data-app-theme] #dropzone .subhint { color: var(--mt-muted) !important; }
+html[data-app-theme] .api-key-header { background: var(--mt-card-soft) !important; color: var(--mt-text) !important; }
+html[data-app-theme] .key-badge {
+  background: var(--mt-card) !important; color: var(--mt-muted) !important;
+  border: 1px solid var(--mt-border) !important;
+}
+html[data-app-theme] .api-key-input-wrap { background: var(--mt-input) !important; border-color: var(--mt-input-border) !important; }
+html[data-app-theme] .icon-btn { color: var(--mt-muted) !important; }
+html[data-app-theme] .qc-badge { background: #475569 !important; background-image: none !important; }
+html[data-app-theme] [style*="background:#059669"] { background: #047857 !important; }
+html[data-app-theme] [style*="background:#0d9488"] { background: #0f766e !important; }
+html[data-app-theme] [style*="linear-gradient(135deg, #0284c7"] {
+  background: linear-gradient(135deg, #0369a1, #1d4ed8) !important;
+}
+html[data-app-theme] [style*="linear-gradient(135deg, #10b981"] {
+  background: linear-gradient(135deg, #047857, #6d28d9) !important;
+}
+html[data-app-theme="light"] body { --accent-cyan: #0369a1; }
+html[data-app-theme="light"] [style*="background:#0e172a"], html[data-app-theme="light"] [style*="background: #0e172a"] {
+  background: #ffffff !important; background-color: #ffffff !important;
+}
+html[data-app-theme="light"] [style*="color:#a5b4fc"], html[data-app-theme="light"] [style*="color: #a5b4fc"] { color: #4338ca !important; }
+html[data-app-theme="light"] [style*="color:#a7f3d0"], html[data-app-theme="light"] [style*="color: #a7f3d0"] { color: #15803d !important; }
+html[data-app-theme="light"] [style*="color:#ec4899"], html[data-app-theme="light"] [style*="color: #ec4899"] { color: #be185d !important; }
+html[data-app-theme="light"] [style*="color:#06b6d4"], html[data-app-theme="light"] [style*="color: #06b6d4"] { color: #0e7490 !important; }
+html[data-app-theme="light"] [style*="color:#8b5cf6"], html[data-app-theme="light"] [style*="color: #8b5cf6"] { color: #6d28d9 !important; }
+html[data-app-theme="light"] [style*="color:#f43f5e"], html[data-app-theme="light"] [style*="color: #f43f5e"] { color: #be123c !important; }
+html[data-app-theme="light"] [style*="color:#ef4444"], html[data-app-theme="light"] [style*="color: #ef4444"] { color: #b91c1c !important; }
+
+/* Phase 31 contrast round 3 */
+html[data-app-theme] .action-btn-sm[style*="background:#"],
+html[data-app-theme] .action-btn-sm[style*="background:linear-gradient"],
+html[data-app-theme] .action-btn-sm[style*="background: linear-gradient"] { color: #ffffff !important; }
+html[data-app-theme] [style*="background:#064e3b"] { color: #a7f3d0 !important; }
+html[data-app-theme] [style*="background:#1e1b4b"] { color: #c084fc !important; }
+html[data-app-theme] .editor-btn-tool:not(.editor-btn-accent):not(.editor-btn-render):not([style*="background"]) {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+}
+html[data-app-theme] .api-key-header *:not(.key-badge) { color: var(--mt-text) !important; }
+html[data-app-theme] .panel .foot span { color: var(--mt-muted) !important; }
+
+/* Phase 31 contrast: dark-theme marginal cases */
+html[data-app-theme="dark"] .pill.ok { background: #064e3b !important; color: #6ee7b7 !important; }
+html[data-app-theme="dark"] .pill.idle { background: #312e81 !important; color: #c4b5fd !important; }
+html[data-app-theme="dark"] .pill.busy { background: #78350f !important; color: #fcd34d !important; }
+html[data-app-theme="dark"] [style*="color:#64748b"], html[data-app-theme="dark"] [style*="color: #64748b"] { color: #94a3b8 !important; }
+html[data-app-theme="dark"] footer { color: var(--mt-muted) !important; }
+html[data-app-theme] .speed-pill-btn.active { background: #7c3aed !important; color: #ffffff !important; }
+html[data-app-theme] .tabbtn.active {
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #ffffff !important;
+}
+
+/* Phase 31 contrast round 4 */
+html[data-app-theme="light"] button[style*="background:#1e293b"],
+html[data-app-theme="light"] button[style*="background: #1e293b"] {
+  background: #1e293b !important; color: #e2e8f0 !important;
+}
+html[data-app-theme="light"] [style*="background:#060a12"], html[data-app-theme="light"] [style*="background: #060a12"] {
+  background: #ffffff !important; background-color: #ffffff !important;
+}
+html[data-app-theme] [style*="background:#0284c7"] { background: #0369a1 !important; }
+html[data-app-theme] [style*="background:#8b5cf6"] { background: #7c3aed !important; }
+html[data-app-theme] [style*="background:#d97706"] { background: #b45309 !important; }
+html[data-app-theme] [style*="linear-gradient(135deg, #059669"] {
+  background: linear-gradient(135deg, #047857, #3730a3) !important;
+}
+html[data-app-theme] .mp-card { background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important; color: var(--mt-text) !important; }
+html[data-app-theme] .mp-meta { color: var(--mt-muted) !important; }
+html[data-app-theme] .mp-badge { background: #047857 !important; color: #ffffff !important; }
+
+/* Phase 31 QA: AI Video Maker scene cards kept the class-based dark
+   #0f172a background in light theme while labels turned dark
+   (ratio ~1.11 with a real project open). Theme-variable card. */
+html[data-app-theme] .scene {
+  background: var(--mt-card-soft) !important; border-color: var(--mt-border) !important;
+  color: var(--mt-text) !important;
+}
+html[data-app-theme] .scene label { color: var(--mt-text) !important; }
+html[data-app-theme] .scene-head, html[data-app-theme] .scene b { color: var(--mt-text) !important; }
+/* Inline version pills use the violet->teal gradient; darken the teal
+   end so white pill text clears 4.5:1 at both gradient stops. */
+html[data-app-theme] .version-pill {
+  background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #ffffff !important;
+}

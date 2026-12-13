@@ -1448,6 +1448,22 @@
 
     refreshVoicePickers();
     onVoiceEngineChange();
+    /* Deep link from Home (Phase 31): ?action=use scrolls to the
+       use-skill card. Param stripped so refresh stays put. */
+    try {
+      var _params = new URLSearchParams(window.location.search);
+      if (_params.get('action') === 'use') {
+        var _u = new URL(window.location.href);
+        _u.searchParams.delete('action');
+        window.history.replaceState(null, '', _u.pathname + _u.search + _u.hash);
+        setTimeout(function () {
+          var card = $('useSkillCard');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          var sel = $('useSkillSelect');
+          if (sel) sel.focus();
+        }, 450);
+      }
+    } catch (e) {}
     seedStarterIfNeeded().then(refreshSkills).then(function () {
       var sel = $('useSkillSelect');
       if (sel.value) selectSkill(sel.value);

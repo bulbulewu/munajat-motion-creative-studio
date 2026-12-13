@@ -762,9 +762,28 @@
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); G.installPrompt = e; });
   function installAsApp() {
+    /* Phase 31: Home's js/pwa-install.js captures the same
+       beforeinstallprompt event — delegate to it when present so the
+       event is never prompted twice (a consumed event would throw). */
+    if (window.MunajatPWA && typeof window.MunajatPWA.promptInstall === 'function') {
+      if (window.MunajatPWA.isInstalled()) { toast('ইনস্টল', '✅ অ্যাপ ইনস্টল করা আছে।'); return; }
+      window.MunajatPWA.promptInstall().then(function (r) {
+        G.installPrompt = null;
+        if (r.outcome === 'accepted') toast('ইনস্টল', 'ইনস্টল করা হচ্ছে…');
+        else if (r.outcome === 'dismissed') toast('ইনস্টল', 'ইনস্টল বাতিল হয়েছে।');
+        else toast('ইনস্টল', 'এই ব্রাউজার এখন ইনস্টল অফার করছে না — Chrome/Android-এ মেনু → “Add to Home screen” / “Install app” ব্যবহার করুন।');
+      }).catch(function () {});
+      return;
+    }
     if (G.installPrompt) {
-      G.installPrompt.prompt();
-      G.installPrompt.userChoice.then(function (c) { toast('ইনস্টল', c.outcome === 'accepted' ? 'ইনস্টল করা হচ্ছে…' : 'ইনস্টল বাতিল হয়েছে।'); G.installPrompt = null; }).catch(function () {});
+      var ev = G.installPrompt;
+      G.installPrompt = null;
+      try {
+        ev.prompt();
+        ev.userChoice.then(function (c) { toast('ইনস্টল', c.outcome === 'accepted' ? 'ইনস্টল করা হচ্ছে…' : 'ইনস্টল বাতিল হয়েছে।'); }).catch(function () {});
+      } catch (e) {
+        toast('ইনস্টল', 'এই ব্রাউজার এখন ইনস্টল অফার করছে না — Chrome/Android-এ মেনু → “Add to Home screen” / “Install app” ব্যবহার করুন।');
+      }
     } else {
       toast('ইনস্টল', 'এই ব্রাউজার এখন ইনস্টল অফার করছে না — Chrome/Android-এ মেনু → “Add to Home screen” / “Install app” ব্যবহার করুন।');
     }
