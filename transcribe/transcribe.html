@@ -153,7 +153,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.4</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
           </div>
         </div>
       </a>
@@ -220,13 +220,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   </div>
   <h1>🎧 ট্রান্সক্রাইব — অফলাইন Whisper ট্রান্সক্রিপশন</h1>
   <p class="sub">অডিও বা ভিডিও ফাইল দিন — ব্রাউজারেই Whisper মডেল চালিয়ে লেখায় রূপান্তর করুন। কোনো সার্ভারে আপলোড হয় না, কোনো API key লাগে না।</p>
-
-  <div class="note">
-    <b>সৎ কথা:</b> প্রথমবার মডেলটি (~৪০ MB) ইন্টারনেট থেকে ডাউনলোড হবে — তারপর থেকে সম্পূর্ণ অফলাইনে, আপনার ডিভাইসেই চলবে।
-    অডিও কখনো ব্রাউজারের বাইরে যায় না। Whisper-এর বাংলা নির্ভুলতা <b>আনুমানিক</b> — ভুল হতেই পারে, তাই ট্রান্সক্রিপ্টটি
-    <b>সম্পাদনাযোগ্য</b> রাখা হয়েছে: ভুল শব্দে ক্লিক করে ঠিক করুন, বাড়তি শব্দ মুছে দিন — সেটাই এই পাতার মূল কাজ।
-  </div>
-
   <div class="card">
     <h2>১. ফাইল বাছুন</h2>
     <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="অডিও বা ভিডিও ফাইল বাছুন">
@@ -300,6 +293,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     প্রথমবার মডেল ডাউনলোডে ইন্টারনেট লাগবে (~৪০ MB); ইন্টারনেট না থাকলে বা মডেল ডাউনলোড ব্যর্থ হলে পরিষ্কার ত্রুটি দেখাবে।
     খুব লম্বা ফাইল (৩০ মিনিটের বেশি) ধীর হতে পারে — ছোট অংশে ভাগ করে ট্রান্সক্রাইব করাই ভালো।
   </div>
+  <!-- Phase 33: info / honest-limit boxes moved from top to bottom (text unchanged) -->
+  <section class="phase33-info" aria-label="তথ্য ও সৎ সীমা">
+    <h2>ℹ️ তথ্য ও সৎ সীমা</h2>
+    <div class="note">
+    <b>সৎ কথা:</b> প্রথমবার মডেলটি (~৪০ MB) ইন্টারনেট থেকে ডাউনলোড হবে — তারপর থেকে সম্পূর্ণ অফলাইনে, আপনার ডিভাইসেই চলবে।
+    অডিও কখনো ব্রাউজারের বাইরে যায় না। Whisper-এর বাংলা নির্ভুলতা <b>আনুমানিক</b> — ভুল হতেই পারে, তাই ট্রান্সক্রিপ্টটি
+    <b>সম্পাদনাযোগ্য</b> রাখা হয়েছে: ভুল শব্দে ক্লিক করে ঠিক করুন, বাড়তি শব্দ মুছে দিন — সেটাই এই পাতার মূল কাজ।
+  </div>
+  </section>
+
 </div>
 
 </main>

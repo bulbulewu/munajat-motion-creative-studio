@@ -650,3 +650,13 @@ html[data-app-theme] .scene-head, html[data-app-theme] .scene b { color: var(--m
 html[data-app-theme] .version-pill {
   background: linear-gradient(135deg, #7c3aed, #0f766e) !important; color: #ffffff !important;
 }
+
+/* ── Phase 33: slim page headers + bottom info section ──
+   Info/honest-limit boxes moved to the bottom of each page so the first
+   screen shows the actual app controls. */
+html[data-app-theme] .wrap > .topbar { margin-bottom: 2px !important; }
+html[data-app-theme] .wrap > h1 { margin: 4px 0 2px !important; }
+html[data-app-theme] .wrap > .sub { margin: 0 0 10px !important; }
+html[data-app-theme] .phase33-info { margin-top: 22px; }
+html[data-app-theme] .phase33-info > h2 { font-size: 1.05rem; margin: 0 0 8px; }
+html[data-app-theme] .phase33-info .note { margin-top: 10px; }

@@ -143,7 +143,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.4</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
           </div>
         </div>
       </a>
@@ -210,18 +210,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
   <h1>🎙️ কথাশিল্পী — KothaShilpi Voice Studio</h1>
   <p class="sub">বাংলা ভয়েসওভার — টেক্সট লিখুন, ভয়েস বানান, ডাউনলোড করুন। Text → voice → MP3 / WAV download.</p>
-
-  <div class="note">
-    <b>ফ্রি অপশন (কোনো key লাগে না):</b> Edge TTS — Microsoft-এর ফ্রি ভয়েস সার্ভার, ডেস্কটপ অ্যাপের ফ্রি ভয়েসগুলোই
-    (নাবানিতা / প্রদীপ)। ভয়েস ফাইল (MP3) ডাউনলোড করা যায়, আর AI Video Maker-এ সরাসরি ব্যবহার করা যায়।
-    Edge-এ সংযোগ না হলে ব্রাউজার ভয়েসে <b>নিজে থেকেই</b> শোনানো হবে (শুধু শোনা যাবে, ফাইল হবে না)।
-    <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না) — এটি সবচেয়ে নির্ভরযোগ্য বিকল্প।
-    <br><b>ElevenLabs ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের ElevenLabs API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। নাম ধরে কোনো বাংলা ভয়েস নেই — তালিকা থেকে শুনে বাছতে হয়।
-    <br><b>Cartesia ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Cartesia API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। মডেল sonic-3.6, বাংলা ('bn') ভয়েস আগে দেখায়। ফ্রি ক্রেডিট দিয়ে শুরু — key নিন play.cartesia.ai থেকে।
-    <br><b>Fish Audio ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Fish Audio API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি s3-pro-free মডেলে চলে। তালিকায় আপনার নিজের ভয়েসগুলো দেখাবে — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।
-    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs / Cartesia / Fish Audio key ব্যবহার করুন।
-  </div>
-
   <div class="card">
     <h2>১. লেখা / Script — Text</h2>
     <label for="ttsText">ভয়েসওভারের লেখা (বাংলা বা English)</label>
@@ -399,6 +387,21 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     key-ও শুধু আপনার ব্রাউজারে থাকে — কোথাও পাঠানো হয় না; Cartesia ফ্রি ক্রেডিট দিয়ে শুরু, Fish Audio ফ্রি
     s3-pro-free মডেলে চলে।
   </div>
+  <!-- Phase 33: info / honest-limit boxes moved from top to bottom (text unchanged) -->
+  <section class="phase33-info" aria-label="তথ্য ও সৎ সীমা">
+    <h2>ℹ️ তথ্য ও সৎ সীমা</h2>
+    <div class="note">
+    <b>ফ্রি অপশন (কোনো key লাগে না):</b> Edge TTS — Microsoft-এর ফ্রি ভয়েস সার্ভার, ডেস্কটপ অ্যাপের ফ্রি ভয়েসগুলোই
+    (নাবানিতা / প্রদীপ)। ভয়েস ফাইল (MP3) ডাউনলোড করা যায়, আর AI Video Maker-এ সরাসরি ব্যবহার করা যায়।
+    Edge-এ সংযোগ না হলে ব্রাউজার ভয়েসে <b>নিজে থেকেই</b> শোনানো হবে (শুধু শোনা যাবে, ফাইল হবে না)।
+    <br><b>Gemini ভয়েস:</b> আপনার নিজের Gemini API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে, কোথাও পাঠানো হয় না) — এটি সবচেয়ে নির্ভরযোগ্য বিকল্প।
+    <br><b>ElevenLabs ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের ElevenLabs API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি: ১০,০০০ ক্রেডিট/মাস (~১০ মিনিট), বাণিজ্যিক ব্যবহারের লাইসেন্স নেই, ভিডিওতে "Voice: ElevenLabs" কৃতিত্ব দিতে হয়। নাম ধরে কোনো বাংলা ভয়েস নেই — তালিকা থেকে শুনে বাছতে হয়।
+    <br><b>Cartesia ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Cartesia API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। মডেল sonic-3.6, বাংলা ('bn') ভয়েস আগে দেখায়। ফ্রি ক্রেডিট দিয়ে শুরু — key নিন play.cartesia.ai থেকে।
+    <br><b>Fish Audio ভয়েস:</b> আরেকটি ফ্রি বিকল্প — আপনার নিজের Fish Audio API key লাগবে (শুধু আপনার ব্রাউজারে থাকবে)। ফ্রি s3-pro-free মডেলে চলে। তালিকায় আপনার নিজের ভয়েসগুলো দেখাবে — fish.audio-তে ভয়েস বানালে/ক্লোন করলে এখানে আসবে।
+    <br><b>সমস্যা হলে:</b> Edge TTS মাঝে মাঝে ব্রাউজার থেকে সংযোগ নেয় না — পাতাটি রিফ্রেশ করে আবার চেষ্টা করুন; না হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs / Cartesia / Fish Audio key ব্যবহার করুন।
+  </div>
+  </section>
+
 </div>
 </main>
 </div><!-- /app-layout -->

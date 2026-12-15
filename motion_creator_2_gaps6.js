@@ -55,7 +55,7 @@ mmvsStyleMatches._catLabels = {
   professional: 'Professional', layout: 'Layout Systems', ui: 'UI Motion'
 };
 if (typeof window !== 'undefined') {
-  window.MMVSVersionCheck = { isNewer: mmvsIsNewer, builtIn: 'v1.0.0', styleMatches: mmvsStyleMatches };
+  window.MMVSVersionCheck = { isNewer: mmvsIsNewer, builtIn: 'v1.1.5', styleMatches: mmvsStyleMatches };
 }
 
 /* ========================================================================
@@ -63,7 +63,7 @@ if (typeof window !== 'undefined') {
  * ====================================================================== */
 (function () {
   'use strict';
-  var BUILT_IN = 'v1.0.0';
+  var BUILT_IN = 'v1.1.5';
   var VERSION_URL = 'version.json';
 
   function showBanner(remoteVer) {
@@ -71,7 +71,7 @@ if (typeof window !== 'undefined') {
       if (document.getElementById('mmvsUpdateBanner')) return;
       var bar = document.createElement('div');
       bar.id = 'mmvsUpdateBanner';
-      bar.setAttribute('style', 'position:relative;z-index:9998;background:#78350f;color:#fde68a;font:13px/1.6 system-ui,sans-serif;padding:8px 14px;text-align:center;border-bottom:1px solid #92400e');
+      bar.setAttribute('style', 'position:relative;z-index:9998;background:#78350f;color:#fde68a;font:12.5px/1.4 system-ui,sans-serif;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;border-bottom:1px solid #92400e');
       bar.innerHTML = '🔄 <b>নতুন ভার্সন এসেছে (' + remoteVer + ')</b> — পেজটি রিফ্রেশ করুন। '
         + '<button type="button" id="mmvsUpdateRefresh" style="margin-left:8px;background:#f59e0b;color:#451a03;border:none;border-radius:6px;padding:2px 12px;font-weight:700;cursor:pointer">↻ রিফ্রেশ করুন</button>'
         + ' <button type="button" id="mmvsUpdateDismiss" style="margin-left:4px;background:transparent;border:1px solid #fbbf24;color:#fde68a;border-radius:6px;padding:1px 8px;cursor:pointer">✕</button>';

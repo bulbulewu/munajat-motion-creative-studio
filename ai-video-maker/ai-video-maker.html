@@ -157,7 +157,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.4</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
           </div>
         </div>
       </a>
@@ -223,16 +223,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
   <h1>🎬 AI Video Maker — Web</h1>
   <p class="sub">আইডিয়া / স্ক্রিপ্ট → দৃশ্য → ছবি → ভয়েস → ভিডিও (WebM/MP4) | Idea / script → scenes → images → voice → video</p>
-
-  <div class="note">
-    <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini / ElevenLabs / Cartesia / Fish Audio — নিজের ফ্রি key),
-    মিউজিক (অটো-ডাকিং — ভয়েস চললে মিউজিক নিজে থেকে কমে যায়), ক্যামেরা মোশন, ক্যাপশন স্টাইল — আর ভিডিও
-    আপনার <b>ব্রাউজারের ভেতরেই</b> বানানো হয় (Canvas + রেকর্ডিং) — কোনো সার্ভার লাগে না।
-    <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
-    আপস্কেল নেই। ভিডিও সাধারণত <b>WebM (VP9)</b> হয় — যে ব্রাউজারে MP4 রেকর্ড হয় (যেমন Safari) সেখানে MP4;
-    রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়, কখনো MP4 বলে WebM দেওয়া হয় না।
-  </div>
-
   <!-- 0. Project library (multi-project: many projects, autosave per project) -->
   <div class="card" id="projectLibraryCard">
     <h2>📁 আমার প্রজেক্টসমূহ — Project library</h2>
@@ -816,6 +806,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     মাঝে মাঝে সংযোগ নেয় না — ব্যর্থ হলে ব্রাউজার ভয়েসে শুনুন বা Gemini / ElevenLabs / Cartesia / Fish Audio ভয়েস ব্যবহার করুন।
     Pollinations-এর ফ্রি ছবি সবসময় একই চরিত্র রাখে না — নিশ্চিত চরিত্রের জন্য Flow import ব্যবহার করুন।
   </div>
+  <!-- Phase 33: info / honest-limit boxes moved from top to bottom (text unchanged) -->
+  <section class="phase33-info" aria-label="তথ্য ও সৎ সীমা">
+    <h2>ℹ️ তথ্য ও সৎ সীমা</h2>
+    <div class="note">
+    <b>এই ওয়েব সংস্করণে যা হয়:</b> ছবি (Pollinations ফ্রি / Gemini), ভয়েস (Edge ফ্রি / Gemini / ElevenLabs / Cartesia / Fish Audio — নিজের ফ্রি key),
+    মিউজিক (অটো-ডাকিং — ভয়েস চললে মিউজিক নিজে থেকে কমে যায়), ক্যামেরা মোশন, ক্যাপশন স্টাইল — আর ভিডিও
+    আপনার <b>ব্রাউজারের ভেতরেই</b> বানানো হয় (Canvas + রেকর্ডিং) — কোনো সার্ভার লাগে না।
+    <br><b>সৎ সীমা:</b> রেন্ডার <b>রিয়েল-টাইমে</b> হয় (৬০ সেকেন্ডের ভিডিও বানাতে ৬০ সেকেন্ড লাগে)। NVENC / 4K
+    আপস্কেল নেই। ভিডিও সাধারণত <b>WebM (VP9)</b> হয় — যে ব্রাউজারে MP4 রেকর্ড হয় (যেমন Safari) সেখানে MP4;
+    রেন্ডার প্যানেলে আসল ফরম্যাট দেখানো হয়, কখনো MP4 বলে WebM দেওয়া হয় না।
+  </div>
+  </section>
+
 </div>
 
   </main>

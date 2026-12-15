@@ -133,7 +133,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.4</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
           </div>
         </div>
       </a>
@@ -197,16 +197,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
   <h1>🎨 Munajat Cartoon Studio</h1>
   <p class="sub">স্কিল বাছুন → স্ক্রিপ্ট দিন → AI শট লিস্ট বানাবে → কার্টুন ভিডিও (MP4) + থাম্বনেইল + আপলোড কিট</p>
-
-  <div class="note">
-    <b>কীভাবে কাজ করে:</b> স্কিল হলো একটি ZIP প্যাকেজ — তাতে থাকে স্কিলের পরিচয় (skill.json),
-    AI-এর জন্য নির্দেশনা (instructions.md) আর রেফারেন্স লেখা। আপনার স্ক্রিপ্ট থেকে AI
-    (নিজের ফ্রি Gemini key, অথবা Claude/ChatGPT/Gemini-তে কপি-পেস্ট) দৃশ্য অনুযায়ী শট লিস্ট বানায়,
-    তারপর এই অ্যাপের নিজস্ব কার্টুন ইঞ্জিন ব্রাউজারেই ভিডিও আঁকে ও MP4 বানায়।
-    <br><b>সৎ সীমা:</b> চরিত্রগুলো সরল 2D কার্টুন (প্যারামেট্রিক আঁকা) — ছবির মতো বাস্তব নয়।
-    রেন্ডার রিয়েল-টাইমে হয় (৪৫ সেকেন্ডের ভিডিও বানাতে ৪৫ সেকেন্ড)। সবকিছু আপনার ব্রাউজারেই থাকে।
-  </div>
-
   <!-- 1. Skills library -->
   <div class="card" id="skillLibraryCard">
     <h2>১. স্কিল লাইব্রেরি — Skills library</h2>
@@ -214,13 +204,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <label class="btn" style="cursor:pointer;margin:0">⬆ স্কিল ZIP আপলোড করুন
         <input type="file" id="skillZipInput" accept=".zip,application/zip" hidden>
       </label>
-    </div>
-    <div class="note warn" style="margin-top:12px">
-      🔒 <b>নিরাপত্তা:</b> স্কিল শুধু <b>লেখা ও ছবির ফাইল</b> হতে পারে — এই অ্যাপ কোনো স্কিলের
-      কোড চালায় না। ZIP-এর ভেতরে প্রোগ্রাম ফাইল (.py, .exe, .bat, .js ইত্যাদি) বা
-      অনিরাপদ পথ (../) থাকলে স্কিলটি নেওয়া হবে না। স্কিল শুধু AI-এর প্রম্পট আর ফর্মের
-      ঘরগুলো ঠিক করে; ভিডিও আঁকে অ্যাপের নিজস্ব ইঞ্জিন। তবু অচেনা জায়গা থেকে পাওয়া
-      স্কিলের instructions পড়ে নেওয়া ভালো — AI-কে সেটাই বলা হবে।
     </div>
     <div id="skillLibrary"></div>
     <div class="status" id="libraryStatus"></div>
@@ -445,6 +428,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       ওটা খুলে নিজের মতো বদলে আবার আপলোড করা যায়।</p>
     </details>
   </div>
+  <!-- Phase 33: info / honest-limit boxes moved from top to bottom (text unchanged) -->
+  <section class="phase33-info" aria-label="তথ্য ও সৎ সীমা">
+    <h2>ℹ️ তথ্য ও সৎ সীমা</h2>
+    <div class="note">
+    <b>কীভাবে কাজ করে:</b> স্কিল হলো একটি ZIP প্যাকেজ — তাতে থাকে স্কিলের পরিচয় (skill.json),
+    AI-এর জন্য নির্দেশনা (instructions.md) আর রেফারেন্স লেখা। আপনার স্ক্রিপ্ট থেকে AI
+    (নিজের ফ্রি Gemini key, অথবা Claude/ChatGPT/Gemini-তে কপি-পেস্ট) দৃশ্য অনুযায়ী শট লিস্ট বানায়,
+    তারপর এই অ্যাপের নিজস্ব কার্টুন ইঞ্জিন ব্রাউজারেই ভিডিও আঁকে ও MP4 বানায়।
+    <br><b>সৎ সীমা:</b> চরিত্রগুলো সরল 2D কার্টুন (প্যারামেট্রিক আঁকা) — ছবির মতো বাস্তব নয়।
+    রেন্ডার রিয়েল-টাইমে হয় (৪৫ সেকেন্ডের ভিডিও বানাতে ৪৫ সেকেন্ড)। সবকিছু আপনার ব্রাউজারেই থাকে।
+  </div>
+    <div class="note warn" style="margin-top:12px">
+      🔒 <b>নিরাপত্তা:</b> স্কিল শুধু <b>লেখা ও ছবির ফাইল</b> হতে পারে — এই অ্যাপ কোনো স্কিলের
+      কোড চালায় না। ZIP-এর ভেতরে প্রোগ্রাম ফাইল (.py, .exe, .bat, .js ইত্যাদি) বা
+      অনিরাপদ পথ (../) থাকলে স্কিলটি নেওয়া হবে না। স্কিল শুধু AI-এর প্রম্পট আর ফর্মের
+      ঘরগুলো ঠিক করে; ভিডিও আঁকে অ্যাপের নিজস্ব ইঞ্জিন। তবু অচেনা জায়গা থেকে পাওয়া
+      স্কিলের instructions পড়ে নেওয়া ভালো — AI-কে সেটাই বলা হবে।
+    </div>
+  </section>
+
 </div>
   </main>
 </div>
