@@ -371,7 +371,7 @@
         '- জায়গা (set) বাছো এই তালিকা থেকে: village-home-interior, village-home-exterior,',
         '  tea-stall, school, field, mosque-exterior, city-street, night।',
         '- মুখের ভাব (expression): happy, sad, angry, surprised, neutral।',
-        '- ভঙ্গি (pose): stand, sit, walk, wave, point।',
+        '- অ্যাকশন (action): talk, walk, run, wave, laugh, sit, point, idle (পুরনো pose: stand, sit, walk, wave, point-ও চলবে)। কথা বলার দৃশ্যে talk দাও — মুখ আনুমানিকভাবে নড়বে।',
         '- ক্যামেরা (camera): static, zoom-in, zoom-out, pan-left, pan-right — বেশিরভাগ zoom-in।',
         '- শেষ দৃশ্যে গল্পের শিক্ষা বা মজার মোড়টি রাখো।'
       ].join('\n'),
@@ -624,7 +624,7 @@
     '```',
     '- set: village-home-interior | village-home-exterior | tea-stall | school | field | mosque-exterior | city-street | night',
     '- outfit: hijab | panjabi-topi | panjabi | sari | shirt-pants | school-uniform | frock | tshirt-pants',
-    '- expression: happy | sad | angry | surprised | neutral;  pose: stand | sit | walk | wave | point',
+    '- expression: happy | sad | angry | surprised | neutral;  action: talk | walk | run | wave | laugh | sit | point | idle (legacy pose also works)',
     '- camera: static | zoom-in | zoom-out | pan-left | pan-right;  timeOfDay: day | evening | night',
     '- x হলো চরিত্রের অবস্থান (0 = বাম, 1 = ডান)। একই চরিত্রের নাম/পোশাক/রঙ সব দৃশ্যে একই রাখো।',
     '- শুধু JSON দাও — ভূমিকা, ব্যাখ্যা বা কোড-বেড়া (```) দিও না।'

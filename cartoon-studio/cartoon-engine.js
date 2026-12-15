@@ -9,7 +9,9 @@
      SETS            — list of {id, label} background sets
      OUTFITS         — list of {id, label} outfits (hijab / panjabi+topi first)
      EXPRESSIONS     — happy / sad / angry / surprised / neutral
-     POSES           — stand / sit / walk / wave / point
+     POSES           — stand / sit / walk / wave / point (legacy)
+     ACTIONS         — talk / walk / run / wave / laugh / sit / point / idle
+                       (Phase 35; mouth animates while talking — approximate)
      normalizeScene(raw, index) -> clean scene object (tolerant, with defaults)
      drawFrame(ctx, W, H, scenes, timeSec, opts)
                      — draws the frame at timeSec; scenes carry .duration;
@@ -62,7 +64,14 @@
   ];
   var EXPRESSIONS = ['happy', 'sad', 'angry', 'surprised', 'neutral'];
   var POSES = ['stand', 'sit', 'walk', 'wave', 'point'];
-  var SKIN_TONES = { light: '#f2c79b', medium: '#d99e63', warm: '#c07f45', deep: '#8a5a33' };
+  /* Phase 35: character actions. pose stays as the legacy field
+     (talk/laugh/idle -> stand, run -> walk) so old scenes/projects and
+     older app versions keep rendering the same characters. */
+  var ACTIONS = ['talk', 'walk', 'run', 'wave', 'laugh', 'sit', 'point', 'idle'];
+  var ACTION_TO_POSE = { talk: 'stand', laugh: 'stand', idle: 'stand', run: 'walk',
+    walk: 'walk', wave: 'wave', sit: 'sit', point: 'point' };
+  var HAIRSTYLES = ['short', 'side-part', 'curly', 'spiky', 'bun', 'ponytail', 'braid', 'long', 'bald', 'grey'];
+  var SKIN_TONES = { fair: '#f7d7b5', light: '#f2c79b', medium: '#d99e63', warm: '#c07f45', deep: '#8a5a33', rich: '#6b4423' };
   var PALETTE = ['#0d9488', '#7c3aed', '#d97706', '#2563eb', '#db2777', '#059669', '#b45309', '#4f46e5'];
 
   /* Phase 27: visual style ("look") presets — palette grade / vignette /
@@ -148,7 +157,9 @@
   var POSE_ALIASES = {
     'দাঁড়ানো': 'stand', 'standing': 'stand',
     'বসা': 'sit', 'sitting': 'sit', 'seated': 'sit',
-    'হাঁটা': 'walk', 'walking': 'walk', 'run': 'walk', 'দৌড়': 'walk',
+    'হাঁটা': 'walk', 'walking': 'walk', 'run': 'run', 'দৌড়': 'run', 'running': 'run',
+    'কথা': 'talk', 'talking': 'talk', 'speak': 'talk',
+    'হাসা': 'laugh', 'laughing': 'laugh', 'শান্ত': 'idle',
     'হাত নাড়া': 'wave', 'waving': 'wave', 'hello': 'wave',
     'ইশারা': 'point', 'pointing': 'point', 'show': 'point'
   };
@@ -180,17 +191,34 @@
       outfit: outfit,
       age: age,
       skin: skinHex,
-      hair: oneOf(['short', 'bun', 'long', 'bald', 'grey'], raw.hair,
+      hair: oneOf(HAIRSTYLES, raw.hair,
         outfit === 'sari' ? 'bun' : (age === 'elder' ? 'grey' : 'short')),
+      hairColor: /^#[0-9a-fA-F]{6}$/.test(raw.hairColor || '') ? raw.hairColor : '',
+      color2: /^#[0-9a-fA-F]{6}$/.test(raw.color2 || '') ? raw.color2 : '',
       beard: !!raw.beard,
-      glasses: !!raw.glasses,
+      glasses: !!((raw.accessories && raw.accessories.glasses) || raw.glasses),
       cap: !!raw.cap,
+      accessories: (function () {
+        var a = (raw.accessories && typeof raw.accessories === 'object') ? raw.accessories : {};
+        return { topi: !!a.topi, tasbih: !!a.tasbih,
+          glasses: !!(a.glasses || raw.glasses), watch: !!a.watch, bag: !!a.bag };
+      })(),
       kind: oneOf(['human', 'cat', 'dog', 'bird', 'cow', 'goat', 'fish'], raw.kind, 'human'),
       skinKey: skinKey,
       expression: oneOf(EXPRESSIONS, raw.expression || raw.face || raw.mood, null)
         || pick(EXPR_ALIASES, raw.expression || raw.face || raw.mood, 'neutral'),
-      pose: oneOf(POSES, raw.pose || raw.action, null)
-        || pick(POSE_ALIASES, raw.pose || raw.action, 'stand'),
+      action: (function () {
+        var a = oneOf(ACTIONS, raw.action, null) || pick(POSE_ALIASES, raw.action, null);
+        if (a) return a;
+        var legacy = oneOf(POSES, raw.pose, null) || pick(POSE_ALIASES, raw.pose, null);
+        return legacy === 'stand' || !legacy ? 'idle' : legacy;
+      })(),
+      pose: ACTION_TO_POSE[(function () {
+        var a = oneOf(ACTIONS, raw.action, null) || pick(POSE_ALIASES, raw.action, null);
+        if (a) return a;
+        var legacy = oneOf(POSES, raw.pose, null) || pick(POSE_ALIASES, raw.pose, null);
+        return legacy === 'stand' || !legacy ? 'idle' : legacy;
+      })()] || 'stand',
       x: clamp(num(raw.x, defaultX), 0.06, 0.94),
       scale: clamp(num(raw.scale, age === 'child' ? 0.68 : 1), 0.4, 1.4),
       flip: !!raw.flip,
@@ -810,12 +838,25 @@
   }
 
   /* ---------- character ---------- */
+  /* Phase 35: approximate lip-sync mouth for a speaking character.
+     Deterministic in t (preview = scrub = render): cycles
+     open -> wide -> close -> round with a speech-like envelope.
+     Honest scope: timed to the scene/line, not to real phonemes. */
+  function mouthAt(t, seed) {
+    var shapes = ['open', 'wide', 'close', 'open', 'round', 'close', 'wide', 'open'];
+    var step = Math.floor(t / 0.14 + (seed || 0) * 3);
+    var shape = shapes[((step % shapes.length) + shapes.length) % shapes.length];
+    var env = 0.45 + 0.55 * Math.abs(Math.sin(t * 6.3 + (seed || 0) * 1.7));
+    var open = shape === 'close' ? 0.08 : shape === 'round' ? 0.55 * env : env;
+    return { open: open, shape: shape };
+  }
+
   function drawFace(ctx, cx, cy, r, ch, t) {
     var expr = ch.expression;
     var blink = (Math.sin(t * 1.7 + cx * 0.01) > 0.985) ? 0.12 : 1;
     var eyeY = cy - r * 0.08, eyeDX = r * 0.36, eyeR = r * 0.1;
     ctx.fillStyle = '#26221f';
-    if (expr === 'happy') {
+    if (expr === 'happy' || ch.action === 'laugh') {
       ctx.strokeStyle = '#26221f'; ctx.lineWidth = r * 0.07; ctx.lineCap = 'round';
       [-1, 1].forEach(function (s) {
         ctx.beginPath();
@@ -850,9 +891,26 @@
     ellipse(ctx, cx - r * 0.55, cy + r * 0.3, r * 0.17, r * 0.11, '#f28b82');
     ellipse(ctx, cx + r * 0.55, cy + r * 0.3, r * 0.17, r * 0.11, '#f28b82');
     ctx.globalAlpha = 1;
-    /* mouth */
+    /* mouth — Phase 35 lip-sync: ch._mouth = {open:0..1, shape} is set by
+       drawScene/drawCharacter while this character is speaking (timing is
+       approximate, from scene/line time — not phoneme-perfect). */
     var my = cy + r * 0.48;
-    if (expr === 'happy') {
+    if (ch._mouth && ch._mouth.open > 0.03) {
+      var mo = Math.min(1, ch._mouth.open), shape = ch._mouth.shape;
+      if (shape === 'round') {
+        ellipse(ctx, cx, my + r * 0.06, r * (0.1 + 0.08 * mo), r * (0.12 + 0.16 * mo), '#7f1d1d');
+      } else if (shape === 'wide') {
+        ctx.beginPath();
+        ctx.arc(cx, my - r * 0.1, r * (0.24 + 0.1 * mo), Math.PI * 0.1, Math.PI * 0.9);
+        ctx.closePath(); ctx.fillStyle = '#7f1d1d'; ctx.fill();
+        ctx.beginPath();
+        ctx.arc(cx, my + r * 0.08, r * 0.15, 0, Math.PI);
+        ctx.fillStyle = '#f28b82'; ctx.fill();
+      } else { /* open / close */
+        ellipse(ctx, cx, my + r * 0.05, r * 0.2, r * (0.04 + 0.2 * mo), '#7f1d1d');
+        if (mo > 0.45) ellipse(ctx, cx, my + r * 0.13, r * 0.11, r * 0.06, '#f28b82');
+      }
+    } else if (expr === 'happy') {
       ctx.beginPath();
       ctx.arc(cx, my - r * 0.08, r * 0.3, Math.PI * 0.12, Math.PI * 0.88);
       ctx.closePath();
@@ -890,20 +948,35 @@
   function drawCharacter(ctx, W, H, groundY, ch, t) {
     var unit = Math.min(W, H) / 720;
     var bodyH = H * 0.42 * ch.scale;
+    var action = ch.action || 'idle';
+    var sitting = action === 'sit';
+    var walking = action === 'walk';
+    var running = action === 'run';
+    var laughing = action === 'laugh';
     var cx = ch.x * W;
-    var sitting = ch.pose === 'sit';
-    var walking = ch.pose === 'walk';
-    var bob = walking ? Math.abs(Math.sin(t * 7)) * bodyH * 0.022 : Math.sin(t * 1.6 + cx) * bodyH * 0.006;
+    /* walk/run cross the stage over the scene (progress set by drawScene;
+       standalone previews stay centred with swinging limbs) */
+    if ((walking || running) && typeof ch._progress === 'number') {
+      var dir0 = ch.flip ? -1 : 1;
+      cx += dir0 * (clamp(ch._progress, 0, 1) - 0.5) * W * (running ? 0.58 : 0.38);
+      cx = clamp(cx, W * 0.07, W * 0.93);
+    }
+    if (action === 'talk' && !ch._mouth) ch._mouth = mouthAt(t, cx * 0.001);
+    if (laughing) ch._mouth = { open: 0.65 + 0.35 * Math.abs(Math.sin(t * 9)), shape: 'wide' };
+    var bob = running ? Math.abs(Math.sin(t * 11)) * bodyH * 0.045
+      : walking ? Math.abs(Math.sin(t * 7)) * bodyH * 0.022
+      : laughing ? Math.abs(Math.sin(t * 9)) * bodyH * 0.02
+      : Math.sin(t * 1.6 + cx) * bodyH * 0.006;
     var feetY = groundY + H * 0.055 - bob;
     if (sitting) feetY = groundY + H * 0.045;
     var headR = bodyH * 0.155;
-    var hipY = sitting ? feetY - bodyH * 0.3 : feetY - bodyH * 0.46;
+    var hipY = sitting ? feetY - bodyH * 0.3 - Math.sin(t * 1.6 + cx) * bodyH * 0.008 : feetY - bodyH * 0.46;
     var shoulderY = hipY - bodyH * 0.3;
     var headCY = shoulderY - headR * 1.12;
     var dir = ch.flip ? -1 : 1;
-    var main = ch.color, darkC = shade(main, 0.72), lightC = shade(main, 1.22);
+    var main = ch.color, darkC = shade(main, 0.72), lightC = ch.color2 || shade(main, 1.22);
     var skin = ch.skin;
-    var walkSwing = walking ? Math.sin(t * 7) : 0;
+    var walkSwing = running ? Math.sin(t * 11) : walking ? Math.sin(t * 7) : 0;
 
     /* soft shadow */
     ellipse(ctx, cx, groundY + H * 0.062, bodyH * 0.2, bodyH * 0.032, 'rgba(0,0,0,0.22)');
@@ -935,15 +1008,15 @@
       shoe(cx + bodyH * 0.16, feetY - bodyH * 0.01);
     } else if (ch.outfit === 'sari' || ch.outfit === 'frock' || ch.outfit === 'hijab' || ch.outfit === 'burqa') {
       /* garment covers legs; only feet peek out */
-      var step = walking ? walkSwing * bodyH * 0.05 : bodyH * 0.045;
+      var step = (walking || running) ? walkSwing * bodyH * (running ? 0.08 : 0.05) : bodyH * 0.045;
       shoe(cx - step, feetY);
-      shoe(cx + step, feetY - (walking ? Math.abs(walkSwing) * bodyH * 0.02 : 0));
+      shoe(cx + step, feetY - ((walking || running) ? Math.abs(walkSwing) * bodyH * 0.02 : 0));
     } else {
       var hipDX = bodyH * 0.075;
-      var swing = walking ? walkSwing * bodyH * 0.11 : 0;
+      var swing = (walking || running) ? walkSwing * bodyH * (running ? 0.17 : 0.11) : 0;
       [-1, 1].forEach(function (s) {
         var fx = cx + s * hipDX + (s > 0 ? swing : -swing);
-        var fy = feetY - (walking ? Math.max(0, s > 0 ? -walkSwing : walkSwing) * bodyH * 0.035 : 0);
+        var fy = feetY - ((walking || running) ? Math.max(0, s > 0 ? -walkSwing : walkSwing) * bodyH * (running ? 0.06 : 0.035) : 0);
         var kneeX = (cx + s * hipDX + fx) / 2 + dir * bodyH * 0.015;
         var kneeY = (hipY + fy) / 2;
         limb(cx + s * hipDX, hipY, kneeX, kneeY, bodyH * 0.085, legColor);
@@ -1085,7 +1158,23 @@
       }
     }
 
-    /* arms (sleeves + hands) — pose driven */
+    /* Phase 35 accessory: shoulder bag (strap over torso, bag at hip) */
+    if (ch.accessories && ch.accessories.bag) {
+      ctx.strokeStyle = shade(main, 0.55); ctx.lineWidth = bodyH * 0.03;
+      ctx.beginPath();
+      ctx.moveTo(cx - dir * shoulderW * 0.8, shoulderY + bodyH * 0.02);
+      ctx.lineTo(cx + dir * bodyH * 0.2, hipY + bodyH * 0.1);
+      ctx.stroke();
+      rr(ctx, cx + dir * bodyH * 0.14 - bodyH * 0.085, hipY + bodyH * 0.08,
+        bodyH * 0.17, bodyH * 0.15, bodyH * 0.03);
+      ctx.fillStyle = ch.color2 || '#92400e'; ctx.fill();
+      ctx.fillStyle = shade(ch.color2 || '#92400e', 0.75);
+      ctx.fillRect(cx + dir * bodyH * 0.14 - bodyH * 0.085, hipY + bodyH * 0.08,
+        bodyH * 0.17, bodyH * 0.05);
+      circle(ctx, cx + dir * bodyH * 0.14, hipY + bodyH * 0.15, bodyH * 0.018, '#facc15');
+    }
+
+    /* arms (sleeves + hands) — action driven (Phase 35) */
     var sleeve = ch.outfit === 'school-uniform' ? '#f8fafc'
       : ch.outfit === 'doctor-coat' ? '#f8fafc'
       : ch.outfit === 'burqa' ? shade(main, 0.55)
@@ -1102,22 +1191,72 @@
       return { x: hx, y: hy };
     }
     var idle = Math.sin(t * 1.6 + cx) * 0.05;
-    if (ch.pose === 'wave') {
-      arm(-dir, -0.28 + idle, -0.15);
+    var handL, handR;
+    if (action === 'wave') {
+      handL = arm(-dir, -0.28 + idle, -0.15);
       var waveA = dir * (2.55 + Math.sin(t * 6) * 0.35);
-      arm(dir, waveA, dir * 0.25);
-    } else if (ch.pose === 'point') {
-      arm(-dir, -0.3 + idle, -0.2);
-      arm(dir, dir * 1.5, 0);
+      handR = arm(dir, waveA, dir * 0.25);
+      if (dir < 0) { var tmpH = handL; handL = handR; handR = tmpH; }
+    } else if (action === 'point') {
+      handL = arm(-dir, -0.3 + idle, -0.2);
+      handR = arm(dir, dir * 1.5, 0);
+      if (dir < 0) { var tmpH2 = handL; handL = handR; handR = tmpH2; }
+    } else if (action === 'talk') {
+      /* alternating hand gestures while speaking */
+      var gest = Math.sin(t * 3.4 + cx * 0.01);
+      handL = arm(-1, -0.5 + gest * 0.28, -1.0 - gest * 0.25);
+      handR = arm(1, 0.5 - gest * 0.28, 1.0 + gest * 0.25);
+    } else if (laughing) {
+      var shake = Math.sin(t * 14) * 0.13;
+      handL = arm(-1, -2.3 + shake, -0.55);
+      handR = arm(1, 2.3 - shake, 0.55);
+    } else if (running) {
+      handL = arm(-1, -0.45 - walkSwing * 0.85, -1.15);
+      handR = arm(1, 0.45 + walkSwing * 0.85, 1.15);
+      /* speed lines behind the runner */
+      ctx.strokeStyle = 'rgba(100,116,139,0.55)'; ctx.lineWidth = bodyH * 0.014;
+      for (var sli = 0; sli < 3; sli++) {
+        var sly = shoulderY + bodyH * (0.05 + sli * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(cx - dir * bodyH * (0.3 + 0.06 * Math.sin(t * 11 + sli)), sly);
+        ctx.lineTo(cx - dir * bodyH * 0.52, sly);
+        ctx.stroke();
+      }
     } else if (walking) {
-      arm(-1, -0.25 - walkSwing * 0.55, -0.3);
-      arm(1, 0.25 + walkSwing * 0.55, 0.3);
+      handL = arm(-1, -0.25 - walkSwing * 0.6, -0.35);
+      handR = arm(1, 0.25 + walkSwing * 0.6, 0.35);
     } else if (sitting) {
-      arm(-1, -0.5, -0.9);
-      arm(1, 0.5, 0.9);
+      handL = arm(-1, -0.5 + idle, -0.9);
+      handR = arm(1, 0.5 - idle, 0.9);
     } else {
-      arm(-1, -0.26 + idle, -0.18);
-      arm(1, 0.26 - idle, 0.18);
+      handL = arm(-1, -0.26 + idle, -0.18);
+      handR = arm(1, 0.26 - idle, 0.18);
+    }
+    /* Phase 35 accessories on the hands: watch (left wrist), tasbih (right) */
+    if (ch.accessories && ch.accessories.watch && handL) {
+      circle(ctx, handL.x, handL.y - bodyH * 0.045, bodyH * 0.04, '#334155');
+      circle(ctx, handL.x, handL.y - bodyH * 0.045, bodyH * 0.028, '#f8fafc');
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = bodyH * 0.008;
+      ctx.beginPath();
+      ctx.moveTo(handL.x, handL.y - bodyH * 0.045);
+      ctx.lineTo(handL.x, handL.y - bodyH * 0.065);
+      ctx.moveTo(handL.x, handL.y - bodyH * 0.045);
+      ctx.lineTo(handL.x + bodyH * 0.016, handL.y - bodyH * 0.04);
+      ctx.stroke();
+    }
+    if (ch.accessories && ch.accessories.tasbih && handR) {
+      var tbX = handR.x, tbY = handR.y + bodyH * 0.085;
+      for (var tbi = 0; tbi < 14; tbi++) {
+        var ta = (tbi / 14) * Math.PI * 2;
+        circle(ctx, tbX + Math.sin(ta) * bodyH * 0.045,
+          tbY + Math.cos(ta) * bodyH * 0.07, bodyH * 0.014, '#7c2d12');
+      }
+      ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = bodyH * 0.01;
+      ctx.beginPath();
+      ctx.moveTo(tbX, tbY + bodyH * 0.07);
+      ctx.lineTo(tbX, tbY + bodyH * 0.13);
+      ctx.stroke();
+      circle(ctx, tbX, tbY + bodyH * 0.145, bodyH * 0.02, '#b45309');
     }
 
     /* neck + head */
@@ -1128,7 +1267,7 @@
     circle(ctx, cx, headCY, headR, skin);
 
     /* hair / head covering */
-    var hairColor = ch.hair === 'grey' || ch.age === 'elder' ? '#cbd5e1' : '#2b2118';
+    var hairColor = ch.hairColor || (ch.hair === 'grey' || ch.age === 'elder' ? '#cbd5e1' : '#2b2118');
     if (ch.outfit === 'hijab') {
       /* wrap around head + drape over shoulders, face left open */
       ctx.beginPath();
@@ -1160,6 +1299,53 @@
       ctx.fillStyle = hairColor;
       ctx.fillRect(cx - headR * 0.99, headCY - headR * 0.3, headR * 0.16, headR * 0.42);
       ctx.fillRect(cx + headR * 0.83, headCY - headR * 0.3, headR * 0.16, headR * 0.42);
+    } else if (ch.hair === 'curly') {
+      ctx.fillStyle = hairColor;
+      for (var cui = 0; cui < 9; cui++) {
+        var cua = Math.PI * (0.95 + cui * 0.14);
+        circle(ctx, cx + Math.cos(cua) * headR * 0.82,
+          headCY - headR * 0.18 + Math.sin(cua) * headR * 0.82, headR * 0.34, hairColor);
+      }
+      circle(ctx, cx, headCY - headR * 0.78, headR * 0.42, hairColor);
+    } else if (ch.hair === 'spiky') {
+      ctx.fillStyle = hairColor;
+      for (var spi = -3; spi <= 3; spi++) {
+        poly(ctx, [[cx + spi * headR * 0.27 - headR * 0.16, headCY - headR * 0.62],
+          [cx + spi * headR * 0.27 + headR * 0.16, headCY - headR * 0.62],
+          [cx + spi * headR * 0.3, headCY - headR * (1.25 - Math.abs(spi) * 0.09)]], hairColor);
+      }
+      ctx.beginPath();
+      ctx.arc(cx, headCY - headR * 0.3, headR * 0.98, Math.PI, 0);
+      ctx.closePath(); ctx.fill();
+    } else if (ch.hair === 'side-part' || ch.hair === 'ponytail' || ch.hair === 'braid') {
+      if (ch.hair === 'ponytail') {
+        ctx.strokeStyle = hairColor; ctx.lineWidth = headR * 0.42; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx + headR * 0.72, headCY - headR * 0.72);
+        ctx.quadraticCurveTo(cx + headR * 1.25, headCY + headR * 0.2, cx + headR * 1.05, headCY + headR * 1.15);
+        ctx.stroke();
+        circle(ctx, cx + headR * 0.74, headCY - headR * 0.74, headR * 0.2, '#f472b6');
+      }
+      if (ch.hair === 'braid') {
+        for (var bri = 0; bri < 5; bri++) {
+          circle(ctx, cx + headR * (1.02 - bri * 0.05), headCY + headR * (0.05 + bri * 0.34),
+            headR * (0.26 - bri * 0.025), hairColor);
+        }
+        circle(ctx, cx + headR * 0.82, headCY + headR * 1.78, headR * 0.13, '#f472b6');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, headCY - headR * 0.16, headR * 1.0, Math.PI * 0.98, Math.PI * 2.02);
+      ctx.quadraticCurveTo(cx + headR * 0.55, headCY - headR * 0.95, cx - headR * 0.15, headCY - headR * 0.6);
+      ctx.quadraticCurveTo(cx - headR * 0.7, headCY - headR * 0.72, cx - headR, headCY - headR * 0.16);
+      ctx.closePath();
+      ctx.fillStyle = hairColor; ctx.fill();
+      if (ch.hair === 'side-part') {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = headR * 0.06;
+        ctx.beginPath();
+        ctx.moveTo(cx - headR * 0.42, headCY - headR * 1.02);
+        ctx.quadraticCurveTo(cx - headR * 0.1, headCY - headR * 0.72, cx + headR * 0.3, headCY - headR * 0.66);
+        ctx.stroke();
+      }
     } else if (ch.hair === 'bun' || ch.outfit === 'sari') {
       circle(ctx, cx + headR * 0.72, headCY - headR * 0.78, headR * 0.34, hairColor);
       ctx.beginPath();
@@ -1205,6 +1391,18 @@
       ctx.fillStyle = darkC; ctx.fill();
       ellipse(ctx, cx + dir * headR * 0.95, headCY - headR * 0.34, headR * 0.55, headR * 0.14, darkC);
       circle(ctx, cx, headCY - headR * 1.22, headR * 0.13, lightC);
+    }
+
+    if (ch.accessories && ch.accessories.topi && ch.outfit !== 'panjabi-topi'
+        && ch.outfit !== 'hijab' && ch.outfit !== 'burqa') {
+      /* টুপি accessory on any outfit */
+      ctx.beginPath();
+      ctx.arc(cx, headCY - headR * 0.28, headR * 0.92, Math.PI, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#f8fafc'; ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = headR * 0.06; ctx.stroke();
+      ctx.fillStyle = ch.color2 || '#e2e8f0';
+      ctx.fillRect(cx - headR * 0.92, headCY - headR * 0.34, headR * 1.84, headR * 0.13);
     }
 
     if (ch.beard || ch.age === 'elder') {
@@ -1473,8 +1671,20 @@
     ctx.translate(-W / 2, -H / 2);
 
     var groundY = drawSet(ctx, W, H, scene);
+    /* Phase 35: who is speaking right now (dialogue lines share scene
+       time in order) — that character's mouth animates; a 'talk' action
+       character always animates. Timing is approximate by design. */
+    var speaker = '';
+    if (scene.dialogue.length) {
+      var perLine = scene.duration / scene.dialogue.length;
+      var lineIdx = Math.min(scene.dialogue.length - 1, Math.floor(localT / perLine));
+      speaker = scene.dialogue[lineIdx].speaker || '';
+    }
     var anchors = {};
-    scene.characters.forEach(function (ch) {
+    scene.characters.forEach(function (ch, ci) {
+      ch._progress = p;
+      ch._mouth = (ch.action === 'talk' || (speaker && ch.name === speaker))
+        ? mouthAt(localT, ci + 1) : null;
       anchors[ch.name] = (ch.kind && ch.kind !== 'human')
         ? drawAnimal(ctx, W, H, groundY, ch, localT + scene.index * 3.7)
         : drawCharacter(ctx, W, H, groundY, ch, localT + scene.index * 3.7);
@@ -1542,10 +1752,15 @@
   /* Phase 27: draw one character (human or animal) standing at groundY —
      used for library previews and the thumbnail maker. chRaw is a raw
      character object; it is normalized here. */
-  function drawCharacterAt(ctx, W, H, groundY, chRaw, t) {
+  function drawCharacterAt(ctx, W, H, groundY, chRaw, t, opts) {
     var ch = normalizeCharacter(chRaw, 0, 1);
     if (chRaw && typeof chRaw.x === 'number') ch.x = clamp(chRaw.x, 0.02, 0.98);
     if (chRaw && typeof chRaw.scale === 'number') ch.scale = clamp(chRaw.scale, 0.2, 2.2);
+    /* Phase 35: scene progress (walk/run crossing) + speaking mouth */
+    if (opts && typeof opts.progress === 'number') ch._progress = clamp(opts.progress, 0, 1);
+    else if (chRaw && typeof chRaw._progress === 'number') ch._progress = chRaw._progress;
+    if (opts && opts.speaking) ch._mouth = mouthAt(t || 0, 1);
+    else if (chRaw && chRaw._mouth) ch._mouth = chRaw._mouth;
     return (ch.kind !== 'human')
       ? drawAnimal(ctx, W, H, groundY, ch, t || 0)
       : drawCharacter(ctx, W, H, groundY, ch, t || 0);
@@ -1590,6 +1805,7 @@
 
   global.MunajatCartoon = {
     SETS: SETS, OUTFITS: OUTFITS, EXPRESSIONS: EXPRESSIONS, POSES: POSES,
+    ACTIONS: ACTIONS, HAIRSTYLES: HAIRSTYLES, mouthAt: mouthAt,
     SKIN_TONES: SKIN_TONES, PALETTE: PALETTE, LOOKS: LOOKS,
     normalizeScene: normalizeScene,
     normalizeCharacter: normalizeCharacter,

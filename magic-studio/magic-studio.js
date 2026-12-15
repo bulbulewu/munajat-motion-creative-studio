@@ -17,6 +17,7 @@
   var TTS = window.MunajatTTS;
   var DATA = window.CS2Data;
   var P34 = window.MunajatP34;
+  var P35 = window.MunajatP35;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -144,6 +145,12 @@
       sfxVolume: 70,
       wordCaption: { on: true, preset: 'karaoke' },
       brandKitId: '',
+      /* Phase 35: cinema overlays (preview+render) + safe-zone (preview only) */
+      cinema: { letterbox: false, grain: false, vignette: false, leak: false, intensity: 60 },
+      safeZone: { on: false, platform: 'reels' },
+      /* Phase 35 (worker 2): AI-ad headline/price/CTA (optional, old
+         projects gain empty defaults; scenes carry elements/cutout) */
+      ad: { headline: '', price: '', oldPrice: '', offer: '', cta: '' },
       render: { format: tpl.format, res: '1080', fps: '30' },
       thumb: { size: '1280x720', text: '', text1: '', text2: '', highlight: '',
         template: 'bold-bottom', fontScale: 100, textColor: '#fde047',
@@ -189,7 +196,7 @@
     if (!data || typeof data !== 'object') return data;
     var base = defaultProject(data.name, data.template);
     Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
-    ['voice', 'music', 'render', 'thumb', 'kit', 'captionStyle', 'wordCaption'].forEach(function (k) {
+    ['voice', 'music', 'render', 'thumb', 'kit', 'captionStyle', 'wordCaption', 'cinema', 'safeZone', 'ad'].forEach(function (k) {
       if (!data[k] || typeof data[k] !== 'object') data[k] = base[k];
       else Object.keys(base[k]).forEach(function (sub) {
         if (data[k][sub] === undefined) data[k][sub] = base[k][sub];
@@ -339,13 +346,17 @@
   /* ================= my characters (shared with CS2) ================= */
   function normalizeCastChar(c) {
     c = c || {};
-    return {
+    var out = {
       name: c.name || 'চরিত্র', outfit: c.outfit || 'panjabi-topi',
       age: c.age || 'adult', skinKey: c.skinKey || c.skin || 'medium',
       hair: c.hair || 'short', beard: !!c.beard, glasses: !!c.glasses, cap: !!c.cap,
       kind: c.kind || 'human', color: c.color || '#0d9488',
       scale: typeof c.scale === 'number' ? c.scale : (c.age === 'child' ? 0.68 : 1)
     };
+    /* Phase 35 builder depth (skin/hairColor/color2/accessories);
+       old saved characters gain safe defaults, nothing is lost. */
+    if (P35) Object.assign(out, P35.charExtras(c));
+    return out;
   }
   function myCharacters() {
     try {
@@ -691,6 +702,8 @@
       ch.name = name;
       var firstLine = dialogue.filter(function (d) { return d.speaker === name; })[0];
       ch.expression = firstLine ? expressionFromText(firstLine.text) : 'neutral';
+      /* Phase 35: speakers talk (mouth animates), others stand calm */
+      ch.action = firstLine ? 'talk' : 'idle';
       ch.pose = 'stand';
       ch.x = names.length <= 1 ? 0.5 : 0.26 + (0.48 * i) / Math.max(1, Math.min(names.length, 4) - 1);
       ch.flip = i % 2 === 1;
@@ -933,6 +946,8 @@
     return (P.scenes || []).reduce(function (s, sc) { return s + (sc.duration || 4); }, 0);
   }
   function outputSize(format, res) {
+    /* Phase 35: shared sizes incl. 4:5 (1080x1350) + 21:9 (2520x1080) */
+    if (P35) return P35.outputSize(format, res);
     var long = res === '720' ? 1280 : 1920;
     var short = res === '720' ? 720 : 1080;
     if (format === '9:16') return [short, long];
@@ -1061,7 +1076,11 @@
     var kit = opts.brand === false ? null : brandKit();
     if (kit && P.scenes.length && opts.brandPhase !== false
         && P34.drawBrandPhase(ctx, W, H, kit, t, scenesTotal(),
-          function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); })) return;
+          function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); })) {
+      if (P35 && opts.cinema !== false) P35.drawCinema(ctx, W, H, P.cinema, t);
+      if (P35 && opts.safeZone) P35.drawSafeZone(ctx, W, H, (P.safeZone || {}).platform);
+      return;
+    }
     if (kit && opts.brandPhase !== false) t = Math.max(0, t - introDur());
     if (!P.scenes.length) {
       ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, W, H);
@@ -1088,8 +1107,15 @@
       var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
       ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, W, H);
       ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2, dw, dh);
+      var dlg = sc.dialogue || [];
+      var speaker = dlg.length
+        ? (dlg[Math.min(dlg.length - 1, Math.floor(at.local / (sc.duration / dlg.length)))] || {}).speaker
+        : '';
       sc.characters.forEach(function (ch) {
-        ENGINE.drawCharacterAt(ctx, W, H, H * 0.88, ch, at.local);
+        ENGINE.drawCharacterAt(ctx, W, H, H * 0.88, ch, at.local, {
+          progress: sc.duration ? at.local / sc.duration : 0,
+          speaking: ch.action === 'talk' || (speaker && ch.name === speaker)
+        });
       });
       ENGINE.applyLook(ctx, W, H, P.style);
     } else {
@@ -1098,6 +1124,19 @@
       ENGINE.drawScene(ctx, W, H, sc, at.local,
         { subtitles: false, caption: false, look: P.style });
       ENGINE.applyLook(ctx, W, H, P.style);
+    }
+    /* Phase 35 (worker 2): transparent cutout (background-removed photo)
+       sits over the scene, contain-fitted; same path preview + render */
+    if (raw.cutoutImage && opts.cutout !== false) {
+      var cut = bgImageFor({ bgImage: raw.cutoutImage });
+      if (cut) {
+        var cs2 = Math.min(W * 0.86 / cut.naturalWidth, H * 0.60 / cut.naturalHeight);
+        var cw2 = cut.naturalWidth * cs2, ch2 = cut.naturalHeight * cs2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(2,6,23,0.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+        ctx.drawImage(cut, (W - cw2) / 2, H * 0.54 - ch2 / 2, cw2, ch2);
+        ctx.restore();
+      }
     }
     var line = captionLineAt(raw, at.local);
     var cap = line ? line.text : '';
@@ -1118,16 +1157,43 @@
       P34.drawBrandOverlay(ctx, W, H, kit,
         function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); });
     }
+    /* Phase 35 (worker 2): comic/card elements for this scene — same
+       draw path in preview and render; the editing outline is only
+       passed by the preview (opts.selectedElementId). */
+    if (P35 && raw.elements && raw.elements.length) {
+      P35.drawElements(ctx, W, H, raw.elements, at.local,
+        { selectedId: opts.selectedElementId || '' });
+    }
+    /* Phase 35: cinema overlays in preview AND render; safe-zone guides
+       only when the preview explicitly asks (never render/snapshot). */
+    if (P35 && opts.cinema !== false) P35.drawCinema(ctx, W, H, P.cinema, t);
+    if (P35 && opts.safeZone) P35.drawSafeZone(ctx, W, H, (P.safeZone || {}).platform);
+  }
+  /* Phase 35: PNG snapshot of the current frame at render resolution */
+  function snapshotFrame() {
+    var size = outputSize(P.render.format || P.format, P.render.res || '1080');
+    return P35.snapshotFrame(function (ctx, W, H) {
+      drawMagicFrame(ctx, W, H, player.t, { subtitles: P.subtitles, watermark: P.watermark });
+    }, size[0], size[1], safeFileName(P.name, 'magic') + '-frame.png');
   }
   function drawPreviewFrame(t) {
     var canvas = $('previewCanvas');
     var size = outputSize(P.format, '720');
     if (canvas.width !== size[0] || canvas.height !== size[1]) {
       canvas.width = size[0]; canvas.height = size[1];
-      canvas.style.maxWidth = P.format === '16:9' ? '640px' : '400px';
+      canvas.style.maxWidth = (P35 && P35.isWide(P.format)) ? '640px' : '400px';
     }
     drawMagicFrame(canvas.getContext('2d'), canvas.width, canvas.height, t,
-      { subtitles: P.subtitles, watermark: P.watermark });
+      { subtitles: P.subtitles, watermark: P.watermark,
+        safeZone: !!(P.safeZone && P.safeZone.on),
+        selectedElementId: selectedElementId });
+    /* element editor follows the scene under the playhead */
+    var curIdx = P.scenes.length
+      ? sceneAtTime(Math.min(Math.max(0, t - introDur()), Math.max(0, scenesTotal() - 0.01))).idx : -1;
+    if (curIdx !== lastElementSceneIdx) {
+      lastElementSceneIdx = curIdx;
+      if (elementEditorUI) elementEditorUI.refresh();
+    }
     var total = totalWithBrand();
     $('playTime').textContent = bnNum(t.toFixed(1)) + ' / ' + bnNum(total.toFixed(1)) + ' সেকেন্ড';
     if (total > 0) $('scrub').value = Math.round(t / total * 1000);
@@ -1233,8 +1299,9 @@
           + selectOptions(ENGINE.OUTFITS, ch.outfit) + '</select></div>'
           + '<div><label>মুখের ভাব</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="expression">'
           + selectOptions(ENGINE.EXPRESSIONS, ch.expression || 'neutral', function (e) { return EXPR_LABELS[e]; }) + '</select></div>'
-          + '<div><label>ভঙ্গি</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="pose">'
-          + selectOptions(ENGINE.POSES, ch.pose || 'stand', function (e) { return POSE_LABELS[e]; }) + '</select></div>'
+          + '<div><label>অ্যাকশন</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="action">'
+          + (P35 ? P35.actionOptions(ch.action || ch.pose) : selectOptions(ENGINE.POSES, ch.pose || 'stand', function (e) { return POSE_LABELS[e]; }))
+          + '</select></div>'
           + '<div style="align-self:end"><button type="button" class="btn red sm" data-scene-char-del="' + i + ':' + ci + '">চরিত্র সরান</button></div>'
           + '</div>';
       }).join('');
@@ -1288,11 +1355,22 @@
         + (sc.bgImage ? '<button type="button" class="btn red sm" data-img-remove="' + i + '">ছবি সরিয়ে কার্টুনে ফিরুন</button>' : '')
         + '</div>'
         + (sc.bgImage ? '<img class="scene-img" alt="দৃশ্য ' + bnNum(i + 1) + '-এর ছবি" src="' + sc.bgImage + '">' : '')
+        + (sc.cutoutImage
+          ? '<div class="btnrow" style="align-items:center"><span class="pill ok">✂️ কাটআউট বসানো (ব্যাকগ্রাউন্ড সরানো ছবি)</span>'
+            + '<button type="button" class="btn red sm" data-cutout-remove="' + i + '">কাটআউট সরান</button></div>'
+            + '<img class="scene-img" alt="দৃশ্য ' + bnNum(i + 1) + '-এর কাটআউট" src="' + sc.cutoutImage + '">'
+          : '')
+        + ((sc.elements && sc.elements.length)
+          ? '<div class="muted">🧩 এই দৃশ্যে ' + bnNum(sc.elements.length) + 'টি এলিমেন্ট আছে (প্রিভিউতে টেনে সাজান)।</div>' : '')
         + '<div class="status" id="imgStatus-' + i + '">' + esc(sc.imageNote || '') + '</div>'
         + '</div>';
     }).join('');
+    refreshBgSceneOptions();
   }
-  function downscaleImageToDataUrl(blob, maxDim) {
+  function refreshBgSceneOptions() {
+    if (bgRemoverUI) bgRemoverUI.refreshScenes();
+  }
+  function downscaleImageToDataUrl(blob, maxDim, preserveAlpha) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(blob);
       var im = new Image();
@@ -1304,10 +1382,10 @@
           var cv = document.createElement('canvas');
           cv.width = cw; cv.height = chh;
           var cx = cv.getContext('2d');
-          cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, chh);
+          if (!preserveAlpha) { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, cw, chh); }
           cx.drawImage(im, 0, 0, cw, chh);
           URL.revokeObjectURL(url);
-          resolve(cv.toDataURL('image/jpeg', 0.85));
+          resolve(preserveAlpha ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.85));
         } catch (e) { URL.revokeObjectURL(url); reject(e); }
       };
       im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('ছবিটি পড়া যায়নি।')); };
@@ -1327,6 +1405,21 @@
       img.src = dataUrl;
       drawPreviewFrame(player.t);
       setStatus('imgStatus-' + i, '✅ ' + note, 'ok');
+    });
+  }
+  /* Phase 35 (worker 2): background-removed cutout into a scene */
+  function setSceneCutout(i, blob) {
+    if (!P.scenes[i]) return Promise.reject(new Error('আগে দৃশ্য বানান, তারপর কাটআউট বসান।'));
+    return downscaleImageToDataUrl(blob, 960, true).then(function (dataUrl) {
+      P.scenes[i].cutoutImage = dataUrl;
+      autosave();
+      renderSceneList();
+      player.t = sceneStartTime(i) + 0.4;
+      var img = new Image();
+      img.onload = function () { drawPreviewFrame(player.t); };
+      img.src = dataUrl;
+      drawPreviewFrame(player.t);
+      return 'কাটআউট দৃশ্য ' + bnNum(i + 1) + '-এ বসেছে — প্রিভিউতে দেখুন।';
     });
   }
   var GEMINI_IMAGE_MODEL = 'gemini-2.5-flash-image';
@@ -1790,14 +1883,27 @@
       });
       prep = Promise.all(jobs);
     }
+    /* Phase 35 (worker 2): suspended AudioContext stalls the muxer
+       (empty recording) — resume; if still blocked, drop audio and
+       label the result honestly instead of failing empty. */
+    var audioDropped = false;
     return prep.then(function () {
+      return audioCtx ? Promise.race([audioCtx.resume().catch(function () {}),
+        new Promise(function (rs) { setTimeout(rs, 800); })]) : null;
+    }).then(function () {
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioDropped = true;
+        stream.getAudioTracks().forEach(function (tr) { stream.removeTrack(tr); });
+      }
       var mime = '';
       ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
         .forEach(function (m) {
           if (!mime && window.MediaRecorder && MediaRecorder.isTypeSupported(m)) mime = m;
         });
       if (!mime) throw new Error('এই ব্রাউজারে ভিডিও রেকর্ডিং চলে না (MediaRecorder নেই)।');
-      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+      var bitrate = Math.round(Math.max(8000000,
+        Math.min(24000000, opts.W * opts.H * (opts.fps || 30) * 0.14)));
+      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
       var done = new Promise(function (resolve) { rec.onstop = resolve; });
@@ -1835,10 +1941,12 @@
         var rawExt = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
         if (opts.onProgress) opts.onProgress(100);
         return transcodeToMp4(raw, opts.fps).then(function (mp4) {
-          return { blob: mp4, ext: 'mp4', note: 'আসল MP4 (H.264 + AAC)' };
+          return { blob: mp4, ext: 'mp4', note: 'আসল MP4 (H.264 + AAC)'
+            + (audioDropped ? ' — ⚠️ ব্রাউজার অডিও ব্লক করায় ভিডিওটি নীরব হয়েছে; পেজে ক্লিক করে আবার রেন্ডার করলে ভয়েস/গান আসবে' : '') };
         }).catch(function (err) {
           return { blob: raw, ext: rawExt,
-            note: 'MP4 রূপান্তর হয়নি (' + err.message + ') — তাই আসল ফরম্যাটেই দেওয়া হলো: ' + rawExt.toUpperCase() };
+            note: 'MP4 রূপান্তর হয়নি (' + err.message + ') — তাই আসল ফরম্যাটেই দেওয়া হলো: ' + rawExt.toUpperCase()
+              + (audioDropped ? ' — ⚠️ ব্রাউজার অডিও ব্লক করায় ভিডিওটি নীরব হয়েছে' : '') };
         });
       });
     });
@@ -1890,19 +1998,34 @@
       total = total + introDur() + outroDur();
       var size = outputSize(P.render.format, P.render.res);
       setStatus('renderStatus', 'রেন্ডার হচ্ছে… ' + bnNum(total.toFixed(1))
-        + ' সেকেন্ডের ভিডিও রিয়েল-টাইমে বানানো হচ্ছে (' + size[0] + '×' + size[1] + ')।', 'busy');
-      var canvas = document.createElement('canvas');
-      return recordVideo({
-        canvas: canvas, W: size[0], H: size[1], duration: total,
-        fps: parseInt(P.render.fps, 10) || 30,
-        draw: function (ctx, t) {
-          drawMagicFrame(ctx, size[0], size[1], t,
-            { subtitles: P.subtitles, watermark: P.watermark });
-        },
-        voiceBlob: voiceBlob, voiceDelay: introDur(), musicId: P.music.track,
-        voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
-        sfxEvents: sfxEvents, sfxVolume: P.sfxVolume,
-        onProgress: function (pc) { $('renderProgress').value = pc; }
+        + ' সেকেন্ডের ভিডিও রিয়েল-টাইমে বানানো হচ্ছে (' + size[0] + '×' + size[1]
+        + ', ' + bnNum(parseInt(P.render.fps, 10) || 30) + 'fps) — ট্যাবটা সামনে রাখুন।', 'busy');
+      var attempt = function (sz) {
+        return recordVideo({
+          canvas: document.createElement('canvas'), W: sz[0], H: sz[1], duration: total,
+          fps: parseInt(P.render.fps, 10) || 30,
+          draw: function (ctx, t) {
+            drawMagicFrame(ctx, sz[0], sz[1], t,
+              { subtitles: P.subtitles, watermark: P.watermark });
+          },
+          voiceBlob: voiceBlob, voiceDelay: introDur(), musicId: P.music.track,
+          voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
+          sfxEvents: sfxEvents, sfxVolume: P.sfxVolume,
+          onProgress: function (pc) { $('renderProgress').value = pc; }
+        });
+      };
+      return attempt(size).catch(function () {
+        return attempt(size); /* one plain retry on flaky capture */
+      }).catch(function (err) {
+        /* Phase 35 (worker 2): 1440p empty on weak devices -> 1080p retry, labelled */
+        if (String(P.render.res) !== '1440') throw err;
+        var fb = outputSize(P.render.format, '1080');
+        setStatus('renderStatus', '⚠️ 1440p এই ডিভাইসে রেকর্ড হয়নি — 1080p (' + fb[0]
+          + '×' + fb[1] + ')-তে আবার বানানো হচ্ছে…', 'busy');
+        return attempt(fb).then(function (result) {
+          result.note = '1440p এই ডিভাইসে রেকর্ড হয়নি বলে 1080p-তে বানানো হয়েছে — ' + result.note;
+          return result;
+        });
       }).then(function (result) {
         P.scenes.forEach(function (sc, i) { sc.duration = savedDurations[i]; });
         return result;
@@ -2103,7 +2226,7 @@
       var idx = Math.min(th.sceneIdx || 0, P.scenes.length - 1);
       var start = sceneStartTime(idx);
       drawMagicFrame(ctx, W, H, start + Math.min(0.4, (P.scenes[idx].duration || 4) / 2),
-        { subtitles: false, logo: false, brandPhase: false });
+        { subtitles: false, logo: false, brandPhase: false, cinema: false });
     } else if (th.bgMode === 'gradient') {
       var g = THUMB_GRADIENTS.filter(function (x) { return x.id === th.bgGradient; })[0]
         || THUMB_GRADIENTS[0];
@@ -2270,6 +2393,7 @@
     $('custBeard').checked = custChar.beard;
     $('custCap').checked = custChar.cap;
     renderCustSwatches();
+    if (builderExtrasUI) builderExtrasUI.refresh();
     drawCustPreview();
   }
   function renderCustSwatches() {
@@ -2291,6 +2415,7 @@
     custChar.hair = $('custHair').value;
     custChar.age = $('custAge').value;
     custChar.glasses = $('custGlasses').checked;
+    if (custChar.accessories) custChar.accessories.glasses = custChar.glasses;
     custChar.beard = $('custBeard').checked;
     custChar.cap = $('custCap').checked;
     custChar.scale = custChar.age === 'child' ? 0.68 : 1;
@@ -2311,7 +2436,7 @@
     var sc = P.scenes[idx];
     if (sc.characters.length >= 5) return -2;
     var copy = normalizeCastChar(clone(ch));
-    copy.expression = 'neutral'; copy.pose = 'stand';
+    copy.expression = 'neutral'; copy.pose = 'stand'; copy.action = 'idle';
     copy.x = 0.2 + sc.characters.length * 0.18;
     copy.flip = sc.characters.length % 2 === 1;
     sc.characters.push(copy);
@@ -2489,9 +2614,270 @@
 
   var voiceCleanupUI = null;
   var brandKitUIs = [];
+  var frameToolsUI = null;
+  var builderExtrasUI = null;
   function refreshP34UIs() {
     brandKitUIs.forEach(function (ui) { if (ui) ui.refresh(); });
     if (voiceCleanupUI) voiceCleanupUI.refresh();
+    if (frameToolsUI) frameToolsUI.refresh();
+    if (elementEditorUI) elementEditorUI.refresh();
+    if (bgRemoverUI) bgRemoverUI.refreshScenes();
+  }
+  function mountP35UIs() {
+    if (!P35) return;
+    if (!frameToolsUI && $('p35FrameTools')) {
+      frameToolsUI = P35.mountFrameTools($('p35FrameTools'), {
+        getState: function () {
+          if (!P) return { cinema: P35.normalizeCinema(null), safe: P35.normalizeSafe(null) };
+          if (!P.cinema) P.cinema = P35.normalizeCinema(null);
+          if (!P.safeZone) P.safeZone = P35.normalizeSafe(null);
+          return { cinema: P.cinema, safe: P.safeZone };
+        },
+        onChange: function () { autosave(); drawPreviewFrame(player.t); },
+        onSnapshot: function () { return snapshotFrame(); }
+      });
+    }
+    mountP35Worker2UIs();
+    if (!builderExtrasUI && $('custExtras')) {
+      builderExtrasUI = P35.mountBuilderExtras($('custExtras'), {
+        getChar: function () { return custChar; },
+        onChange: function () {
+          if (custChar) {
+            $('custHair').value = custChar.hair;
+            $('custGlasses').checked = !!custChar.glasses;
+            renderCustSwatches();
+          }
+          drawCustPreview();
+        }
+      });
+    }
+  }
+  /* ================= Phase 35 worker 2: elements / bg / ad ================= */
+  var selectedElementId = '';
+  var lastElementSceneIdx = -1;
+  var elementEditorUI = null;
+  var bgRemoverUI = null;
+  var adWired = false;
+  function currentSceneIdx() {
+    if (!P || !P.scenes.length) return -1;
+    return sceneAtTime(Math.min(Math.max(0, player.t - introDur()),
+      Math.max(0, scenesTotal() - 0.01))).idx;
+  }
+  function currentSceneElements() {
+    var i = currentSceneIdx();
+    if (i < 0) return [];
+    var sc = P.scenes[i];
+    if (!Array.isArray(sc.elements)) sc.elements = [];
+    return sc.elements;
+  }
+  function mountP35Worker2UIs() {
+    if (!P35) return;
+    if (!elementEditorUI && $('p35Elements')) {
+      elementEditorUI = P35.mountElementEditor($('p35Elements'), {
+        title: '🧩 কমিক ও কার্ড এলিমেন্ট (বর্তমান দৃশ্যে)',
+        getElements: currentSceneElements,
+        getSelectedId: function () { return selectedElementId; },
+        setSelectedId: function (id) { selectedElementId = id || ''; },
+        onChange: function () { autosave(); drawPreviewFrame(player.t); }
+      });
+      wireElementDrag();
+    }
+    if (!bgRemoverUI && $('p35BgRemover')) {
+      bgRemoverUI = P35.mountBgRemover($('p35BgRemover'), {
+        useLabel: '🎬 দৃশ্যে বসান',
+        getSceneOptions: function () {
+          return (P ? P.scenes : []).map(function (sc, i) {
+            return { value: String(i), label: 'দৃশ্য ' + bnNum(i + 1) };
+          });
+        },
+        onUseScene: function (blob, sceneValue) {
+          var i = parseInt(sceneValue, 10);
+          if (isNaN(i)) i = currentSceneIdx();
+          return setSceneCutout(i, blob);
+        }
+      });
+    }
+    if (!adWired && $('btnGeminiAd')) { adWired = true; wireAd(); }
+  }
+  /* Drag / resize elements directly on the preview stage. Coordinates
+     are frame fractions, so preview and render agree at any size. */
+  function wireElementDrag() {
+    var canvas = $('previewCanvas');
+    if (!canvas || canvas._p35DragWired) return;
+    canvas._p35DragWired = true;
+    canvas.style.touchAction = 'none';
+    var drag = null;
+    function pos(ev) {
+      var r = canvas.getBoundingClientRect();
+      return {
+        fx: (ev.clientX - r.left) / Math.max(1, r.width),
+        fy: (ev.clientY - r.top) / Math.max(1, r.height)
+      };
+    }
+    canvas.addEventListener('pointerdown', function (ev) {
+      if (!P || !P.scenes.length) return;
+      var p = pos(ev);
+      var list = currentSceneElements();
+      var sel = list.filter(function (e) { return e.id === selectedElementId; })[0];
+      if (sel && P35.elementHandleAt(sel, p.fx, p.fy, canvas.width, canvas.height)) {
+        drag = { mode: 'resize', el: sel, startScale: sel.scale || 1,
+          startDist: Math.max(0.02, Math.hypot(p.fx - sel.x, p.fy - sel.y)) };
+      } else {
+        var hit = P35.elementAt(list, p.fx, p.fy, canvas.width, canvas.height);
+        if (!hit) {
+          if (selectedElementId) {
+            selectedElementId = '';
+            if (elementEditorUI) elementEditorUI.refresh();
+            drawPreviewFrame(player.t);
+          }
+          return;
+        }
+        var real = list.filter(function (e) { return e.id === hit.id; })[0];
+        selectedElementId = real.id;
+        drag = { mode: 'move', el: real, dx: real.x - p.fx, dy: real.y - p.fy };
+        if (elementEditorUI) elementEditorUI.refresh();
+      }
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      ev.preventDefault();
+      drawPreviewFrame(player.t);
+    });
+    canvas.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var p = pos(ev);
+      if (drag.mode === 'move') {
+        drag.el.x = Math.max(0.03, Math.min(0.97, p.fx + drag.dx));
+        drag.el.y = Math.max(0.03, Math.min(0.97, p.fy + drag.dy));
+      } else {
+        var d = Math.max(0.02, Math.hypot(p.fx - drag.el.x, p.fy - drag.el.y));
+        drag.el.scale = Math.max(0.3, Math.min(2.6, drag.startScale * d / drag.startDist));
+      }
+      drawPreviewFrame(player.t);
+    });
+    function endDrag() {
+      if (!drag) return;
+      drag = null;
+      autosave();
+      if (elementEditorUI) elementEditorUI.refresh();
+      drawPreviewFrame(player.t);
+    }
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+  }
+  /* ---- AI ad from prompt ---- */
+  function adFormValues() {
+    return {
+      prompt: $('adPrompt').value.trim(),
+      format: $('adFormat').value || P.format || '9:16',
+      duration: Math.max(10, Math.min(120, parseInt($('adDuration').value, 10) || 30))
+    };
+  }
+  function applyAd(ad, form) {
+    P.template = 'product-promo';
+    if (!P.cast || !P.cast.length) P.cast = castFromNames(templateById('product-promo').cast);
+    P.title = ad.title || P.title;
+    P.topic = form.prompt || P.topic;
+    P.format = form.format;
+    P.render.format = form.format;
+    P.ad = { headline: ad.headline, price: ad.price, oldPrice: ad.oldPrice,
+      offer: ad.offer, cta: ad.cta };
+    var scenes = ad.scenes.map(function (asc, i) {
+      var sc = makeScene(asc.visual || asc.headline || 'দোকান', asc.dialogue, asc.narration);
+      sc.duration = Math.max(2, Math.min(20, asc.duration || 5));
+      sc.captionText = asc.caption || asc.headline || '';
+      sc.imagePrompt = '';
+      sc.elements = [];
+      if (i === 0 && ad.headline) {
+        sc.elements.push(P35.makeElement('burst',
+          { text: ad.offer || 'ধামাকা অফার!', x: 0.78, y: 0.16, scale: 0.8 }));
+      }
+      if (ad.price && (i === ad.scenes.length - 2 || ad.scenes.length === 1)) {
+        sc.elements.push(P35.makeElement('price', {
+          text: ad.price,
+          text2: (ad.oldPrice ? 'আগে ' + ad.oldPrice + ' — ' : '') + (ad.offer || 'আজই অর্ডার করুন'),
+          x: 0.5, y: 0.30
+        }));
+      }
+      if (i === ad.scenes.length - 1 && ad.cta) {
+        sc.elements.push(P35.makeElement('social',
+          { text: ad.cta, text2: ad.price ? 'মাত্র ' + ad.price : '', x: 0.5, y: 0.24 }));
+      }
+      return sc;
+    });
+    P.scenes = scenes;
+    P.length = Math.round(scenes.reduce(function (s2, sc) { return s2 + sc.duration; }, 0));
+    P.script = scenes.map(function (sc, i) {
+      var lines = ['[দৃশ্য: ' + (ad.scenes[i].visual || 'দোকান') + ']'];
+      if (sc.narration) lines.push(sc.narration);
+      (sc.dialogue || []).forEach(function (d) {
+        lines.push('[চরিত্র: ' + (d.speaker || 'দোকানদার') + '] ' + d.text);
+      });
+      return lines.join('\n');
+    }).join('\n');
+    selectedElementId = '';
+    lastElementSceneIdx = -1;
+    player.t = 0;
+    saveProject(true);
+    refreshAll();
+    voiceTextFromScript();
+    setStatus('adStatus', '✅ বিজ্ঞাপন তৈরি — ' + bnNum(scenes.length) + 'টি দৃশ্য বসেছে'
+      + (ad.headline ? ' · Headline: ' + ad.headline : '')
+      + (ad.price ? ' · দাম: ' + ad.price : '')
+      + (ad.cta ? ' · CTA: ' + ad.cta : '')
+      + '। “দৃশ্য ও চরিত্র” ধাপে দেখে সাজান, দাম/অফার যাচাই করুন।', 'ok');
+    return scenes.length;
+  }
+  function wireAd() {
+    var row = $('adPresetRow');
+    if (row && P35.AD_PRESETS) {
+      row.innerHTML = P35.AD_PRESETS.map(function (pr) {
+        return '<button type="button" class="btn ghost sm" data-ad-preset="' + pr.id + '">'
+          + esc(pr.label) + '</button>';
+      }).join('');
+      row.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ad-preset]');
+        if (!b) return;
+        var pr = P35.AD_PRESETS.filter(function (x) {
+          return x.id === b.getAttribute('data-ad-preset');
+        })[0];
+        if (pr) {
+          $('adPrompt').value = pr.prompt;
+          setStatus('adStatus', 'প্রম্পট বসেছে — নিজের পণ্য/দাম অনুযায়ী বদলে নিন, তারপর বিজ্ঞাপন বানান।', 'ok');
+        }
+      });
+    }
+    $('btnHandoffAd').addEventListener('click', function () {
+      var form = adFormValues();
+      if (!form.prompt) { setStatus('adStatus', 'আগে বিজ্ঞাপনের প্রম্পট লিখুন (বা উপরের রেডি প্রম্পট বাছুন)।', 'err'); return; }
+      $('adHandoffPrompt').value = P35.buildAdPrompt(form);
+      setStatus('adStatus', 'প্রম্পট তৈরি — কপি করে Claude / ChatGPT / Gemini-তে পেস্ট করুন, JSON উত্তর এনে নিচে পেস্ট করুন।', 'ok');
+    });
+    $('btnCopyAdPrompt').addEventListener('click', function () {
+      if (!$('adHandoffPrompt').value.trim()) $('btnHandoffAd').click();
+      copyText($('adHandoffPrompt').value, 'adStatus');
+    });
+    $('btnApplyAdPaste').addEventListener('click', function () {
+      try {
+        var ad = P35.parseAdAnswer($('adPaste').value);
+        applyAd(ad, adFormValues());
+        gotoStep('scenes');
+      } catch (e) {
+        setStatus('adStatus', '❌ ' + e.message, 'err');
+      }
+    });
+    $('btnGeminiAd').addEventListener('click', function () {
+      var form = adFormValues();
+      if (!form.prompt) { setStatus('adStatus', 'আগে বিজ্ঞাপনের প্রম্পট লিখুন (বা উপরের রেডি প্রম্পট বাছুন)।', 'err'); return; }
+      var btn = $('btnGeminiAd');
+      btn.disabled = true;
+      setStatus('adStatus', 'Gemini দিয়ে বিজ্ঞাপন বানানো হচ্ছে (নিজের key)…', 'busy');
+      geminiText(P35.buildAdPrompt(form)).then(function (text) {
+        var ad = P35.parseAdAnswer(text);
+        applyAd(ad, form);
+        gotoStep('scenes');
+      }).catch(function (err) {
+        setStatus('adStatus', '❌ ' + err.message, 'err');
+      }).then(function () { btn.disabled = false; });
+    });
   }
   function mountP34UIs() {
     if (!P34) return;
@@ -2518,6 +2904,7 @@
   }
   function wireEvents() {
     mountP34UIs();
+    mountP35UIs();
     wireInstall();
     document.querySelectorAll('#stepbar .stepbtn').forEach(function (b) {
       b.addEventListener('click', function () { gotoStep(b.getAttribute('data-step')); });
@@ -2821,7 +3208,7 @@
         var ch = sc.characters[parseInt(ci, 10)];
         if (!ch) return;
         if (field === 'archetype') {
-          var keep = { expression: ch.expression, pose: ch.pose, x: ch.x, flip: ch.flip };
+          var keep = { expression: ch.expression, pose: ch.pose, action: ch.action, x: ch.x, flip: ch.flip };
           if (String(el.value).indexOf('my:') === 0) {
             var mine = myCharacters()[parseInt(String(el.value).slice(3), 10)];
             if (mine) sc.characters[parseInt(ci, 10)] = Object.assign(clone(mine), keep);
@@ -2862,6 +3249,7 @@
       var imgFlow = e.target.closest('[data-img-flow]');
       var imgArtistly = e.target.closest('[data-img-artistly]');
       var imgRemove = e.target.closest('[data-img-remove]');
+      var cutoutRemove = e.target.closest('[data-cutout-remove]');
       var sfxPrev = e.target.closest('[data-sfx-preview]');
       function swap(a, b) {
         if (b < 0 || b >= P.scenes.length) return;
@@ -2948,6 +3336,11 @@
         downloadReferencePng(P.scenes[ai2], ai2);
         window.open('https://app.artistly.ai/ai/image-designer-v6', '_blank');
         setStatus('imgStatus-' + ai2, '✅ প্রম্পট কপি হয়েছে, চরিত্রের রেফারেন্স ছবি ডাউনলোড হচ্ছে, Artistly খুলছে। Consistent Character-এ রেফারেন্স দিয়ে ছবি বানিয়ে এখানে “ছবি আপলোড” দিয়ে আনুন। (Artistly-তে API নেই, লগইন Artistly-র নিজের সাইটে।)', 'ok');
+      } else if (cutoutRemove) {
+        var cri = parseInt(cutoutRemove.getAttribute('data-cutout-remove'), 10);
+        P.scenes[cri].cutoutImage = '';
+        autosave(); renderSceneList(); drawPreviewFrame(player.t);
+        setStatus('editStatus', 'কাটআউট সরানো হয়েছে।', 'ok');
       } else if (imgRemove) {
         var ri = parseInt(imgRemove.getAttribute('data-img-remove'), 10);
         P.scenes[ri].bgImage = '';
@@ -3003,6 +3396,8 @@
       var b = e.target.closest('[data-skin]');
       if (!b || !custChar) return;
       custChar.skinKey = b.getAttribute('data-skin');
+      if (P35) custChar.skin = P35.skinHex(custChar.skinKey);
+      if (builderExtrasUI) builderExtrasUI.refresh();
       renderCustSwatches(); drawCustPreview();
     });
     $('custColor').addEventListener('click', function (e) {
@@ -3667,6 +4062,12 @@
     getProject: function () { return P; },
     drawFrame: drawMagicFrame, subtitleCues: subtitleCues,
     totalWithBrand: totalWithBrand, gotoStep: gotoStep,
+    outputSize: outputSize, snapshotFrame: snapshotFrame,
+    drawPreviewFrame: drawPreviewFrame, renderSceneList: renderSceneList,
+    applyAd: applyAd, setSceneCutout: setSceneCutout,
+    getBgRemover: function () { return bgRemoverUI; },
+    getElementEditor: function () { return elementEditorUI; },
+    getSelectedElementId: function () { return selectedElementId; },
     getVoiceBlob: function () { return voiceBlob; }
   };
 })();

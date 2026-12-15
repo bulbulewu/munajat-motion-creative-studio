@@ -12,6 +12,7 @@
   var ENGINE = window.MunajatCartoon;
   var DATA = window.CS2Data || { BGM: [] };
   var P34 = window.MunajatP34;
+  var P35 = window.MunajatP35;
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -144,8 +145,11 @@
       audioName: '', audioDur: 0, scenes: [],
       theme: { font: 'Hind Siliguri', colorTheme: 'style', bg: 'gradient' },
       music: { track: 'shanto-pad', vol: 22, customName: '' },
-      sfx: { on: true, vol: 50 }, quality: '720',
-      wordCaption: { on: true, preset: 'box' }, brandKitId: ''
+      sfx: { on: true, vol: 50 }, quality: '720', fps: '30',
+      wordCaption: { on: true, preset: 'box' }, brandKitId: '',
+      /* Phase 35: cinema overlays (preview+render) + safe-zone (preview only) */
+      cinema: { letterbox: false, grain: false, vignette: false, leak: false, intensity: 60 },
+      safeZone: { on: false, platform: 'reels' }
     };
   }
   function readProjects() {
@@ -282,6 +286,9 @@
     P.music = Object.assign(newProject().music, pr.music || {});
     P.sfx = Object.assign(newProject().sfx, pr.sfx || {});
     P.wordCaption = Object.assign(newProject().wordCaption, pr.wordCaption || {});
+    P.cinema = Object.assign(newProject().cinema, pr.cinema || {});
+    P.safeZone = Object.assign(newProject().safeZone, pr.safeZone || {});
+    P.fps = (String(pr.fps) === '60') ? '60' : '30'; /* Phase 35 worker 2 */
     P.brandKitId = pr.brandKitId || '';
     parsedScenes = null; styleUndoStack = []; imageCache = {};
     stopPreview();
@@ -755,7 +762,11 @@
     var kit = opts.brand === false ? null : brandKit();
     if (kit && P && P.scenes.length && opts.brandPhase !== false
         && P34.drawBrandPhase(ctx, W, H, kit, t, totalDuration(),
-          function () { drawPreviewAt(previewTime()); })) return;
+          function () { drawPreviewAt(previewTime()); })) {
+      if (P35 && P && opts.cinema !== false) P35.drawCinema(ctx, W, H, P.cinema, t);
+      if (P35 && P && opts.safeZone) P35.drawSafeZone(ctx, W, H, (P.safeZone || {}).platform);
+      return;
+    }
     if (kit && opts.brandPhase !== false) t = Math.max(0, t - introDur());
     var pal = palette();
     drawBackground(ctx, W, H, t, pal);
@@ -770,6 +781,8 @@
       ctx.fillText('দৃশ্য তৈরি হলে এখানে দেখা যাবে', W / 2, H / 2 + 40);
       ctx.restore();
       drawCornerCharacter(ctx, W, H, t);
+      if (P35 && opts.cinema !== false) P35.drawCinema(ctx, W, H, P.cinema, t);
+      if (P35 && opts.safeZone) P35.drawSafeZone(ctx, W, H, (P.safeZone || {}).platform);
       return;
     }
     var cur = sceneAtTime(t);
@@ -792,6 +805,9 @@
     drawCaption(ctx, W, H, scene, cur.local, pal);
     if (kit) P34.drawBrandOverlay(ctx, W, H, kit,
       function () { drawPreviewAt(previewTime()); });
+    /* Phase 35: cinema in preview AND render; safe-zone preview-only */
+    if (P35 && opts.cinema !== false) P35.drawCinema(ctx, W, H, P.cinema, t);
+    if (P35 && opts.safeZone) P35.drawSafeZone(ctx, W, H, (P.safeZone || {}).platform);
     /* top progress bar */
     var total = totalDuration();
     if (total > 0 && !opts.noProgress) {
@@ -805,11 +821,20 @@
   }
   /* quality = short side: 720p 9:16 = 720x1280, 16:9 = 1280x720, 1:1 = 720x720 */
   function sizeFor(format, quality) {
+    /* Phase 35: shared sizes incl. 4:5 (1080x1350) + 21:9 (2520x1080) */
+    if (P35) return P35.outputSize(format, quality);
     var q = parseInt(quality, 10) || 720;
     var long = Math.round(q * 16 / 9 / 2) * 2;
     if (format === '16:9') return [long, q];
     if (format === '1:1') return [q, q];
     return [q, long];
+  }
+  /* Phase 35: PNG snapshot of the current frame at render resolution */
+  function snapshotFrame() {
+    var size = sizeFor(P.format, P.quality || '720');
+    return P35.snapshotFrame(function (ctx, W, H) {
+      drawFrame(ctx, W, H, previewTime(), { noProgress: true });
+    }, size[0], size[1], safeFileName(P.name, 'motionz') + '-frame.png');
   }
 
   /* ================= step navigation ================= */
@@ -967,7 +992,7 @@
       scenes: [{ id: 'pv', type: 'headline', headline: 'আপনার শিরোনাম', body: 'এখানে মূল লেখা', caption: '', icon: 'sparkle', style: 'kinetic', duration: 3 }] });
     P = fake;
     var ctx = cv.getContext('2d');
-    drawFrame(ctx, cv.width, cv.height, 0.4 + (t % 2.4), { noProgress: true, brandPhase: false });
+    drawFrame(ctx, cv.width, cv.height, 0.4 + (t % 2.4), { noProgress: true, brandPhase: false, cinema: false });
     P = keepP;
   }
   function renderStyleGrid() {
@@ -1520,8 +1545,9 @@
     if (!cv || !P) return;
     var size = previewCanvasSize();
     if (cv.width !== size[0] || cv.height !== size[1]) { cv.width = size[0]; cv.height = size[1]; }
-    cv.style.maxWidth = P.format === '16:9' ? '640px' : '400px';
-    drawFrame(cv.getContext('2d'), cv.width, cv.height, t, {});
+    cv.style.maxWidth = (P35 && P35.isWide(P.format)) ? '640px' : '400px';
+    drawFrame(cv.getContext('2d'), cv.width, cv.height, t,
+      { safeZone: !!(P.safeZone && P.safeZone.on) });
     var total = totalWithBrand();
     $('timeLabel').textContent = fmtTime(t) + ' / ' + fmtTime(total);
     if (document.activeElement !== $('seekBar')) {
@@ -1871,7 +1897,7 @@
     canvas.width = opts.W; canvas.height = opts.H;
     var ctx = canvas.getContext('2d');
     var duration = Math.max(1, opts.duration);
-    var stream = canvas.captureStream(30);
+    var stream = canvas.captureStream(opts.fps || 30);
     var audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     var dest = audioCtx.createMediaStreamDestination();
     dest.stream.getAudioTracks().forEach(function (tr) { stream.addTrack(tr); });
@@ -1905,14 +1931,28 @@
         });
       }).catch(function () { /* music is optional; voice carries the video */ }));
     }
+    /* Phase 35 (worker 2): a suspended AudioContext (autoplay policy)
+       stalls the muxer and the recording comes out empty — resume
+       first; if the browser still blocks audio, drop the audio track
+       and say so honestly instead of producing an empty file. */
+    var audioDropped = false;
     return Promise.all(jobs).then(function () {
+      return Promise.race([audioCtx.resume().catch(function () {}),
+        new Promise(function (rs) { setTimeout(rs, 800); })]);
+    }).then(function () {
+      if (audioCtx.state !== 'running') {
+        audioDropped = true;
+        stream.getAudioTracks().forEach(function (tr) { stream.removeTrack(tr); });
+      }
       var mime = '';
       ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
         .forEach(function (m) {
           if (!mime && window.MediaRecorder && MediaRecorder.isTypeSupported(m)) mime = m;
         });
       if (!mime) throw new Error('এই ব্রাউজারে ভিডিও রেকর্ডিং চলে না (MediaRecorder নেই)।');
-      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10000000 });
+      var bitrate = Math.round(Math.max(10000000,
+        Math.min(24000000, opts.W * opts.H * (opts.fps || 30) * 0.14)));
+      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
       var done = new Promise(function (resolve) { rec.onstop = resolve; });
@@ -1960,13 +2000,15 @@
         if (!raw.size) throw new Error('রেকর্ডিং খালি এসেছে।');
         var rawExt = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
         if (opts.onProgress) opts.onProgress(92);
-        return transcodeToMp4(raw, 30).then(function (mp4) {
+        return transcodeToMp4(raw, opts.fps || 30).then(function (mp4) {
           if (opts.onProgress) opts.onProgress(100);
-          return { blob: mp4, ext: 'mp4', note: 'আসল MP4 (H.264 + AAC)' };
+          return { blob: mp4, ext: 'mp4', note: 'আসল MP4 (H.264 + AAC)'
+            + (audioDropped ? ' — ⚠️ ব্রাউজার অডিও ব্লক করায় ভিডিওটি নীরব হয়েছে; পেজে ক্লিক করে আবার রেন্ডার করলে ভয়েস/গান আসবে' : '') };
         }).catch(function (err) {
           if (opts.onProgress) opts.onProgress(100);
           return { blob: raw, ext: rawExt,
-            note: 'MP4 রূপান্তর হয়নি (' + err.message + ') — তাই আসল ফরম্যাটেই দেওয়া হলো: ' + rawExt.toUpperCase() };
+            note: 'MP4 রূপান্তর হয়নি (' + err.message + ') — তাই আসল ফরম্যাটেই দেওয়া হলো: ' + rawExt.toUpperCase()
+              + (audioDropped ? ' — ⚠️ ব্রাউজার অডিও ব্লক করায় ভিডিওটি নীরব হয়েছে' : '') };
         });
       });
     });
@@ -1976,10 +2018,13 @@
     document.querySelectorAll('#qualityGrid .qualitycard').forEach(function (c) {
       c.classList.toggle('selected', c.getAttribute('data-quality') === String(P.quality));
     });
+    document.querySelectorAll('#fpsGrid .qualitycard').forEach(function (c) {
+      c.classList.toggle('selected', c.getAttribute('data-fps') === String(P.fps || '30'));
+    });
     var size = sizeFor(P.format, P.quality);
     $('downloadSummary').textContent = P.scenes.length
       ? '“' + (P.name || 'নামহীন ভিডিও') + '” · ' + bnNum(P.scenes.length) + 'টি দৃশ্য · দৈর্ঘ্য '
-        + fmtTime(totalWithBrand()) + ' · আকার ' + P.format + ' (' + bnNum(size[0]) + '×' + bnNum(size[1]) + ')'
+        + fmtTime(totalWithBrand()) + ' · আকার ' + P.format + ' (' + bnNum(size[0]) + '×' + bnNum(size[1]) + ', ' + bnNum(P.fps || '30') + 'fps)'
         + (voiceBlob ? ' · ভয়েসসহ' : ' · ⚠️ ভয়েস নেই — নীরব ভিডিও হবে')
         + (P.music.track !== 'none' ? ' · মিউজিকসহ' : '')
         + (P.sfx.on ? ' · SFXসহ' : '')
@@ -2003,10 +2048,29 @@
     var size = sizeFor(P.format, P.quality);
     var duration = totalWithBrand();
     setStatus('renderStatus', '🎬 রেন্ডার হচ্ছে… ' + bnNum(size[0]) + '×' + bnNum(size[1]) + ', '
-      + fmtTime(duration) + ' — ট্যাবটা সামনে খোলা রাখুন।', 'busy');
-    recordVideo({
-      W: size[0], H: size[1], duration: duration,
-      onProgress: function (pc) { $('renderProgress').value = pc; }
+      + bnNum(P.fps || '30') + 'fps, ' + fmtTime(duration)
+      + ' — রিয়েল-টাইমে হবে, ট্যাবটা সামনে খোলা রাখুন।', 'busy');
+    var attempt = function (sz) {
+      return recordVideo({
+        W: sz[0], H: sz[1], duration: duration, fps: parseInt(P.fps, 10) || 30,
+        onProgress: function (pc) { $('renderProgress').value = pc; }
+      });
+    };
+    attempt(size).catch(function (err) {
+      /* one plain retry: capture can flake empty on busy devices */
+      if (renderState.cancelled) throw err;
+      return attempt(size);
+    }).catch(function (err) {
+      /* Phase 35 (worker 2): weak devices may record nothing at 1440p —
+         retry once at 1080p and label it, never fail empty. */
+      if (String(P.quality) !== '1440' || renderState.cancelled) throw err;
+      var fb = sizeFor(P.format, '1080');
+      setStatus('renderStatus', '⚠️ 1440p এই ডিভাইসে রেকর্ড হয়নি — 1080p (' + bnNum(fb[0])
+        + '×' + bnNum(fb[1]) + ')-তে আবার বানানো হচ্ছে…', 'busy');
+      return attempt(fb).then(function (result) {
+        result.note = '1440p এই ডিভাইসে রেকর্ড হয়নি বলে 1080p-তে বানানো হয়েছে — ' + result.note;
+        return result;
+      });
     }).then(function (result) {
       renderState.running = false;
       btn.disabled = false;
@@ -2033,7 +2097,8 @@
   }
   function downloadThumbnail() {
     if (!P || !P.scenes.length) { setStatus('bonusStatus', 'আগে স্টোরিবোর্ড বানান।', 'err'); return; }
-    var size = P.format === '16:9' ? [1280, 720] : P.format === '1:1' ? [1080, 1080] : [1080, 1920];
+    var size = P.format === '16:9' ? [1280, 720] : P.format === '1:1' ? [1080, 1080]
+      : P.format === '4:5' ? [1080, 1350] : P.format === '21:9' ? [2520, 1080] : [1080, 1920];
     var cv = document.createElement('canvas');
     cv.width = size[0]; cv.height = size[1];
     var ctx = cv.getContext('2d');
@@ -2084,9 +2149,24 @@
   }
   var voiceCleanupUI = null;
   var brandKitUIs = [];
+  var frameToolsUI = null;
   function refreshP34UIs() {
     brandKitUIs.forEach(function (ui) { if (ui) ui.refresh(); });
     if (voiceCleanupUI) voiceCleanupUI.refresh();
+    if (frameToolsUI) frameToolsUI.refresh();
+  }
+  function mountP35UIs() {
+    if (!P35 || frameToolsUI || !$('p35FrameTools')) return;
+    frameToolsUI = P35.mountFrameTools($('p35FrameTools'), {
+      getState: function () {
+        if (!P) return { cinema: P35.normalizeCinema(null), safe: P35.normalizeSafe(null) };
+        if (!P.cinema) P.cinema = P35.normalizeCinema(null);
+        if (!P.safeZone) P.safeZone = P35.normalizeSafe(null);
+        return { cinema: P.cinema, safe: P.safeZone };
+      },
+      onChange: function () { autosaveSoon(); drawPreviewAt(previewTime()); },
+      onSnapshot: function () { return snapshotFrame(); }
+    });
   }
   function mountP34UIs() {
     if (!P34) return;
@@ -2117,6 +2197,7 @@
   function init() {
     P = newProject();
     mountP34UIs();
+    mountP35UIs();
     ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
       var el = $(id);
       if (!el) return;
@@ -2466,6 +2547,13 @@
         autosaveSoon();
       });
     });
+    document.querySelectorAll('#fpsGrid .qualitycard').forEach(function (c) {
+      c.addEventListener('click', function () {
+        P.fps = c.getAttribute('data-fps');
+        syncDownloadUI();
+        autosaveSoon();
+      });
+    });
     $('btnRender').addEventListener('click', renderMainVideo);
     $('btnCancelRender').addEventListener('click', function () { renderState.cancelled = true; });
     $('btnThumb').addEventListener('click', downloadThumbnail);
@@ -2488,7 +2576,7 @@
     autoScenesFromScript: autoScenesFromScript,
     buildPrompt: function () { return buildPrompt(); },
     drawFrame: drawFrame,
-    sizeFor: sizeFor,
+    sizeFor: sizeFor, snapshotFrame: snapshotFrame, drawPreviewAt: drawPreviewAt,
     getProject: function () { return P; },
     subtitleCues: subtitleCues, totalWithBrand: totalWithBrand,
     getVoiceBlob: function () { return voiceBlob; },

@@ -218,7 +218,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.7</span>
           </div>
         </div>
       </a>
@@ -380,6 +380,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16 — Reels / Shorts / TikTok</option>
             <option value="16:9">16:9 — YouTube</option>
             <option value="1:1">1:1 — Square</option>
+            <option value="4:5">4:5 — Facebook / Instagram পোস্ট</option>
+            <option value="21:9">21:9 — সিনেমাটিক চওড়া</option>
           </select>
         </div>
         <div>
@@ -398,6 +400,50 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn" data-goto="script">পরের ধাপ: AI স্ক্রিপ্ট ➡</button>
       </div>
       <div class="status" id="topicStatus"></div>
+    </div>
+
+    <!-- Phase 35 (worker 2): AI ad from prompt (product-promo) -->
+    <div class="card">
+      <h2>🛍 প্রম্পটে বিজ্ঞাপন (AI Ad)</h2>
+      <p class="muted" style="margin-top:0">এক লাইনের প্রম্পট থেকে পুরো বিজ্ঞাপন — headline, দাম, অফার, CTA আর দৃশ্য
+      নিজে নিজে এডিটরে বসে যাবে (প্রোডাক্ট প্রোমো টেমপ্লেট)। দুটি ফ্রি পথ: <b>(ক)</b> নিজের ফ্রি Gemini key (BYOK),
+      <b>(খ)</b> প্রম্পট কপি করে Claude / ChatGPT / Gemini-তে পেস্ট করুন, উত্তর এনে নিচে পেস্ট করুন।
+      দাম/অফার বসার পর নিজে যাচাই করে নিন — AI উদাহরণ দাম দিতে পারে।</p>
+      <label>রেডি প্রম্পট (ক্লিক করলে বসবে, বদলে নিতে পারবেন)</label>
+      <div class="btnrow" id="adPresetRow" style="margin-top:4px"></div>
+      <label for="adPrompt">বিজ্ঞাপনের প্রম্পট (বাংলা বা English)</label>
+      <textarea id="adPrompt" rows="3" placeholder="যেমন: ঈদে আমাদের পাঞ্জাবিতে ৩০% ছাড়, দাম ৳৯৯৯, সারা দেশে হোম ডেলিভারি — পরিবারের জন্য আকর্ষণীয় বিজ্ঞাপন বানাও।"></textarea>
+      <div class="row">
+        <div>
+          <label for="adFormat">আকার</label>
+          <select id="adFormat">
+            <option value="9:16">9:16 — Reels / Shorts</option>
+            <option value="16:9">16:9 — YouTube</option>
+            <option value="1:1">1:1 — Square</option>
+            <option value="4:5">4:5 — Facebook / Instagram পোস্ট</option>
+            <option value="21:9">21:9 — সিনেমাটিক চওড়া</option>
+          </select>
+        </div>
+        <div>
+          <label for="adDuration">দৈর্ঘ্য (সেকেন্ড)</label>
+          <input type="number" id="adDuration" min="10" max="120" step="5" value="30">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn" id="btnGeminiAd">✨ Gemini দিয়ে বিজ্ঞাপন বানান (নিজের key)</button>
+        <button type="button" class="btn ghost" id="btnHandoffAd">📋 কপি-পেস্ট প্রম্পট বানান</button>
+      </div>
+      <label for="adHandoffPrompt">কপি-পেস্ট প্রম্পট</label>
+      <textarea id="adHandoffPrompt" rows="5" placeholder="“কপি-পেস্ট প্রম্পট বানান” চাপলে JSON স্কিমাসহ প্রম্পট এখানে আসবে।"></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn green" id="btnCopyAdPrompt">📋 প্রম্পট কপি করুন</button>
+      </div>
+      <label for="adPaste">AI-এর উত্তর এখানে পেস্ট করুন</label>
+      <textarea id="adPaste" rows="5" placeholder='{"title":"...","headline":"...","price":"৳৪৯৯","cta":"...","scenes":[...]}'></textarea>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnApplyAdPaste">✅ উত্তর থেকে বিজ্ঞাপনের দৃশ্য বানান</button>
+      </div>
+      <div class="status" id="adStatus"></div>
     </div>
   </section>
 
@@ -465,6 +511,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <span class="muted" id="playTime" style="align-self:center">০.০ / ০.০ সেকেন্ড</span>
       </div>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="টাইমলাইন">
+      <div id="p35FrameTools"></div>
+      <div id="p35Elements"></div>
+      <p class="muted">চরিত্রের অ্যাকশন (কথা বলা/হাঁটা/দৌড়/হাত নাড়া/হাসা/বসা/ইশারা) প্রতিটি দৃশ্যের কার্ডে বাছা যায়।
+      কথা বলার সময় মুখের নড়াচড়া আনুমানিক — দৃশ্য/লাইনের সময় অনুযায়ী, আসল ভয়েসের প্রতিটি ধ্বনির সঙ্গে হুবহু মিল নয়।</p>
       <h2 style="margin-top:14px">💬 ক্যাপশন স্টাইল</h2>
       <p class="muted" style="margin-top:0">প্রিসেট বাছুন অথবা নিজে সাজান — প্রিভিউ আর রেন্ডার দুটোতেই একই স্টাইল বসবে।
       প্রতি দৃশ্যের নিজস্ব ক্যাপশন লেখা দৃশ্যের কার্ডে দেওয়া যায়।</p>
@@ -528,6 +578,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
     </div>
 
+    <div class="card"><div id="p35BgRemover"></div></div>
+
     <div class="card">
       <h2>🎨 চরিত্র কাস্টমাইজ করুন</h2>
       <p class="muted" style="margin-top:0">লাইব্রেরির চরিত্র থেকে শুরু করে নিজের মতো সাজান — হিজাব, বোরকা আর
@@ -554,7 +606,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
               <label for="custHair">চুল</label>
               <select id="custHair">
                 <option value="short">ছোট চুল</option>
+                <option value="side-part">সিঁথি করা</option>
+                <option value="curly">কোঁকড়া চুল</option>
+                <option value="spiky">খাড়া চুল</option>
                 <option value="bun">খোঁপা</option>
+                <option value="ponytail">ঝুঁটি (পোনিটেইল)</option>
+                <option value="braid">বেণি</option>
                 <option value="long">লম্বা চুল</option>
                 <option value="bald">টাক</option>
                 <option value="grey">পাকা চুল</option>
@@ -574,6 +631,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <label class="check-label"><input type="checkbox" id="custBeard"> দাড়ি</label>
             <label class="check-label"><input type="checkbox" id="custCap"> ক্যাপ</label>
           </div>
+          <div id="custExtras"></div>
           <div class="btnrow">
             <button type="button" class="btn" id="btnSaveMyChar">💾 আমার চরিত্রে সংরক্ষণ</button>
             <button type="button" class="btn ghost" id="btnAddToCast">➕ কাস্টে যোগ করুন</button>
@@ -762,11 +820,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16 — Reels / Shorts</option>
             <option value="16:9">16:9 — YouTube</option>
             <option value="1:1">1:1 — Square</option>
+            <option value="4:5">4:5 — Facebook / Instagram পোস্ট</option>
+            <option value="21:9">21:9 — সিনেমাটিক চওড়া</option>
           </select>
         </div>
         <div>
           <label for="renderRes">রেজোলিউশন</label>
           <select id="renderRes">
+            <option value="1440">1440p (সর্বোচ্চ মান, বড় ফাইল)</option>
             <option value="1080" selected>1080p (ভালো মান)</option>
             <option value="720">720p (দ্রুত, ছোট ফাইল)</option>
           </select>
@@ -774,11 +835,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <label for="renderFps">FPS</label>
           <select id="renderFps">
+            <option value="60">60 fps (সবচেয়ে মসৃণ, ডিভাইসের উপর নির্ভর করে)</option>
             <option value="30" selected>30 fps</option>
             <option value="24">24 fps</option>
           </select>
         </div>
       </div>
+      <p class="muted" id="exportQualityNote">1440p ও 60fps-এ ফাইল বড় হবে এবং রেন্ডার রিয়েল-টাইমেই হবে
+      (ভিডিও যত সেকেন্ড, প্রায় তত সেকেন্ড + MP4 রূপান্তর) — দুর্বল ডিভাইসে ফ্রেম কমতে পারে।
+      60fps বাছলে ক্যাপচার 60fps-এই চেষ্টা হবে; ডিভাইস/ডিসপ্লে ধীর হলে আসল অনন্য ফ্রেম কম হতে পারে,
+      তাই মসৃণতা ডিভাইসের উপর নির্ভর করে — আমরা ভুয়া fps দাবি করি না।</p>
       <label for="watermarkText">লোগো / নাম (ঐচ্ছিক — খালি রাখলে দেখাবে না)</label>
       <input type="text" id="watermarkText" placeholder="যেমন: মজার ধামাকা">
       <div class="row3">
@@ -836,6 +902,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <select id="thumbSize">
             <option value="1280x720" selected>1280×720 — YouTube</option>
             <option value="1080x1920">1080×1920 — Reels / Shorts</option>
+            <option value="1080x1080">1080×1080 — Square</option>
+            <option value="1080x1350">1080×1350 — 4:5 পোস্ট</option>
+            <option value="2520x1080">2520×1080 — 21:9 সিনেমাটিক</option>
           </select>
         </div>
         <div>
@@ -964,6 +1033,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../cartoon-studio/cartoon-engine.js"></script>
 <script src="../cartoon-studio-2/cs2-data.js"></script>
 <script src="../js/phase34-tools.js"></script>
+<script src="../js/phase35-tools.js"></script>
 <script src="magic-studio.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}

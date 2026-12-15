@@ -157,7 +157,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.7</span>
           </div>
         </div>
       </a>
@@ -486,6 +486,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <button type="button" class="btn ghost" id="btnNewProject">➕ নতুন প্রজেক্ট (আগের প্রজেক্ট লাইব্রেরিতে থাকবে)</button>
     </div>
     <div id="scenesList"></div>
+  </div>
+
+  <!-- Phase 35 (worker 2): background removal -->
+  <div class="card"><div id="p35BgRemover"></div>
+    <div class="muted">“দৃশ্যে বসান” চাপলে কাটআউট ছবিটি বাছা দৃশ্যের ছবি হয়ে যাবে (স্বচ্ছ PNG হিসেবে সংরক্ষিত)।
+    ভিডিওতে স্বচ্ছ অংশের পেছনে গাঢ় পেছন দেখাবে — পণ্যের ছবির জন্য ভালো।</div>
   </div>
 
   <!-- 3. Voice settings -->
@@ -828,6 +834,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 
 <script src="../js/tts.js"></script>
 <script src="../js/phase34-tools.js"></script>
+<script src="../js/phase35-tools.js"></script>
 <script>
 (function () {
   'use strict';
@@ -3248,7 +3255,33 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     var m = map[status] || map.none;
     return el('span', 'pill ' + m[0], m[1]);
   }
+  var p35BgRemoverUI = null;
+  function mountP35BgRemover() {
+    if (p35BgRemoverUI || !window.MunajatP35 || !$('p35BgRemover')) return;
+    p35BgRemoverUI = window.MunajatP35.mountBgRemover($('p35BgRemover'), {
+      useLabel: '🎬 দৃশ্যে বসান',
+      getSceneOptions: function () {
+        return state.scenes.map(function (sc, i) {
+          return { value: String(i), label: 'দৃশ্য ' + (i + 1) + ' / Scene ' + (i + 1) };
+        });
+      },
+      onUseScene: function (blob, sceneValue) {
+        var i = parseInt(sceneValue, 10);
+        var sc = state.scenes[i];
+        if (!sc) return Promise.reject(new Error('আগে দৃশ্য বানান, তারপর কাটআউট বসান।'));
+        setSceneImage(sc, blob, 'bg-remove');
+        persistSceneImage(sc, 'bg-remove');
+        saveProject();
+        renderScenes();
+        clearMissingImageStatusIfFixed();
+        return Promise.resolve('কাটআউট দৃশ্য ' + (i + 1) + '-এর ছবি হয়েছে।');
+      }
+    });
+    window.__p35BgRemoverUI = p35BgRemoverUI;
+  }
   function renderScenes() {
+    mountP35BgRemover();
+    if (p35BgRemoverUI) p35BgRemoverUI.refreshScenes();
     var list = $('scenesList');
     list.innerHTML = '';
     if (!state.scenes.length) {

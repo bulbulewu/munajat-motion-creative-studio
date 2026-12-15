@@ -192,7 +192,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.7</span>
           </div>
         </div>
       </a>
@@ -333,7 +333,12 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
               <label for="custHair">চুল</label>
               <select id="custHair">
                 <option value="short">ছোট চুল</option>
+                <option value="side-part">সিঁথি করা</option>
+                <option value="curly">কোঁকড়া চুল</option>
+                <option value="spiky">খাড়া চুল</option>
                 <option value="bun">খোঁপা</option>
+                <option value="ponytail">ঝুঁটি (পোনিটেইল)</option>
+                <option value="braid">বেণি</option>
                 <option value="long">লম্বা চুল</option>
                 <option value="bald">টাক</option>
                 <option value="grey">পাকা চুল</option>
@@ -353,6 +358,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <label class="check-label"><input type="checkbox" id="custBeard"> দাড়ি</label>
             <label class="check-label"><input type="checkbox" id="custCap"> ক্যাপ</label>
           </div>
+          <div id="custExtras"></div>
           <div class="btnrow">
             <button type="button" class="btn" id="btnAddToCast">➕ এই প্রজেক্টের কাস্টে যোগ করুন</button>
             <button type="button" class="btn ghost" id="btnSaveMyChar">💾 আমার চরিত্রে সংরক্ষণ</button>
@@ -398,6 +404,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16 — Reels / Shorts / TikTok</option>
             <option value="16:9">16:9 — YouTube</option>
             <option value="1:1">1:1 — Square</option>
+            <option value="4:5">4:5 — Facebook / Instagram পোস্ট</option>
+            <option value="21:9">21:9 — সিনেমাটিক চওড়া</option>
           </select>
         </div>
         <div>
@@ -569,6 +577,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <span class="muted" id="playTime" style="align-self:center">০.০ / ০.০ সেকেন্ড</span>
       </div>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="টাইমলাইন">
+      <div id="p35FrameTools"></div>
+      <p class="muted">চরিত্রের অ্যাকশন (কথা বলা/হাঁটা/দৌড়/হাত নাড়া/হাসা/বসা/ইশারা) প্রতিটি দৃশ্যের কার্ডে বাছা যায়।
+      কথা বলার সময় মুখের নড়াচড়া আনুমানিক — দৃশ্য/লাইনের সময় অনুযায়ী, আসল ভয়েসের প্রতিটি ধ্বনির সঙ্গে হুবহু মিল নয়।</p>
       <h2 style="margin-top:14px">🎤 শব্দ ধরে ক্যাপশন (Word Captions)</h2>
       <label class="check-label"><input type="checkbox" id="wordCaptionOn" checked> শব্দ ধরে হাইলাইট চালু (প্রিভিউ + রেন্ডার)</label>
       <div class="row">
@@ -601,6 +612,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16 — Reels / Shorts</option>
             <option value="16:9">16:9 — YouTube</option>
             <option value="1:1">1:1 — Square</option>
+            <option value="4:5">4:5 — Facebook / Instagram পোস্ট</option>
+            <option value="21:9">21:9 — সিনেমাটিক চওড়া</option>
           </select>
         </div>
         <div>
@@ -656,6 +669,9 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <select id="thumbSize">
             <option value="1280x720" selected>1280×720 — YouTube</option>
             <option value="1080x1920">1080×1920 — Reels / Shorts</option>
+            <option value="1080x1080">1080×1080 — Square</option>
+            <option value="1080x1350">1080×1350 — 4:5 পোস্ট</option>
+            <option value="2520x1080">2520×1080 — 21:9 সিনেমাটিক</option>
           </select>
         </div>
         <div>
@@ -817,6 +833,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16</option>
             <option value="16:9">16:9</option>
             <option value="1:1">1:1</option>
+            <option value="4:5">4:5</option>
+            <option value="21:9">21:9</option>
           </select>
         </div>
       </div>
@@ -895,6 +913,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <option value="9:16">9:16</option>
             <option value="16:9">16:9</option>
             <option value="1:1">1:1</option>
+            <option value="4:5">4:5</option>
+            <option value="21:9">21:9</option>
           </select>
         </div>
         <div>
@@ -933,6 +953,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../cartoon-studio/cartoon-engine.js"></script>
 <script src="cs2-data.js"></script>
 <script src="../js/phase34-tools.js"></script>
+<script src="../js/phase35-tools.js"></script>
 <script src="cartoon-studio-2.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}

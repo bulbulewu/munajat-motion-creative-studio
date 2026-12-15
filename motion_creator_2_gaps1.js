@@ -993,8 +993,27 @@
     try { MC2.playSynthesizedBgm(MC2.project.bgmTrack, totalDur); } catch (e) {}
 
     // 3. Build the recording stream: canvas video + BGM audio tracks.
+    // Phase 35 (worker 2): comic/card elements composite over the live
+    // canvas through an offscreen canvas when any exist.
+    var mc2Els = window.MunajatMC2Elements;
+    var compCanvas = null, compRaf = 0;
+    if (mc2Els && mc2Els.getElements().length) {
+      compCanvas = document.createElement('canvas');
+      compCanvas.width = dims.w; compCanvas.height = dims.h;
+      var compCtx = compCanvas.getContext('2d');
+      var compT0 = Date.now();
+      (function drawComp() {
+        try {
+          compCtx.drawImage(canvas, 0, 0, dims.w, dims.h);
+          mc2Els.draw(compCtx, dims.w, dims.h, (Date.now() - compT0) / 1000);
+        } catch (e) {}
+        compRaf = requestAnimationFrame(drawComp);
+        G._p35CompRaf = compRaf;
+      })();
+    }
+    G._p35CompRaf = compRaf;
     var stream;
-    try { stream = canvas.captureStream(60); } catch (e) {
+    try { stream = (compCanvas || canvas).captureStream(60); } catch (e) {
       finishExportFail('canvas capture শুরু করা যায়নি।');
       return;
     }
@@ -1034,6 +1053,7 @@
     }, totalDur * 1000);
 
     function restoreAfterExport() {
+      if (G._p35CompRaf) { cancelAnimationFrame(G._p35CompRaf); G._p35CompRaf = 0; }
       clearInterval(G._exportTimer);
       G._exporting = false;
       MC2.isPlaying = false;
