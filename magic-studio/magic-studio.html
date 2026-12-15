@@ -10,6 +10,15 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<script>
+/* PWA manifest only over http(s) — a static link errors on file:// desktop use */
+if (/^https?:$/.test(location.protocol)) {
+  var _ml = document.createElement('link');
+  _ml.rel = 'manifest'; _ml.href = '../manifest.json';
+  document.head.appendChild(_ml);
+}
+</script>
+<script src="../js/pwa-install.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
   * { box-sizing: border-box; }
@@ -23,7 +32,7 @@
   .card::before { content:''; position:absolute; top:0; left:28px; right:28px; height:1px; background: linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(20,184,166,.75),transparent); pointer-events:none; }
   .card h2 { margin: 0 0 10px; font-size: 17px; color: #f8fafc; }
   label { display: block; font-weight: 700; font-size: 13.5px; color: #cbd5e1; margin: 12px 0 4px; }
-  textarea, select, input[type="text"], input[type="number"] {
+  textarea, select, input[type="text"], input[type="number"], input[type="search"] {
     width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
     border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
   }
@@ -183,6 +192,16 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   .diffbox { background:#0f172a; border:1px solid #334155; border-radius:12px; padding:14px; margin-top:12px; font-size:13.5px; }
   .diffbox .add { color:#34d399; } .diffbox .del { color:#f87171; }
   .tplcard.selected { border-color:#14b8a6; box-shadow:0 0 0 2px rgba(20,184,166,.45); }
+  /* Phase 34 */
+  .linkcard { display:block; text-decoration:none; }
+  .folder-del { background:transparent; border:none; color:#f87171; cursor:pointer; font-size:13px; padding:2px 4px; }
+  #thumbCanvas { cursor:grab; }
+  #thumbCanvas:active { cursor:grabbing; }
+  #charPreview { width:100%; max-width:270px; border-radius:14px; border:1px solid #334155;
+    background:linear-gradient(180deg,#1e293b,#0f172a); display:block; margin:0 auto; }
+  #logoPreview { max-width:160px; max-height:90px; border-radius:10px; border:1px solid #334155;
+    background:repeating-conic-gradient(#334155 0% 25%, #1e293b 0% 50%) 0 0/18px 18px; display:block; margin-top:8px; }
+  .install-help { margin-top:10px; }
 </style>
   <!-- Phase 30: shared light/dark theme (css/app-theme.css + js/app-theme.js) -->
   <link rel="stylesheet" href="../css/app-theme.css">
@@ -199,7 +218,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
           </div>
         </div>
       </a>
@@ -259,7 +278,15 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <div class="wrap">
   <div class="topbar">
     <span class="muted">টপিক দিন → স্ক্রিপ্ট → দৃশ্য → ভয়েস → AI এডিট → ভিডিও — ব্রাউজারেই, সম্পূর্ণ ফ্রি</span>
-    <a class="website-link" href="landing.html">🌐 ওয়েবসাইট</a>
+    <span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn ghost sm" id="magicInstallBtn">📲 অ্যাপ ইনস্টল করুন</button>
+      <a class="website-link" href="landing.html">🌐 ওয়েবসাইট</a>
+    </span>
+  </div>
+  <div class="note install-help" id="magicInstallHelp" hidden>
+    <b>ইনস্টল করার উপায়:</b> ব্রাউজার এখন সরাসরি ইনস্টলের সুযোগ দিচ্ছে না। Chrome/Edge-এ ঠিকানা বারের ডানদিকের
+    ইনস্টল আইকন অথবা মেনু (⋮) → “Install app / অ্যাপ ইনস্টল করুন” বাছুন। iPhone/iPad-এ Safari-র
+    Share বাটন → “Add to Home Screen”। ইনস্টল করা থাকলে এই বাটনে “ইনস্টল করা আছে” দেখাবে।
   </div>
 
   <h1>🪄 Munajat Magic Studio</h1>
@@ -291,10 +318,49 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <p class="muted" id="storageText">হিসাব হচ্ছে…</p>
     </div>
     <div class="card">
+      <h2>📚 রেডি গল্প ও উদাহরণ</h2>
+      <p class="muted" style="margin-top:0">নিজের লেখা রেডি গল্প কার্টুন স্টুডিও ২-তে আছে, আর উদাহরণ গল্পের নমুনা হোমে —
+      কার্ডে চাপলেই সঠিক পেজে যাবেন।</p>
+      <div class="startgrid">
+        <a class="startcard linkcard" id="readyStoryCard" href="../cartoon-studio-2/cartoon-studio-2.html?action=ready">
+          <span class="big">📖</span><b>রেডি গল্প</b>
+          <span id="readyStoryCount">কার্টুন স্টুডিও ২-এর রেডি গল্পের তালিকা খুলুন</span></a>
+        <a class="startcard linkcard" id="exampleCard" href="../index.html#homeExamples">
+          <span class="big">🌟</span><b>উদাহরণ গল্প</b>
+          <span>হোমে নমুনা ঝলক দেখুন, নিজের গলায় বানান, Script দেখুন</span></a>
+      </div>
+      <div id="readyStoryLinks"></div>
+    </div>
+    <div class="card">
       <h2>🗂 আমার প্রজেক্ট</h2>
+      <div class="row">
+        <div>
+          <label for="projectSearch">প্রজেক্ট খুঁজুন</label>
+          <input type="search" id="projectSearch" placeholder="🔎 নাম, টেমপ্লেট বা ফোল্ডার লিখুন…">
+        </div>
+        <div>
+          <label for="projectFolderFilter">ফোল্ডার অনুযায়ী দেখুন</label>
+          <select id="projectFolderFilter">
+            <option value="all">সব ফোল্ডার</option>
+            <option value="none">ফোল্ডার ছাড়া</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="align-items:end">
+        <div>
+          <label for="newFolderName">নতুন ফোল্ডারের নাম</label>
+          <input type="text" id="newFolderName" maxlength="40" placeholder="যেমন: মজার ভিডিও">
+        </div>
+        <div>
+          <button type="button" class="btn ghost" id="btnNewFolder">📁 ফোল্ডার বানান</button>
+        </div>
+      </div>
+      <div class="catchips" id="folderChips"></div>
+      <p class="muted">ফোল্ডার হোমের সঙ্গেও মিলে থাকে; ফোল্ডার মুছলে প্রজেক্ট মুছবে না, শুধু ফোল্ডার থেকে বেরিয়ে আসবে।</p>
       <div id="projectList"></div>
       <div class="status" id="projectStatus"></div>
     </div>
+    <div class="card"><div id="brandKitBoxHome"></div></div>
   </section>
 
   <!-- ================= ১. টপিক ================= -->
@@ -323,6 +389,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <label for="dialectSel">স্ক্রিপ্টের ভাষা / উপভাষা</label>
           <select id="dialectSel"></select>
+          <p class="muted" id="dialectHint" style="margin:4px 0 0"></p>
         </div>
       </div>
       <label for="styleSel">ভিজ্যুয়াল স্টাইল (কার্টুন দৃশ্যের রঙের ধরন)</label>
@@ -372,9 +439,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           </select>
         </div>
         <div style="align-self:end">
+          <button type="button" class="btn ghost" id="btnCheckScript">🔍 ফরম্যাট যাচাই করুন</button>
           <button type="button" class="btn" id="btnSplitScenes">🎬 দৃশ্যে ভাগ করুন</button>
         </div>
       </div>
+      <div id="scriptCheckResult"></div>
       <div class="status" id="scriptStatus"></div>
       <h2 style="margin-top:16px">🎞 দৃশ্যের তালিকা (সাজান)</h2>
       <p class="muted" style="margin-top:0">প্রতিটি দৃশ্যের আনুমানিক দৈর্ঘ্য লেখার পরিমাণ থেকে হিসাব করা। ⬆⬇ দিয়ে ক্রম বদলান, যোগ/বাদ দিন — বিস্তারিত সাজানো পরের ধাপে।</p>
@@ -396,6 +465,59 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <span class="muted" id="playTime" style="align-self:center">০.০ / ০.০ সেকেন্ড</span>
       </div>
       <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="টাইমলাইন">
+      <h2 style="margin-top:14px">💬 ক্যাপশন স্টাইল</h2>
+      <p class="muted" style="margin-top:0">প্রিসেট বাছুন অথবা নিজে সাজান — প্রিভিউ আর রেন্ডার দুটোতেই একই স্টাইল বসবে।
+      প্রতি দৃশ্যের নিজস্ব ক্যাপশন লেখা দৃশ্যের কার্ডে দেওয়া যায়।</p>
+      <div class="row3">
+        <div>
+          <label for="captionPreset">প্রিসেট</label>
+          <select id="captionPreset">
+            <option value="default">ডিফল্ট — সাদা, নিচে, গাঢ় বাক্স</option>
+            <option value="big-yellow">বড় হলুদ — নিচে</option>
+            <option value="top">উপরে — সাদা, গাঢ় বাক্স</option>
+            <option value="center-brand">মাঝখানে — টিল বাক্স</option>
+            <option value="light-box">হালকা বাক্স — গাঢ় লেখা</option>
+            <option value="no-box">বাক্স ছাড়া — ছায়াসহ সাদা</option>
+            <option value="custom">নিজের মতো (কাস্টম)</option>
+          </select>
+        </div>
+        <div>
+          <label for="captionSize">লেখার আকার (<span id="captionSizeVal">100</span>%)</label>
+          <input type="range" id="captionSize" min="60" max="180" step="5" value="100">
+        </div>
+        <div>
+          <label for="captionColor">লেখার রঙ</label>
+          <input type="color" id="captionColor" value="#ffffff">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="captionPosition">অবস্থান</label>
+          <select id="captionPosition">
+            <option value="bottom">নিচে</option>
+            <option value="top">উপরে</option>
+            <option value="center">মাঝখানে</option>
+          </select>
+        </div>
+        <div>
+          <label for="captionBgStyle">পেছনের বাক্স</label>
+          <select id="captionBgStyle">
+            <option value="dark">গাঢ় বাক্স</option>
+            <option value="light">হালকা বাক্স</option>
+            <option value="brand">টিল বাক্স</option>
+            <option value="none">বাক্স নেই</option>
+          </select>
+        </div>
+      </div>
+      <h2 style="margin-top:14px">🎤 শব্দ ধরে ক্যাপশন (Word Captions)</h2>
+      <label class="check-label"><input type="checkbox" id="wordCaptionOn" checked> শব্দ ধরে হাইলাইট চালু (প্রিভিউ + রেন্ডার)</label>
+      <div class="row">
+        <div>
+          <label for="wordCaptionPreset">শব্দ-ক্যাপশন স্টাইল</label>
+          <select id="wordCaptionPreset"></select>
+        </div>
+        <div><p class="muted" style="margin:22px 0 0">শব্দ ধরে হাইলাইটের সময় আনুমানিক — দৃশ্য/লাইনের সময়কে শব্দের দৈর্ঘ্য অনুযায়ী ভাগ করে হিসাব করা হয়, ভয়েসের আসল শব্দ-সময় নয়।</p></div>
+      </div>
       <div class="btnrow">
         <button type="button" class="btn ghost" id="btnAddScene">➕ দৃশ্য যোগ করুন</button>
       </div>
@@ -404,6 +526,68 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="btnrow">
         <button type="button" class="btn" data-goto="voice">পরের ধাপ: ভয়েস ও মিউজিক ➡</button>
       </div>
+    </div>
+
+    <div class="card">
+      <h2>🎨 চরিত্র কাস্টমাইজ করুন</h2>
+      <p class="muted" style="margin-top:0">লাইব্রেরির চরিত্র থেকে শুরু করে নিজের মতো সাজান — হিজাব, বোরকা আর
+      পাঞ্জাবি+টুপি তালিকার প্রথমেই আছে। “আমার চরিত্রে সংরক্ষণ” করলে কার্টুন স্টুডিও ২-তেও একই চরিত্র পাবেন
+      (একই ব্রাউজার স্টোরেজ), আর এখানকার দৃশ্যেও সরাসরি বসাতে পারবেন।</p>
+      <div class="row">
+        <div>
+          <canvas id="charPreview" width="360" height="450"></canvas>
+          <p class="muted" style="text-align:center" id="charPreviewName"></p>
+        </div>
+        <div>
+          <label for="custBase">লাইব্রেরি থেকে শুরু করুন</label>
+          <select id="custBase"></select>
+          <label for="custName">চরিত্রের নাম</label>
+          <input type="text" id="custName">
+          <label for="custOutfit">পোশাক</label>
+          <select id="custOutfit"></select>
+          <label>গায়ের রঙ</label>
+          <div class="swatches" id="custSkin"></div>
+          <label>পোশাকের রঙ</label>
+          <div class="swatches" id="custColor"></div>
+          <div class="row">
+            <div>
+              <label for="custHair">চুল</label>
+              <select id="custHair">
+                <option value="short">ছোট চুল</option>
+                <option value="bun">খোঁপা</option>
+                <option value="long">লম্বা চুল</option>
+                <option value="bald">টাক</option>
+                <option value="grey">পাকা চুল</option>
+              </select>
+            </div>
+            <div>
+              <label for="custAge">বয়স</label>
+              <select id="custAge">
+                <option value="adult">প্রাপ্তবয়স্ক</option>
+                <option value="child">শিশু</option>
+                <option value="elder">বয়স্ক</option>
+              </select>
+            </div>
+          </div>
+          <div class="btnrow">
+            <label class="check-label"><input type="checkbox" id="custGlasses"> চশমা</label>
+            <label class="check-label"><input type="checkbox" id="custBeard"> দাড়ি</label>
+            <label class="check-label"><input type="checkbox" id="custCap"> ক্যাপ</label>
+          </div>
+          <div class="btnrow">
+            <button type="button" class="btn" id="btnSaveMyChar">💾 আমার চরিত্রে সংরক্ষণ</button>
+            <button type="button" class="btn ghost" id="btnAddToCast">➕ কাস্টে যোগ করুন</button>
+            <button type="button" class="btn ghost" id="btnCustToScene">🎬 দৃশ্যে বসান</button>
+          </div>
+          <div class="status" id="charStatus"></div>
+        </div>
+      </div>
+      <h2 style="margin-top:16px">⭐ আমার চরিত্র</h2>
+      <p class="muted" style="margin-top:0">সংরক্ষিত চরিত্র সব প্রজেক্টে ও কার্টুন স্টুডিও ২-তে ব্যবহার করা যায়।
+      চরিত্রে চাপলে কাস্টমাইজারে আসবে; “দৃশ্যে বসান” চাপলে বর্তমান দৃশ্যে যোগ হবে।</p>
+      <div class="chargrid" id="myCharGrid"></div>
+      <h2 style="margin-top:16px">🎭 এই প্রজেক্টের কাস্ট</h2>
+      <div class="castrow" id="castRow"></div>
     </div>
   </section>
 
@@ -481,6 +665,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="btnrow">
         <button type="button" class="btn ghost sm" id="btnClearVoice">🗑 ভয়েস মুছুন</button>
       </div>
+      <div id="voiceCleanupBox" style="margin-top:14px"></div>
     </div>
 
     <div class="card">
@@ -506,6 +691,26 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn" data-goto="aiedit">পরের ধাপ: AI এডিট ➡</button>
       </div>
       <div class="status" id="musicStatus"></div>
+      <h2 style="margin-top:16px">🔔 শব্দ এফেক্ট (SFX)</h2>
+      <p class="muted" style="margin-top:0">শব্দগুলো এই অ্যাপের নিজস্ব তৈরি (ব্রাউজারে সিন্থেসাইজ করা) — ফ্রি।
+      প্রতি দৃশ্যে আলাদা শব্দ “দৃশ্য ও চরিত্র” ধাপের দৃশ্য-কার্ড থেকে বাছুন; রেন্ডারে দৃশ্য শুরুর মুহূর্তে বাজবে।</p>
+      <div class="row3">
+        <div>
+          <label for="sfxPreviewSelect">শব্দ শুনে দেখুন</label>
+          <div style="display:flex;gap:8px">
+            <select id="sfxPreviewSelect" style="flex:1"></select>
+            <button type="button" class="btn ghost" id="btnSfxPreview">▶ শুনুন</button>
+          </div>
+        </div>
+        <div>
+          <label for="sfxVolume">SFX-এর আওয়াজ (<span id="sfxVolumeVal">70</span>%)</label>
+          <input type="range" id="sfxVolume" min="0" max="100" value="70">
+        </div>
+        <div style="align-self:end">
+          <button type="button" class="btn ghost" id="btnAutoSfx">🪄 অটো SFX বসান</button>
+        </div>
+      </div>
+      <div class="status" id="sfxStatus"></div>
     </div>
   </section>
 
@@ -574,9 +779,41 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           </select>
         </div>
       </div>
-      <label for="watermarkText">ওয়াটারমার্ক লেখা (ঐচ্ছিক — খালি রাখলে কোনো ওয়াটারমার্ক বসবে না)</label>
+      <label for="watermarkText">লোগো / নাম (ঐচ্ছিক — খালি রাখলে দেখাবে না)</label>
       <input type="text" id="watermarkText" placeholder="যেমন: মজার ধামাকা">
+      <div class="row3">
+        <div>
+          <label for="logoImageInput">লোগোর ছবি আপলোড (ঐচ্ছিক, PNG ভালো)</label>
+          <input type="file" id="logoImageInput" accept="image/*">
+          <img id="logoPreview" alt="লোগোর ছবি" hidden>
+          <div class="btnrow">
+            <button type="button" class="btn red sm" id="btnLogoRemove" hidden>লোগোর ছবি সরান</button>
+          </div>
+        </div>
+        <div>
+          <label for="logoPosition">লোগোর অবস্থান</label>
+          <select id="logoPosition">
+            <option value="top-right">উপরে ডানে</option>
+            <option value="top-left">উপরে বামে</option>
+            <option value="bottom-right">নিচে ডানে</option>
+            <option value="bottom-left">নিচে বামে</option>
+          </select>
+        </div>
+        <div>
+          <label for="logoSize">লোগোর আকার (<span id="logoSizeVal">100</span>%)</label>
+          <input type="range" id="logoSize" min="40" max="220" step="10" value="100">
+        </div>
+      </div>
+      <p class="muted">লোগোর লেখা ও ছবি প্রিভিউ আর রেন্ডার দুটোতেই দেখাবে; ছবি শুধু এই ব্রাউজারের প্রজেক্টেই থাকে।</p>
+      <div class="status" id="logoStatus"></div>
       <label class="check-label" style="margin-top:10px"><input type="checkbox" id="renderSubtitles" checked> বর্ণনার সাবটাইটেল দেখাও</label>
+      <h2 style="margin-top:14px">📝 সাবটাইটেল ফাইল (SRT / VTT)</h2>
+      <p class="muted" style="margin-top:0">দৃশ্য ও সংলাপের সময় থেকে আসল টাইমস্ট্যাম্পসহ সাবটাইটেল ফাইল — YouTube/Facebook-এ আপলোড করা যাবে। লাইনের ভেতরের ভাগ আনুমানিক।</p>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="btnDownloadSrt">⬇ .srt ডাউনলোড</button>
+        <button type="button" class="btn ghost" id="btnDownloadVtt">⬇ .vtt ডাউনলোড</button>
+      </div>
+      <div class="status" id="subtitleStatus"></div>
       <div class="btnrow">
         <button type="button" class="btn" id="btnRender">🎬 ভিডিও বানান ও ডাউনলোড করুন</button>
       </div>
@@ -587,10 +824,13 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       এবং এখানে সৎভাবে লেখা থাকবে — WebM-কে কখনো MP4 বলা হয় না।</p>
     </div>
 
+    <div class="card"><div id="brandKitBox"></div></div>
+
     <div class="card">
       <h2>🖼 থাম্বনেইল (PNG)</h2>
       <div class="thumbwrap"><canvas id="thumbCanvas" width="1280" height="720"></canvas></div>
-      <div class="row">
+      <p class="muted" style="text-align:center">চরিত্র আর মূল লেখা টেনে (drag) জায়গা বদলান।</p>
+      <div class="row3">
         <div>
           <label for="thumbSize">আকার</label>
           <select id="thumbSize">
@@ -599,12 +839,75 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           </select>
         </div>
         <div>
-          <label for="thumbText">থাম্বনেইলের লেখা</label>
-          <input type="text" id="thumbText" placeholder="যেমন: টুনটুনের কাণ্ড!">
+          <label for="thumbBgMode">পেছনের ছবি</label>
+          <select id="thumbBgMode">
+            <option value="scene" selected>দৃশ্যের ফ্রেম</option>
+            <option value="solid">একরঙা</option>
+            <option value="gradient">গ্রেডিয়েন্ট</option>
+          </select>
+        </div>
+        <div>
+          <label for="thumbSceneIdx">কোন দৃশ্য</label>
+          <select id="thumbSceneIdx"></select>
         </div>
       </div>
+      <label>পেছনের রঙ (একরঙা হলে)</label>
+      <div class="swatches" id="thumbBgSwatches"></div>
+      <label>গ্রেডিয়েন্ট (গ্রেডিয়েন্ট হলে)</label>
+      <div class="swatches" id="thumbGradSwatches"></div>
+      <div class="row">
+        <div>
+          <label for="thumbText">মূল লেখা</label>
+          <input type="text" id="thumbText" placeholder="যেমন: টুনটুনের কাণ্ড!">
+        </div>
+        <div>
+          <label for="thumbText2">দ্বিতীয় লেখা</label>
+          <input type="text" id="thumbText2" placeholder="যেমন: শেষে যা হলো…">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="thumbHighlight">হাইলাইট শব্দ (মূল লেখার ভেতরের)</label>
+          <input type="text" id="thumbHighlight" placeholder="যেমন: কাণ্ড">
+        </div>
+        <div>
+          <label for="thumbTemplate">টেমপ্লেট</label>
+          <select id="thumbTemplate">
+            <option value="bold-bottom">বড় লেখা নিচে</option>
+            <option value="top-band">উপরে ব্যান্ড</option>
+            <option value="center-pop">মাঝখানে ঝলমলে</option>
+            <option value="side-text">পাশে লেখা</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div>
+          <label for="thumbFontSize">লেখার আকার (<span id="thumbFontSizeVal">100</span>%)</label>
+          <input type="range" id="thumbFontSize" min="50" max="180" value="100">
+        </div>
+        <div>
+          <label for="thumbTextColor">লেখার রঙ</label>
+          <input type="color" id="thumbTextColor" value="#fde047">
+        </div>
+        <div>
+          <label for="thumbOutlineColor">আউটলাইন রঙ</label>
+          <input type="color" id="thumbOutlineColor" value="#020617">
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label class="check-label"><input type="checkbox" id="thumbShadow" checked> লেখায় ছায়া</label>
+        </div>
+        <div>
+          <label for="thumbCharSize">নির্বাচিত চরিত্রের আকার (<span id="thumbCharSizeVal">100</span>%)</label>
+          <input type="range" id="thumbCharSize" min="40" max="220" value="100">
+        </div>
+      </div>
+      <label>চরিত্র যোগ করুন (ক্লিক করলেই থাম্বনেইলে বসবে)</label>
+      <div class="chargrid" id="thumbCharGrid"></div>
       <div class="btnrow">
         <button type="button" class="btn ghost" id="btnThumbDraw">↻ থাম্বনেইল আবার আঁকুন</button>
+        <button type="button" class="btn ghost sm" id="btnThumbRemoveChar">🗑 নির্বাচিত চরিত্র সরান</button>
         <button type="button" class="btn" id="btnThumbDownload">⬇ থাম্বনেইল PNG ডাউনলোড</button>
       </div>
       <div class="status" id="thumbStatus"></div>
@@ -660,6 +963,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../js/tts.js"></script>
 <script src="../cartoon-studio/cartoon-engine.js"></script>
 <script src="../cartoon-studio-2/cs2-data.js"></script>
+<script src="../js/phase34-tools.js"></script>
 <script src="magic-studio.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}

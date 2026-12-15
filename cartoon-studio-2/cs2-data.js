@@ -136,7 +136,9 @@
     { id: 'khulna', label: 'খুলনার ভাষা' },
     { id: 'cumilla', label: 'কুমিল্লার ভাষা' },
     { id: 'tangail', label: 'টাঙ্গাইলের ভাষা' },
-    { id: 'english', label: 'English' },
+    { id: 'english', label: 'English (সাধারণ)' },
+    { id: 'english-us', label: 'English US (American)' },
+    { id: 'english-uk', label: 'English UK (British)' },
     { id: 'hindi', label: 'Hindi (हिन्दी)' },
     { id: 'urdu', label: 'Urdu (اردو)' }
   ];

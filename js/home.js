@@ -572,14 +572,28 @@
   }
 
   function refresh() {
+    if (brandKitUI) brandKitUI.refresh();
     loadFolders();
     renderProjects();
     renderStorage();
     renderSkills();
   }
 
+  /* Phase 34 Part 2: Brand Kit manage UI on Home (apply happens inside
+     each studio's project; here kits are created/edited/deleted). */
+  var brandKitUI = null;
+  function mountBrandKit() {
+    if (brandKitUI || !window.MunajatP34 || !$('homeBrandKit')) return;
+    brandKitUI = window.MunajatP34.mountBrandKit($('homeBrandKit'), {
+      showApply: false,
+      getAppliedId: function () { return ''; },
+      setAppliedId: function () {},
+      onChange: function () {}
+    });
+  }
   function init() {
     if (!$('homeCard')) return;
+    mountBrandKit();
     loadFolders();
     wireInstall();
     wireQuick();

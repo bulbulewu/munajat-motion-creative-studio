@@ -11,6 +11,7 @@
   var ENGINE = window.MunajatCartoon;
   var TTS = window.MunajatTTS;
   var DATA = window.CS2Data;
+  var P34 = window.MunajatP34;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -83,6 +84,7 @@
       voice: { source: '', engine: 'edge', voiceId: '' },
       music: { track: 'shanto-pad', voiceVol: 100, musicVol: 25, duck: true },
       watermark: '', subtitles: true,
+      wordCaption: { on: true, preset: 'karaoke' }, brandKitId: '',
       render: { format: '9:16', res: '1080', fps: '30' },
       thumb: { size: '1280x720', bgMode: 'scene', bgColor: '#7c3aed', sceneIdx: 0,
         text1: '', text2: '', highlight: '', template: 'bold-bottom',
@@ -129,6 +131,7 @@
       var data = JSON.parse(raw);
       var base = defaultProject(data.name);
       Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
+      if (!data.wordCaption || typeof data.wordCaption !== 'object') data.wordCaption = base.wordCaption;
       return data;
     } catch (e) { return null; }
   }
@@ -235,6 +238,7 @@
       audio.hidden = true;
       audio.removeAttribute('src');
     }
+    if (typeof voiceCleanupUI !== 'undefined' && voiceCleanupUI) voiceCleanupUI.refresh();
   }
   function loadVoiceBlob() {
     if (!P) return;
@@ -247,6 +251,7 @@
         audio.src = URL.createObjectURL(blob);
         audio.hidden = false;
         setStatus('voiceStatus', 'সংরক্ষিত ভয়েস লোড হয়েছে (' + (P.voice.source || 'আগের') + ')।', 'ok');
+        if (typeof voiceCleanupUI !== 'undefined' && voiceCleanupUI) voiceCleanupUI.refresh();
       }
     });
   }
@@ -265,7 +270,9 @@
     if (step === 'edit') { renderSceneList(); drawEditFrame(player.t); }
     if (step === 'thumbseo') { refreshThumbSceneOptions(); drawThumb(); renderThumbCharGrid(); }
     if (step === 'characters') { renderCast(); }
-    if (step === 'home') { renderProjectList(); updateStorageUsage(); }
+    if (step === 'home') { renderProjectList(); updateStorageUsage(); refreshP34UIs(); }
+    if (step === 'voice' && voiceCleanupUI) voiceCleanupUI.refresh();
+    if (step === 'render') refreshP34UIs();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -965,6 +972,77 @@
     if (format === '1:1') return [short, short];
     return [long, short];
   }
+  /* ===== Phase 34 Part 2: word captions + brand kit ===== */
+  function brandKit() { return (P34 && P && P.brandKitId) ? P34.getKit(P.brandKitId) : null; }
+  function introDur() { return P34 ? P34.introDur(brandKit()) : 0; }
+  function outroDur() { return P34 ? P34.outroDur(brandKit()) : 0; }
+  function totalWithBrand() { return scenesTotal() + introDur() + outroDur(); }
+  function sceneCaptionLines(sc) {
+    if (sc.captionText && sc.captionText.trim()) return [sc.captionText.trim()];
+    var lines = [];
+    if (sc.narration && sc.narration.trim()) lines.push(sc.narration.trim());
+    (sc.dialogue || []).forEach(function (d) {
+      if (d.text && d.text.trim()) lines.push((d.speaker ? d.speaker + ': ' : '') + d.text.trim());
+    });
+    return lines;
+  }
+  function captionLineAt(sc, local) {
+    var lines = sceneCaptionLines(sc);
+    if (!lines.length) return null;
+    var dur = Math.max(0.4, sc.duration || 4);
+    var weights = lines.map(function (t) { return 4 + t.length; });
+    var total = weights.reduce(function (a, b) { return a + b; }, 0);
+    var acc = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var d = dur * weights[i] / total;
+      if (local < acc + d || i === lines.length - 1) {
+        return { text: lines[i], progress: Math.max(0, Math.min(1, (local - acc) / d)) };
+      }
+      acc += d;
+    }
+    return { text: lines[0], progress: 0 };
+  }
+  function subtitleCues() {
+    if (!P34) return [];
+    return P34.cuesFromScenes(P.scenes, sceneCaptionLines,
+      function (sc) { return sc.duration || 4; }, introDur());
+  }
+  /* One frame with brand cards/overlay + word captions (preview+render).
+     scenes = normalized scenes (render may scale durations). */
+  function drawCs2Frame(ctx, W, H, t, scenes, opts) {
+    opts = opts || {};
+    var kit = brandKit();
+    var sceneTotal = scenes.reduce(function (sum, sc) { return sum + (sc.duration || 4); }, 0);
+    if (kit && scenes.length && P34.drawBrandPhase(ctx, W, H, kit, t, sceneTotal,
+        function () { if (currentStep === 'edit') drawEditFrame(player.t); })) return;
+    var st = Math.max(0, t - introDur());
+    var wc = P.wordCaption || {};
+    var wordOn = !!(P34 && wc.on !== false && opts.subtitles !== false);
+    ENGINE.drawFrame(ctx, W, H, scenes, st,
+      { look: P.style, subtitles: P.subtitles, watermark: P.watermark,
+        caption: wordOn ? false : undefined });
+    if (wordOn && scenes.length) {
+      var acc = 0, idx = 0;
+      while (idx < scenes.length - 1 && st >= acc + (scenes[idx].duration || 4)) {
+        acc += scenes[idx].duration || 4; idx++;
+      }
+      var raw = P.scenes[idx] || scenes[idx];
+      var line = captionLineAt(scenes[idx], st - acc);
+      if (line && (raw.captionText || P.subtitles !== false)) {
+        P34.drawWordCaption(ctx, W, H, line.text, {
+          preset: wc.preset || 'karaoke', progress: line.progress,
+          font: kit ? P34.fontStack(kit) : undefined,
+          color: scenes[idx].captionColor || '#ffffff',
+          accent: kit ? kit.accent : '#fde047',
+          size: scenes[idx].captionSize || 1,
+          position: scenes[idx].captionPosition || 'bottom',
+          bgStyle: scenes[idx].captionBgStyle || (scenes[idx].captionBg === false ? 'none' : 'dark')
+        });
+      }
+    }
+    if (kit) P34.drawBrandOverlay(ctx, W, H, kit,
+      function () { if (currentStep === 'edit') drawEditFrame(player.t); });
+  }
   function drawEditFrame(t) {
     var canvas = $('editCanvas');
     var size = outputSize(P.format, '720');
@@ -981,10 +1059,9 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('আগে স্ক্রিপ্ট থেকে দৃশ্য বানান', canvas.width / 2, canvas.height / 2);
     } else {
-      ENGINE.drawFrame(ctx, canvas.width, canvas.height, scenes, t,
-        { look: P.style, subtitles: P.subtitles, watermark: P.watermark });
+      drawCs2Frame(ctx, canvas.width, canvas.height, t, scenes, {});
     }
-    var total = scenesTotal();
+    var total = totalWithBrand();
     $('playTime').textContent = bnNum(t.toFixed(1)) + ' / ' + bnNum(total.toFixed(1)) + ' সেকেন্ড';
     if (total > 0) $('scrub').value = Math.round(t / total * 1000);
   }
@@ -1000,7 +1077,7 @@
     player.playing = true;
     $('btnPlayPause').textContent = '⏸ থামান';
     player.lastTs = performance.now();
-    var total = scenesTotal();
+    var total = totalWithBrand();
     if (player.t >= total - 0.05) player.t = 0;
     (function frame(now) {
       if (!player.playing) return;
@@ -1177,7 +1254,7 @@
               var g = audioCtx.createGain();
               g.gain.value = (opts.voiceVol == null ? 100 : opts.voiceVol) / 100;
               src.connect(g); g.connect(dest);
-              src.start();
+              src.start(audioCtx.currentTime + (opts.voiceDelay || 0));
             });
           }));
       }
@@ -1232,17 +1309,27 @@
       rec.start(250);
       startFns.forEach(function (fn) { fn(); });
       var t0 = performance.now();
+      var framesDrawn = 0;
       return new Promise(function (resolve) {
         (function frame(now) {
           var t = (now - t0) / 1000;
           if (opts.onProgress) opts.onProgress(Math.min(100, Math.round(t / duration * 100)));
           if (t >= duration) {
+            /* rAF can be throttled (hidden tab): never stop before the
+               recorder has seen a handful of frames, or it stays empty */
+            if (framesDrawn < 12) {
+              opts.draw(ctx, Math.max(0, duration - 0.01 - framesDrawn * 0.001));
+              framesDrawn++;
+              setTimeout(function () { frame(performance.now()); }, 60);
+              return;
+            }
             opts.draw(ctx, duration - 0.01);
             setTimeout(function () { rec.stop(); }, 120);
             resolve();
             return;
           }
           opts.draw(ctx, t);
+          framesDrawn++;
           requestAnimationFrame(frame);
         })(t0);
       }).then(function () { return done; }).then(function () {
@@ -1283,9 +1370,10 @@
       var sfxEvents = [];
       var acc = 0;
       scenes.forEach(function (sc) {
-        if (sc.sfx) sfxEvents.push({ t: acc + 0.1, id: sc.sfx });
+        if (sc.sfx) sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx });
         acc += sc.duration;
       });
+      total = total + introDur() + outroDur();
       setStatus('renderStatus', 'রেন্ডার হচ্ছে… ' + bnNum(total.toFixed(1))
         + ' সেকেন্ডের ভিডিও রিয়েল-টাইমে বানানো হচ্ছে (' + size[0] + '×' + size[1] + ')।', 'busy');
       var canvas = document.createElement('canvas');
@@ -1293,10 +1381,9 @@
         canvas: canvas, W: size[0], H: size[1], duration: total,
         fps: parseInt(P.render.fps, 10) || 30,
         draw: function (ctx, t) {
-          ENGINE.drawFrame(ctx, size[0], size[1], scenes, t,
-            { look: P.style, subtitles: P.subtitles, watermark: P.watermark });
+          drawCs2Frame(ctx, size[0], size[1], t, scenes, {});
         },
-        voiceBlob: voiceBlob, musicId: P.music.track,
+        voiceBlob: voiceBlob, voiceDelay: introDur(), musicId: P.music.track,
         voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
         sfxEvents: sfxEvents,
         onProgress: function (pc) { $('renderProgress').value = pc; }
@@ -1380,7 +1467,8 @@
     var th = P.thumb;
     var u = Math.min(W, H) / 720;
     var fontSize = 92 * u * (th.fontScale / 100) * (W < H ? 0.92 : 1);
-    ctx.font = '800 ' + fontSize + 'px "Hind Siliguri", system-ui, sans-serif';
+    var kitF = brandKit();
+    ctx.font = '800 ' + fontSize + 'px ' + (kitF && P34 ? P34.fontStack(kitF) : '"Hind Siliguri", system-ui, sans-serif');
     var lines = wrapLines(ctx, th.text1 || P.title || 'কার্টুন গল্প', W * 0.92);
     var lineH = fontSize * 1.22;
     var blockH = lines.length * lineH;
@@ -1488,6 +1576,8 @@
       }
     });
     drawThumbText(ctx, W, H);
+    var kit = brandKit();
+    if (kit && P34) P34.drawBrandOverlay(ctx, W, H, kit, function () { drawThumb(); });
   }
   function renderThumbCharGrid() {
     var pool = P.cast.concat(myCharacters());
@@ -1564,6 +1654,13 @@
     else if (bg === 'night') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#020617'); grad.addColorStop(1, '#1e3a5f'); }
     else if (bg === 'green') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#14532d'); grad.addColorStop(1, '#22c55e'); }
     else if (bg === 'paper') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#fef9c3'); grad.addColorStop(1, '#fde68a'); }
+    /* Phase 34: 6 more original background styles (6 -> 12) */
+    else if (bg === 'ocean') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#082f49'); grad.addColorStop(0.55, '#0369a1'); grad.addColorStop(1, '#22d3ee'); }
+    else if (bg === 'rose') { grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#831843'); grad.addColorStop(0.55, '#db2777'); grad.addColorStop(1, '#f9a8d4'); }
+    else if (bg === 'mint') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#ecfdf5'); grad.addColorStop(1, '#6ee7b7'); }
+    else if (bg === 'royal') { grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#451a03'); grad.addColorStop(0.55, '#b45309'); grad.addColorStop(1, '#fbbf24'); }
+    else if (bg === 'sky') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#e0f2fe'); grad.addColorStop(1, '#7dd3fc'); }
+    else if (bg === 'charcoal') { grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#111827'); grad.addColorStop(1, '#4b5563'); }
     else { grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, '#4c1d95'); grad.addColorStop(0.55, '#7c3aed'); grad.addColorStop(1, '#0d9488'); }
     ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
     if (bg === 'night') {
@@ -1598,7 +1695,7 @@
     var lines = motionLines();
     var dur = motionDuration();
     drawMotionBg(ctx, W, H, $('motionBg').value, t);
-    var dark = $('motionBg').value === 'paper';
+    var dark = ['paper', 'mint', 'sky'].indexOf($('motionBg').value) >= 0;
     if (!lines.length) {
       ctx.fillStyle = dark ? '#78350f' : '#e2e8f0';
       ctx.font = '700 ' + Math.round(Math.min(W, H) / 16) + 'px "Hind Siliguri", sans-serif';
@@ -1917,6 +2014,10 @@
     $('promoFormat').value = P.promo.format || '9:16';
     $('promoMusic').value = P.promo.music || 'utsahi';
     $('promoVoiceText').value = P.promo.voiceText || '';
+    var wc = P.wordCaption || {};
+    if ($('wordCaptionOn')) $('wordCaptionOn').checked = wc.on !== false;
+    if ($('wordCaptionPreset')) $('wordCaptionPreset').value = wc.preset || 'karaoke';
+    refreshP34UIs();
     player.t = 0;
     if (currentStep === 'edit') { renderSceneList(); drawEditFrame(0); }
     if (currentStep === 'thumbseo') { drawThumb(); renderThumbCharGrid(); }
@@ -1934,6 +2035,7 @@
   }
 
   function initStaticOptions() {
+    if (P34 && $('wordCaptionPreset')) $('wordCaptionPreset').innerHTML = P34.wordPresetOptions('karaoke');
     $('projStyle').innerHTML = ENGINE.LOOKS.map(function (l) {
       return '<option value="' + l.id + '">' + esc(l.label) + '</option>';
     }).join('');
@@ -1965,7 +2067,58 @@
       + ' × চুল ৫ × চশমা/দাড়ি/ক্যাপ × রঙ ' + bnNum(ENGINE.PALETTE.length) + ')।';
   }
 
+  var voiceCleanupUI = null;
+  var brandKitUIs = [];
+  function refreshP34UIs() {
+    brandKitUIs.forEach(function (ui) { if (ui) ui.refresh(); });
+    if (voiceCleanupUI) voiceCleanupUI.refresh();
+  }
+  function mountP34UIs() {
+    if (!P34) return;
+    if (!voiceCleanupUI && $('voiceCleanupBox')) {
+      voiceCleanupUI = P34.mountVoiceCleanup($('voiceCleanupBox'), {
+        getBlob: function () { return voiceBlob; },
+        setBlob: function (blob, label) { setVoiceBlob(blob, label); }
+      });
+    }
+    ['brandKitBox', 'brandKitBoxHome'].forEach(function (id) {
+      var el = $(id);
+      if (!el || el._p34mounted) return;
+      el._p34mounted = true;
+      brandKitUIs.push(P34.mountBrandKit(el, {
+        getAppliedId: function () { return P ? (P.brandKitId || '') : ''; },
+        setAppliedId: function (id) { if (P) { P.brandKitId = id; autosave(); } },
+        onChange: function () {
+          refreshP34UIs();
+          if (currentStep === 'edit') drawEditFrame(player.t);
+          if (currentStep === 'thumbseo') drawThumb();
+        }
+      }));
+    });
+  }
   function wireEvents() {
+    mountP34UIs();
+    ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function () {
+        P.wordCaption = { on: $('wordCaptionOn').checked, preset: $('wordCaptionPreset').value };
+        autosave(); drawEditFrame(player.t);
+      });
+    });
+    [['btnDownloadSrt', 'srt'], ['btnDownloadVtt', 'vtt']].forEach(function (pair) {
+      var b = $(pair[0]);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        var cues = subtitleCues();
+        if (!cues.length) {
+          setStatus('subtitleStatus', 'আগে দৃশ্য বানান — সাবটাইটেলের লেখা দৃশ্যের সংলাপ/বর্ণনা থেকে আসে।', 'err');
+          return;
+        }
+        P34.downloadSubtitles(cues, pair[1], safeFileName(P.title || P.name, 'cartoon-video'));
+        setStatus('subtitleStatus', '✅ .' + pair[1] + ' সাবটাইটেল ডাউনলোড হয়েছে (' + bnNum(cues.length) + 'টি লাইন, দৃশ্যের সময় অনুযায়ী)।', 'ok');
+      });
+    });
     document.querySelectorAll('#stepbar .stepbtn').forEach(function (b) {
       b.addEventListener('click', function () { gotoStep(b.getAttribute('data-step')); });
     });
@@ -2392,7 +2545,7 @@
     $('btnPlayPause').addEventListener('click', togglePlayer);
     $('scrub').addEventListener('input', function () {
       stopPlayer();
-      player.t = scenesTotal() * ($('scrub').value / 1000);
+      player.t = totalWithBrand() * ($('scrub').value / 1000);
       drawEditFrame(player.t);
     });
     $('btnAddScene').addEventListener('click', function () {
@@ -2722,4 +2875,10 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  window.CartoonStudio2 = {
+    getProject: function () { return P; },
+    drawFrame: drawCs2Frame, subtitleCues: subtitleCues,
+    totalWithBrand: totalWithBrand, gotoStep: gotoStep,
+    getVoiceBlob: function () { return voiceBlob; }
+  };
 })();

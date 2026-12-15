@@ -11,6 +11,7 @@
   var TTS = window.MunajatTTS;
   var ENGINE = window.MunajatCartoon;
   var DATA = window.CS2Data || { BGM: [] };
+  var P34 = window.MunajatP34;
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -143,7 +144,8 @@
       audioName: '', audioDur: 0, scenes: [],
       theme: { font: 'Hind Siliguri', colorTheme: 'style', bg: 'gradient' },
       music: { track: 'shanto-pad', vol: 22, customName: '' },
-      sfx: { on: true, vol: 50 }, quality: '720'
+      sfx: { on: true, vol: 50 }, quality: '720',
+      wordCaption: { on: true, preset: 'box' }, brandKitId: ''
     };
   }
   function readProjects() {
@@ -279,6 +281,8 @@
     P.theme = Object.assign(newProject().theme, pr.theme || {});
     P.music = Object.assign(newProject().music, pr.music || {});
     P.sfx = Object.assign(newProject().sfx, pr.sfx || {});
+    P.wordCaption = Object.assign(newProject().wordCaption, pr.wordCaption || {});
+    P.brandKitId = pr.brandKitId || '';
     parsedScenes = null; styleUndoStack = []; imageCache = {};
     stopPreview();
     Promise.all([blobGet(P.id + ':audio'), blobGet(P.id + ':music')]).then(function (blobs) {
@@ -330,12 +334,31 @@
   function palette() {
     var st = styleById(P ? P.styleId : 'sunrise');
     var th = P && P.theme && COLOR_THEMES[P.theme.colorTheme];
-    if (!th) return st;
-    return Object.assign({}, st, th);
+    var pal = th ? Object.assign({}, st, th) : Object.assign({}, st);
+    var kit = brandKit();
+    if (kit) {
+      /* brand colours drive accents + background gradient (non-destructive:
+         removing the kit restores the style palette exactly) */
+      pal.accent = kit.accent; pal.accent2 = kit.primary;
+      pal.bg = [kit.primary, kit.accent];
+      pal.text = kit.textColor;
+    }
+    return pal;
   }
   function totalDuration() {
     if (!P || !P.scenes.length) return P && P.audioDur ? P.audioDur : 0;
     return P.scenes.reduce(function (s, sc) { return s + (sc.duration || 0); }, 0);
+  }
+  /* ===== Phase 34 Part 2: word captions + brand kit ===== */
+  function brandKit() { return (P34 && P && P.brandKitId) ? P34.getKit(P.brandKitId) : null; }
+  function introDur() { return P34 ? P34.introDur(brandKit()) : 0; }
+  function outroDur() { return P34 ? P34.outroDur(brandKit()) : 0; }
+  function totalWithBrand() { return totalDuration() + introDur() + outroDur(); }
+  function subtitleCues() {
+    if (!P34 || !P) return [];
+    return P34.cuesFromScenes(P.scenes,
+      function (sc) { return [sc.caption || sc.headline || '']; },
+      function (sc) { return sc.duration || 0; }, introDur());
   }
   function sceneAtTime(t) {
     if (!P || !P.scenes.length) return { index: -1, scene: null, local: 0, start: 0 };
@@ -377,6 +400,8 @@
     ctx.closePath();
   }
   function fontStack() {
+    var kit = brandKit();
+    if (kit && P34) return P34.fontStack(kit);
     var f = (P && P.theme && P.theme.font) || 'Hind Siliguri';
     return '"' + f + '", "Hind Siliguri", system-ui, sans-serif';
   }
@@ -456,6 +481,20 @@
   function drawCaption(ctx, W, H, scene, local, pal) {
     var text = String(scene.caption || '').trim();
     if (!text) return;
+    var wc = (P && P.wordCaption) || {};
+    if (P34 && wc.on !== false) {
+      var kit = brandKit();
+      P34.drawWordCaption(ctx, W, H, text, {
+        preset: wc.preset || 'box',
+        progress: scene.duration ? clamp(local / scene.duration, 0, 1) : 0,
+        font: fontStack(),
+        color: '#ffffff',
+        accent: kit ? kit.accent : pal.accent,
+        size: (P && P.animType === 'bigcaption') ? 1.35 : 1,
+        position: 'bottom', bgStyle: 'dark'
+      });
+      return;
+    }
     var big = P && P.animType === 'bigcaption';
     var u = Math.min(W, H) / 720;
     var fs = (big ? 46 : 33) * u * (W > H ? 0.9 : 1);
@@ -713,6 +752,11 @@
   }
   function drawFrame(ctx, W, H, t, opts) {
     opts = opts || {};
+    var kit = opts.brand === false ? null : brandKit();
+    if (kit && P && P.scenes.length && opts.brandPhase !== false
+        && P34.drawBrandPhase(ctx, W, H, kit, t, totalDuration(),
+          function () { drawPreviewAt(previewTime()); })) return;
+    if (kit && opts.brandPhase !== false) t = Math.max(0, t - introDur());
     var pal = palette();
     drawBackground(ctx, W, H, t, pal);
     if (!P || !P.scenes.length) {
@@ -746,6 +790,8 @@
     }
     drawCornerCharacter(ctx, W, H, t);
     drawCaption(ctx, W, H, scene, cur.local, pal);
+    if (kit) P34.drawBrandOverlay(ctx, W, H, kit,
+      function () { drawPreviewAt(previewTime()); });
     /* top progress bar */
     var total = totalDuration();
     if (total > 0 && !opts.noProgress) {
@@ -779,7 +825,8 @@
     if (P && step !== 'home') { P.step = step; autosaveSoon(); }
     if (step === 'home') renderLibrary();
     if (step === 'edit') { renderSceneStrip(); drawPreviewAt(previewTime()); }
-    if (step === 'download') syncDownloadUI();
+    if (step === 'download') { syncDownloadUI(); refreshP34UIs(); }
+    if (step === 'home' || step === 'voice') refreshP34UIs();
     if (step === 'prompt') syncGeminiKeyStatus();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -850,6 +897,7 @@
     }).then(function () {
       autosave();
       setStatus(statusId || 'voiceStatus', '✅ ভয়েস বসেছে — দৈর্ঘ্য ' + fmtTime(P.audioDur) + '। এবার স্টাইল বেছে প্রম্পট বানান।', 'ok');
+      if (typeof voiceCleanupUI !== 'undefined' && voiceCleanupUI) voiceCleanupUI.refresh();
     });
   }
   function handleAudioFile(file) {
@@ -919,7 +967,7 @@
       scenes: [{ id: 'pv', type: 'headline', headline: 'আপনার শিরোনাম', body: 'এখানে মূল লেখা', caption: '', icon: 'sparkle', style: 'kinetic', duration: 3 }] });
     P = fake;
     var ctx = cv.getContext('2d');
-    drawFrame(ctx, cv.width, cv.height, 0.4 + (t % 2.4), { noProgress: true });
+    drawFrame(ctx, cv.width, cv.height, 0.4 + (t % 2.4), { noProgress: true, brandPhase: false });
     P = keepP;
   }
   function renderStyleGrid() {
@@ -1454,10 +1502,11 @@
 
   /* ================= step 4: editor ================= */
   var selectedScene = 0;
-  var preview = { playing: false, raf: null, virtualStart: 0, virtualBase: 0, lastSceneIdx: -1 };
+  var preview = { playing: false, raf: null, virtualStart: 0, virtualBase: 0, lastSceneIdx: -1, voicePending: false, voiceTimer: null };
   function previewTime() {
     var va = $('voiceAudio');
-    if (voiceBlob && va && va.src) return va.currentTime || 0;
+    /* timeline includes brand intro/outro cards; voice starts after intro */
+    if (voiceBlob && va && va.src && !preview.voicePending) return (va.currentTime || 0) + introDur();
     if (preview.playing) return preview.virtualBase + (performance.now() - preview.virtualStart) / 1000;
     return preview.virtualBase || 0;
   }
@@ -1473,12 +1522,12 @@
     if (cv.width !== size[0] || cv.height !== size[1]) { cv.width = size[0]; cv.height = size[1]; }
     cv.style.maxWidth = P.format === '16:9' ? '640px' : '400px';
     drawFrame(cv.getContext('2d'), cv.width, cv.height, t, {});
-    var total = totalDuration();
+    var total = totalWithBrand();
     $('timeLabel').textContent = fmtTime(t) + ' / ' + fmtTime(total);
     if (document.activeElement !== $('seekBar')) {
       $('seekBar').value = total > 0 ? Math.round(clamp(t / total, 0, 1) * 1000) : 0;
     }
-    var cur = sceneAtTime(t);
+    var cur = sceneAtTime(Math.max(0, t - introDur()));
     if (cur.index >= 0 && cur.index !== preview.lastSceneIdx) {
       preview.lastSceneIdx = cur.index;
       highlightSceneCard(cur.index);
@@ -1492,6 +1541,8 @@
   }
   function stopPreview() {
     preview.playing = false;
+    preview.voicePending = false;
+    if (preview.voiceTimer) { clearTimeout(preview.voiceTimer); preview.voiceTimer = null; }
     if (preview.raf) cancelAnimationFrame(preview.raf);
     preview.raf = null;
     var va = $('voiceAudio');
@@ -1511,7 +1562,7 @@
       drawPreviewAt(preview.virtualBase);
       return;
     }
-    var total = totalDuration();
+    var total = totalWithBrand();
     var startAt = previewTime();
     if (startAt >= total - 0.05) startAt = 0;
     preview.playing = true;
@@ -1519,9 +1570,28 @@
     $('btnPlayPause').textContent = '⏸ থামান';
     var va = $('voiceAudio');
     if (voiceBlob && va.src) {
-      va.currentTime = startAt;
-      va.play().catch(function () {});
-      va.onended = function () { stopPreview(); drawPreviewAt(totalDuration()); };
+      va.onended = function () {
+        if (outroDur() && preview.playing) {
+          /* keep the outro card playing on the virtual clock */
+          preview.virtualBase = introDur() + totalDuration();
+          preview.virtualStart = performance.now();
+          preview.voicePending = true;
+        } else { stopPreview(); drawPreviewAt(totalWithBrand()); }
+      };
+      if (startAt < introDur()) {
+        preview.virtualBase = startAt;
+        preview.virtualStart = performance.now();
+        preview.voicePending = true;
+        preview.voiceTimer = setTimeout(function () {
+          preview.voicePending = false; preview.voiceTimer = null;
+          va.currentTime = 0;
+          va.play().catch(function () {});
+        }, Math.max(0, (introDur() - startAt) * 1000));
+      } else {
+        preview.voicePending = false;
+        va.currentTime = Math.max(0, startAt - introDur());
+        va.play().catch(function () {});
+      }
     } else {
       preview.virtualBase = startAt;
       preview.virtualStart = performance.now();
@@ -1536,15 +1606,28 @@
     })();
   }
   function seekPreview(t) {
-    var total = totalDuration();
+    var total = totalWithBrand();
     t = clamp(t, 0, Math.max(0, total - 0.01));
     var va = $('voiceAudio');
-    if (voiceBlob && va.src) va.currentTime = t;
+    if (preview.voiceTimer) { clearTimeout(preview.voiceTimer); preview.voiceTimer = null; }
+    preview.voicePending = false;
+    if (voiceBlob && va.src) {
+      va.currentTime = Math.max(0, t - introDur());
+      if (preview.playing && t < introDur()) {
+        va.pause();
+        preview.voicePending = true;
+        preview.voiceTimer = setTimeout(function () {
+          preview.voicePending = false; preview.voiceTimer = null;
+          va.currentTime = 0;
+          va.play().catch(function () {});
+        }, Math.max(0, (introDur() - t) * 1000));
+      }
+    }
     preview.virtualBase = t;
     preview.virtualStart = performance.now();
     preview.lastSceneIdx = -1;
     drawPreviewAt(t);
-    var cur = sceneAtTime(t);
+    var cur = sceneAtTime(Math.max(0, t - introDur()));
     if (cur.index >= 0) selectScene(cur.index, false);
   }
   function renderSceneStrip() {
@@ -1573,7 +1656,7 @@
       ctx.translate(cv.width / 2, cv.height / 2);
       ctx.scale(scale, scale);
       ctx.translate(-size[0] / 2, -size[1] / 2);
-      drawFrame(ctx, size[0], size[1], start + Math.min(1.2, (sc.duration || 2) / 2), { noProgress: true, noTransition: true });
+      drawFrame(ctx, size[0], size[1], start + Math.min(1.2, (sc.duration || 2) / 2), { noProgress: true, noTransition: true, brandPhase: false });
       ctx.restore();
       card.addEventListener('click', function () {
         selectScene(i, true);
@@ -1639,6 +1722,10 @@
     syncChips('wholeFormatChips', 'data-format', P.format);
     syncChips('wholeCharChips', 'data-char', P.character);
     syncChips('wholeAnimChips', 'data-anim', P.animType);
+    var wc = P.wordCaption || {};
+    if ($('wordCaptionOn')) $('wordCaptionOn').checked = wc.on !== false;
+    if ($('wordCaptionPreset')) $('wordCaptionPreset').value = wc.preset || 'box';
+    refreshP34UIs();
   }
   function syncMusicUI() {
     if (!P) return;
@@ -1798,7 +1885,7 @@
             var src = audioCtx.createBufferSource(); src.buffer = buf;
             var g = audioCtx.createGain(); g.gain.value = 1;
             src.connect(g); g.connect(dest);
-            src.start(t0);
+            src.start(t0 + introDur());
           });
         }));
     }
@@ -1837,16 +1924,24 @@
         var acc = 0;
         P.scenes.forEach(function (sc) {
           scheduleSfx(audioCtx, dest, sceneStyleById(sc.style).sfx,
-            t0 + acc + 0.03, (P.sfx.vol / 100) * 0.8);
+            t0 + introDur() + acc + 0.03, (P.sfx.vol / 100) * 0.8);
           acc += sc.duration || 0;
         });
       }
       var startWall = performance.now() + 60;
+      var framesDrawn = 0;
       return new Promise(function (resolve) {
         (function frame() {
           if (renderState.cancelled) { try { rec.stop(); } catch (e) {} resolve('cancelled'); return; }
           var t = (performance.now() - startWall) / 1000;
+          framesDrawn++;
           if (opts.onProgress) opts.onProgress(clamp(Math.round(t / duration * 88), 0, 88));
+          if (t >= duration && framesDrawn < 12) {
+            /* throttled rAF guard: give the recorder real frames first */
+            drawFrame(ctx, opts.W, opts.H, Math.max(0, duration - 0.01 - framesDrawn * 0.001), {});
+            setTimeout(frame, 60);
+            return;
+          }
           if (t >= duration) {
             drawFrame(ctx, opts.W, opts.H, duration - 0.01, {});
             setTimeout(function () { try { rec.stop(); } catch (e) {} }, 150);
@@ -1884,7 +1979,7 @@
     var size = sizeFor(P.format, P.quality);
     $('downloadSummary').textContent = P.scenes.length
       ? '“' + (P.name || 'নামহীন ভিডিও') + '” · ' + bnNum(P.scenes.length) + 'টি দৃশ্য · দৈর্ঘ্য '
-        + fmtTime(totalDuration()) + ' · আকার ' + P.format + ' (' + bnNum(size[0]) + '×' + bnNum(size[1]) + ')'
+        + fmtTime(totalWithBrand()) + ' · আকার ' + P.format + ' (' + bnNum(size[0]) + '×' + bnNum(size[1]) + ')'
         + (voiceBlob ? ' · ভয়েসসহ' : ' · ⚠️ ভয়েস নেই — নীরব ভিডিও হবে')
         + (P.music.track !== 'none' ? ' · মিউজিকসহ' : '')
         + (P.sfx.on ? ' · SFXসহ' : '')
@@ -1906,7 +2001,7 @@
     $('renderProgress').value = 0;
     $('btnDownloadVideo').hidden = true;
     var size = sizeFor(P.format, P.quality);
-    var duration = totalDuration();
+    var duration = totalWithBrand();
     setStatus('renderStatus', '🎬 রেন্ডার হচ্ছে… ' + bnNum(size[0]) + '×' + bnNum(size[1]) + ', '
       + fmtTime(duration) + ' — ট্যাবটা সামনে খোলা রাখুন।', 'busy');
     recordVideo({
@@ -1943,7 +2038,7 @@
     cv.width = size[0]; cv.height = size[1];
     var ctx = cv.getContext('2d');
     var first = P.scenes[0];
-    drawFrame(ctx, size[0], size[1], Math.min(1.4, (first.duration || 2) / 2), { noProgress: true, noTransition: true });
+    drawFrame(ctx, size[0], size[1], Math.min(1.4, (first.duration || 2) / 2), { noProgress: true, noTransition: true, brandPhase: false });
     cv.toBlob(function (blob) {
       if (!blob) { setStatus('bonusStatus', 'থাম্বনেইল বানানো যায়নি।', 'err'); return; }
       downloadBlob(blob, safeFileName(P.name, 'motionz') + '-thumbnail.png');
@@ -1987,8 +2082,63 @@
       });
     });
   }
+  var voiceCleanupUI = null;
+  var brandKitUIs = [];
+  function refreshP34UIs() {
+    brandKitUIs.forEach(function (ui) { if (ui) ui.refresh(); });
+    if (voiceCleanupUI) voiceCleanupUI.refresh();
+  }
+  function mountP34UIs() {
+    if (!P34) return;
+    if ($('wordCaptionPreset') && !$('wordCaptionPreset').options.length) {
+      $('wordCaptionPreset').innerHTML = P34.wordPresetOptions('box');
+    }
+    if (!voiceCleanupUI && $('voiceCleanupBox')) {
+      voiceCleanupUI = P34.mountVoiceCleanup($('voiceCleanupBox'), {
+        getBlob: function () { return voiceBlob; },
+        setBlob: function (blob, label) { setVoiceBlob(blob, label || 'ক্লিনআপ করা ভয়েস'); }
+      });
+    }
+    ['brandKitBox', 'brandKitBoxHome'].forEach(function (id) {
+      var el = $(id);
+      if (!el || el._p34mounted) return;
+      el._p34mounted = true;
+      brandKitUIs.push(P34.mountBrandKit(el, {
+        getAppliedId: function () { return P ? (P.brandKitId || '') : ''; },
+        setAppliedId: function (id) { if (P) { P.brandKitId = id; autosaveSoon(); } },
+        onChange: function () {
+          refreshP34UIs();
+          drawPreviewAt(previewTime());
+          renderSceneStrip();
+        }
+      }));
+    });
+  }
   function init() {
     P = newProject();
+    mountP34UIs();
+    ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function () {
+        if (!P) P = newProject();
+        P.wordCaption = { on: $('wordCaptionOn').checked, preset: $('wordCaptionPreset').value };
+        autosaveSoon(); drawPreviewAt(previewTime());
+      });
+    });
+    [['btnDownloadSrt', 'srt'], ['btnDownloadVtt', 'vtt']].forEach(function (pair) {
+      var b = $(pair[0]);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        var cues = subtitleCues();
+        if (!cues.length) {
+          setStatus('bonusStatus', 'আগে স্টোরিবোর্ড বানান — সাবটাইটেল দৃশ্যের ক্যাপশন থেকে আসে।', 'err');
+          return;
+        }
+        P34.downloadSubtitles(cues, pair[1], safeFileName(P.name, 'motionz-video'));
+        setStatus('bonusStatus', '✅ .' + pair[1] + ' সাবটাইটেল ডাউনলোড হয়েছে (' + bnNum(cues.length) + 'টি লাইন)।', 'ok');
+      });
+    });
     $('sceneIconSel').innerHTML = Object.keys(ICON_LABELS).map(function (k) {
       return '<option value="' + k + '">' + esc(ICON_LABELS[k]) + '</option>';
     }).join('');
@@ -2168,7 +2318,7 @@
     /* step 4 */
     $('btnPlayPause').addEventListener('click', togglePreview);
     $('seekBar').addEventListener('input', function () {
-      var total = totalDuration();
+      var total = totalWithBrand();
       seekPreview(($('seekBar').value / 1000) * total);
     });
     $('btnStylePrev').addEventListener('click', function () { cycleSceneStyle(-1); });
@@ -2340,6 +2490,8 @@
     drawFrame: drawFrame,
     sizeFor: sizeFor,
     getProject: function () { return P; },
+    subtitleCues: subtitleCues, totalWithBrand: totalWithBrand,
+    getVoiceBlob: function () { return voiceBlob; },
     showStep: showStep
   };
 })();

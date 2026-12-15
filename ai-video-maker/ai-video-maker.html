@@ -157,7 +157,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
           </div>
         </div>
       </a>
@@ -772,6 +772,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <button type="button" class="btn ghost sm" id="btnChapters">📑 চ্যাপ্টার ডাউনলোড (.txt — YouTube chapters)</button>
       <button type="button" class="btn ghost sm" id="btnThumbnail">🖼 থাম্বনেইল ডাউনলোড (.jpg)</button>
       <button type="button" class="btn ghost sm" id="btnZipPictures">🗜 সব ছবি ডাউনলোড (.zip)</button>
+      <button type="button" class="btn ghost sm" id="btnSrt">📝 সাবটাইটেল (.srt)</button>
+      <button type="button" class="btn ghost sm" id="btnVtt">📝 সাবটাইটেল (.vtt)</button>
       <button type="button" class="btn ghost sm" id="btnDualSrt">📝 দুই ভাষার সাবটাইটেল (.srt)</button>
       <button type="button" class="btn ghost sm" id="btnDualVtt">📝 দুই ভাষার সাবটাইটেল (.vtt)</button>
     </div>
@@ -825,6 +827,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 </div><!-- /app-layout -->
 
 <script src="../js/tts.js"></script>
+<script src="../js/phase34-tools.js"></script>
 <script>
 (function () {
   'use strict';
@@ -4120,6 +4123,21 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     downloadText(out.join('\n'), ($('projTitle').value || 'ai-video') + '-dual-subtitles.' + ext, isVtt ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8');
     setStatus('দুই ভাষার সাবটাইটেল (.' + ext + ') ডাউনলোড হয়েছে — বাংলা + ইংরেজি (ইংরেজি খালি থাকা দৃশ্য বাংলা-শুধু)।', 'ok');
   }
+  /* Phase 34 Part 2: plain Bangla SRT/VTT from the real render timeline
+     (buildTimeline start/duration, incl. transition overlap). */
+  function downloadSubtitlesPlain(format) {
+    if (!state.scenes.length) { setStatus('আগে দৃশ্য বানান।', 'err'); return; }
+    var tl = buildTimeline();
+    var cues = tl.items.map(function (it) {
+      return { start: it.start, end: it.start + it.duration,
+        text: String(it.scene.narration || '').trim() };
+    }).filter(function (c) { return c.text; });
+    if (!cues.length) { setStatus('দৃশ্যে বর্ণনার লেখা নেই — সাবটাইটেল বানানো যাবে না।', 'err'); return; }
+    if (window.MunajatP34) {
+      window.MunajatP34.downloadSubtitles(cues, format, ($('projTitle').value || 'ai-video') + '-subtitles');
+    }
+    setStatus('সাবটাইটেল (.' + format + ') ডাউনলোড হয়েছে — দৃশ্যের আসল সময় অনুযায়ী ' + cues.length + 'টি লাইন।', 'ok');
+  }
   /* Render-time note (shown in #renderStatus by startRender): how many
      scenes will fall back to Bangla-only. Pure count — never fetches. */
   function dualCaptionNote() {
@@ -7385,6 +7403,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     if (dcChk) dcChk.addEventListener('change', function () { state.dualCaptions = dcChk.checked; saveProject(); drawCaptionPreview(); });
     var dcAll = $('btnTranslateAll');
     if (dcAll) dcAll.addEventListener('click', function () { translateAllScenes(this); });
+    var pSrt = $('btnSrt');
+    if (pSrt) pSrt.addEventListener('click', function () { downloadSubtitlesPlain('srt'); });
+    var pVtt = $('btnVtt');
+    if (pVtt) pVtt.addEventListener('click', function () { downloadSubtitlesPlain('vtt'); });
     var dcSrt = $('btnDualSrt');
     if (dcSrt) dcSrt.addEventListener('click', function () { downloadDualSubtitles('srt'); });
     var dcVtt = $('btnDualVtt');

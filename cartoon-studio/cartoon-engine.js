@@ -48,6 +48,7 @@
   ];
   var OUTFITS = [
     { id: 'hijab', label: 'হিজাব + সালোয়ার কামিজ' },
+    { id: 'burqa', label: 'বোরকা + হিজাব' },
     { id: 'panjabi-topi', label: 'পাঞ্জাবি + টুপি' },
     { id: 'panjabi', label: 'পাঞ্জাবি' },
     { id: 'sari', label: 'শাড়ি' },
@@ -57,8 +58,7 @@
     { id: 'tshirt-pants', label: 'টি-শার্ট + প্যান্ট (শিশু)' },
     { id: 'salwar-kameez', label: 'সালোয়ার কামিজ + ওড়না' },
     { id: 'doctor-coat', label: 'ডাক্তারের কোট' },
-    { id: 'farmer', label: 'কৃষক (লুঙ্গি + গামছা)' },
-    { id: 'burqa', label: 'বোরকা + হিজাব' }
+    { id: 'farmer', label: 'কৃষক (লুঙ্গি + গামছা)' }
   ];
   var EXPRESSIONS = ['happy', 'sad', 'angry', 'surprised', 'neutral'];
   var POSES = ['stand', 'sit', 'walk', 'wave', 'point'];
@@ -228,6 +228,9 @@
       captionColor: /^#[0-9a-fA-F]{6}$/.test(raw.captionColor || '') ? raw.captionColor : '#ffffff',
       captionSize: clamp(num(raw.captionSize, 1), 0.6, 1.8),
       captionBg: raw.captionBg !== false,
+      captionPosition: oneOf(['bottom', 'top', 'center'], raw.captionPosition, 'bottom'),
+      captionBgStyle: oneOf(['dark', 'light', 'brand', 'none'], raw.captionBgStyle,
+        raw.captionBg === false ? 'none' : 'dark'),
       sfx: String(raw.sfx || '')
     };
   }
@@ -1420,13 +1423,21 @@
     ctx.font = '700 ' + fontSize + 'px "Hind Siliguri", system-ui, sans-serif';
     var lines = wrapText(ctx, text, W * 0.88);
     var bh = lines.length * fontSize * 1.35 + 26 * u;
-    var by = H - bh - H * 0.035;
-    if (style.bg !== false) {
+    /* Phase 34: caption position (bottom/top/center) + background presets.
+       style.bg === false or bgStyle 'none' = no box (legacy behaviour). */
+    var by = style.position === 'top' ? H * 0.035
+      : style.position === 'center' ? (H - bh) / 2
+      : H - bh - H * 0.035;
+    var bgStyle = style.bg === false ? 'none' : (style.bgStyle || 'dark');
+    if (bgStyle !== 'none') {
       rr(ctx, W * 0.04, by, W * 0.92, bh, 16 * u);
-      ctx.fillStyle = 'rgba(2,6,23,0.72)'; ctx.fill();
+      ctx.fillStyle = bgStyle === 'light' ? 'rgba(255,255,255,0.90)'
+        : bgStyle === 'brand' ? 'rgba(13,148,136,0.88)'
+        : 'rgba(2,6,23,0.72)';
+      ctx.fill();
     }
     ctx.fillStyle = style.color || '#ffffff';
-    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = style.bg === false ? 8 * u : 0;
+    ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = bgStyle === 'none' ? 8 * u : 0;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach(function (l, i) {
       ctx.fillText(l, W / 2, by + 14 * u + fontSize * 0.68 + i * fontSize * 1.35);
@@ -1483,8 +1494,13 @@
       var ay = (anchor.headTopY - H / 2) * scale + H / 2;
       drawBubble(ctx, W, H, { cx: ax, headTopY: ay }, line.text);
     }
-    var capStyle = { color: scene.captionColor, size: scene.captionSize, bg: scene.captionBg };
-    if (scene.captionText) {
+    var capStyle = { color: scene.captionColor, size: scene.captionSize, bg: scene.captionBg,
+      position: scene.captionPosition, bgStyle: scene.captionBgStyle };
+    /* opts.caption === false lets the caller draw its own caption overlay
+       (Magic Studio's global caption style) without double-drawing. */
+    if (opts && opts.caption === false) {
+      /* caller draws caption */
+    } else if (scene.captionText) {
       drawSubtitle(ctx, W, H, scene.captionText, capStyle);
     } else if ((scene.subtitle || (opts && opts.subtitles)) && scene.narration) {
       drawSubtitle(ctx, W, H, scene.narration, capStyle);
@@ -1583,6 +1599,7 @@
     drawThumbnail: drawThumbnail,
     drawCharacterAt: drawCharacterAt,
     drawCharacterStandalone: drawCharacterStandalone,
+    drawSubtitle: drawSubtitle,
     applyLook: applyLook
   };
 })(window);

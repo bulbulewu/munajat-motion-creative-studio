@@ -192,7 +192,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
           </div>
         </div>
       </a>
@@ -283,6 +283,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div id="projectList"></div>
       <div class="status" id="projectStatus"></div>
     </div>
+    <div class="card"><div id="brandKitBoxHome"></div></div>
   </section>
 
   <!-- ================= ১. ভয়েস ================= -->
@@ -309,6 +310,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <audio id="voiceAudio" preload="auto" hidden></audio>
       </div>
       <div class="status" id="voiceStatus"></div>
+      <div id="voiceCleanupBox" style="margin-top:14px"></div>
 
       <label for="scriptText">স্ক্রিপ্ট (ঐচ্ছিক, কিন্তু দিলে AI দৃশ্য অনেক ভালো বানায়)</label>
       <textarea id="scriptText" rows="6" placeholder="ভয়েসে যা বলা হয়েছে, সেই লেখাটা এখানে পেস্ট করুন। না থাকলেও চলবে — AI শুধু অডিও শুনেও দৃশ্য বানাতে পারে, আর AI ছাড়া অটো-সিনের জন্য স্ক্রিপ্ট লাগবে।"></textarea>
@@ -476,6 +478,11 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <span class="muted" id="timeLabel">০:০০ / ০:০০</span>
           </div>
           <p class="muted" id="previewNote">প্রিভিউ ভয়েসের সঙ্গে মিলিয়ে চলবে। নিচের দৃশ্য-কার্ডে ক্লিক করলে সেই দৃশ্যে যাবে।</p>
+          <h3 style="margin:12px 0 4px">🎤 শব্দ ধরে ক্যাপশন (Word Captions)</h3>
+          <label class="check-label"><input type="checkbox" id="wordCaptionOn" checked> শব্দ ধরে হাইলাইট চালু (প্রিভিউ + রেন্ডার)</label>
+          <label for="wordCaptionPreset">শব্দ-ক্যাপশন স্টাইল</label>
+          <select id="wordCaptionPreset" style="width:100%"></select>
+          <p class="muted">শব্দ ধরে হাইলাইটের সময় আনুমানিক — দৃশ্যের সময়কে শব্দের দৈর্ঘ্য অনুযায়ী ভাগ করে হিসাব করা হয়, ভয়েসের আসল শব্দ-সময় নয়।</p>
           <div class="scenestrip" id="sceneStrip" aria-label="দৃশ্যের তালিকা"></div>
           <div class="btnrow">
             <button type="button" class="btn ghost sm" id="btnRandomize">🎲 সব দৃশ্যের স্টাইল এলোমেলো করুন</button>
@@ -643,10 +650,14 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="btnrow">
         <button type="button" class="btn ghost" id="btnThumb">🖼 থাম্বনেইল PNG ডাউনলোড</button>
         <button type="button" class="btn ghost" id="btnKit">📝 আপলোড কিট .txt ডাউনলোড</button>
+        <button type="button" class="btn ghost" id="btnDownloadSrt">⬇ সাবটাইটেল .srt</button>
+        <button type="button" class="btn ghost" id="btnDownloadVtt">⬇ সাবটাইটেল .vtt</button>
       </div>
+      <p class="muted">সাবটাইটেল দৃশ্যের ক্যাপশন ও সময় থেকে তৈরি (আসল টাইমস্ট্যাম্প, লাইনের ভেতরের ভাগ আনুমানিক) — YouTube/Facebook-এ আপলোড করা যাবে।</p>
       <p class="muted">আপলোড কিটে শিরোনাম, বর্ণনা, হ্যাশট্যাগ ও দৃশ্যের তালিকা থাকবে — Facebook/YouTube-এ বসানোর জন্য তৈরি।</p>
       <div class="status" id="bonusStatus"></div>
     </div>
+    <div class="card"><div id="brandKitBox"></div></div>
   </section>
 
   <!-- Phase 33: info / honest-limit boxes moved from top to bottom (text unchanged) -->
@@ -666,6 +677,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../js/tts.js"></script>
 <script src="../cartoon-studio/cartoon-engine.js"></script>
 <script src="../cartoon-studio-2/cs2-data.js"></script>
+<script src="../js/phase34-tools.js"></script>
 <script src="motionz-pro.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}

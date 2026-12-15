@@ -143,7 +143,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.5</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.6</span>
           </div>
         </div>
       </a>
@@ -366,6 +366,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="muted">ব্রাউজার ভয়েস শুধু শোনা যায় — ফাইল লাগলে Gemini, ElevenLabs, Cartesia বা Fish Audio ব্যবহার করুন। এই ব্রাউজারে বাংলা ভয়েস না থাকলে ব্রাউজার ভয়েস ইংরেজিতে শোনাবে।</div>
     </div>
     <audio id="audioPlayer" controls hidden></audio>
+    <div id="voiceCleanupBox" style="margin-top:14px"></div>
     <div class="btnrow">
       <button type="button" class="btn green" id="btnDownload" hidden>⬇ ডাউনলোড করুন (Download audio)</button>
       <button type="button" class="btn ghost" id="btnSaveVoice" hidden>💾 AI Video Maker-এর জন্য সংরক্ষণ করুন</button>
@@ -407,6 +408,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 </div><!-- /app-layout -->
 
 <script src="../js/tts.js"></script>
+<script src="../js/phase34-tools.js"></script>
 <script>
 (function () {
   'use strict';
@@ -722,6 +724,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       .catch(function (err) { setStatus(err.message || String(err), 'err'); });
   });
 
+  var voiceCleanupUI = null;
   function showAudio(blob, mime, name) {
     if (!blob || !blob.size) return false; /* never show a player for an empty file */
     lastBlob = blob; lastMime = mime; lastName = name;
@@ -730,7 +733,23 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     player.src = url; player.hidden = false;
     $('btnDownload').hidden = false;
     $('btnSaveVoice').hidden = false;
+    if (voiceCleanupUI) voiceCleanupUI.refresh();
     return true;
+  }
+  /* Phase 34 Part 2: voice cleanup on the generated voice — applying
+     replaces the downloadable/savable audio; revert restores it. */
+  if (window.MunajatP34 && $('voiceCleanupBox')) {
+    voiceCleanupUI = window.MunajatP34.mountVoiceCleanup($('voiceCleanupBox'), {
+      getBlob: function () { return lastBlob; },
+      setBlob: function (blob) {
+        lastBlob = blob; lastMime = blob.type || 'audio/wav';
+        lastName = 'kothashilpi-voice-clean.wav';
+        var player = $('audioPlayer');
+        player.src = URL.createObjectURL(blob); player.hidden = false;
+        $('btnDownload').hidden = false;
+        $('btnSaveVoice').hidden = false;
+      }
+    });
   }
 
   $('btnGenerate').addEventListener('click', function () {

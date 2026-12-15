@@ -16,6 +16,7 @@
   var ENGINE = window.MunajatCartoon;
   var TTS = window.MunajatTTS;
   var DATA = window.CS2Data;
+  var P34 = window.MunajatP34;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -111,6 +112,11 @@
   var LS_INDEX = 'munajat-magic-projects';
   var LS_PREFIX = 'munajat-magic-project-';
   var LS_CURRENT = 'munajat-magic-current';
+  /* Phase 34: shared with Cartoon Studio 2 (saved characters) and Home
+     (project folders, assignments keyed 'magic:<projectId>') so both
+     apps see the same data. Project records themselves are untouched. */
+  var LS_MYCHARS = 'munajat-cs2-my-characters';
+  var LS_FOLDERS = 'munajat-home-folders-v1';
 
   function readIndex() {
     try { return JSON.parse(localStorage.getItem(LS_INDEX) || '[]'); } catch (e) { return []; }
@@ -129,9 +135,21 @@
       scenes: [],
       voice: { source: '', engine: 'edge', voiceId: '' },
       music: { track: tpl.music, voiceVol: 100, musicVol: 25, duck: true },
+      /* watermark = logo/name text (Phase 34 relabel; key kept for
+         backward compatibility with saved projects) */
       watermark: '', subtitles: true,
+      logoImage: '', logoPosition: 'top-right', logoSize: 100,
+      captionStyle: { preset: 'default', size: 100, color: '#ffffff',
+        position: 'bottom', bgStyle: 'dark' },
+      sfxVolume: 70,
+      wordCaption: { on: true, preset: 'karaoke' },
+      brandKitId: '',
       render: { format: tpl.format, res: '1080', fps: '30' },
-      thumb: { size: '1280x720', text: '' },
+      thumb: { size: '1280x720', text: '', text1: '', text2: '', highlight: '',
+        template: 'bold-bottom', fontScale: 100, textColor: '#fde047',
+        outlineColor: '#020617', shadow: true, bgMode: 'scene',
+        bgColor: '#7c3aed', bgGradient: 'violet-teal', sceneIdx: 0,
+        chars: [], textPos: null },
       kit: { title: '', desc: '', tags: '', caption: '' }
     };
   }
@@ -165,14 +183,32 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { saveProject(true); }, 500);
   }
+  /* Fill any missing fields from defaults (nested too) so projects saved
+     by older versions gain Phase 34 fields without losing their data. */
+  function normalizeProjectData(data) {
+    if (!data || typeof data !== 'object') return data;
+    var base = defaultProject(data.name, data.template);
+    Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
+    ['voice', 'music', 'render', 'thumb', 'kit', 'captionStyle', 'wordCaption'].forEach(function (k) {
+      if (!data[k] || typeof data[k] !== 'object') data[k] = base[k];
+      else Object.keys(base[k]).forEach(function (sub) {
+        if (data[k][sub] === undefined) data[k][sub] = base[k][sub];
+      });
+    });
+    if (!Array.isArray(data.cast)) data.cast = base.cast;
+    if (!Array.isArray(data.scenes)) data.scenes = [];
+    /* legacy thumb.text <-> new thumb.text1 stay in sync */
+    if (!data.thumb.text1 && data.thumb.text) data.thumb.text1 = data.thumb.text;
+    if (!Array.isArray(data.thumb.chars)) data.thumb.chars = [];
+    data.sfxVolume = Math.max(0, Math.min(100, parseInt(data.sfxVolume, 10) || 70));
+    data.logoSize = Math.max(40, Math.min(220, parseInt(data.logoSize, 10) || 100));
+    return data;
+  }
   function loadProjectData(id) {
     try {
       var raw = localStorage.getItem(LS_PREFIX + id);
       if (!raw) return null;
-      var data = JSON.parse(raw);
-      var base = defaultProject(data.name, data.template);
-      Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
-      return data;
+      return normalizeProjectData(JSON.parse(raw));
     } catch (e) { return null; }
   }
   function createProject(name, templateId, seed) {
@@ -180,6 +216,7 @@
     if (seed) {
       Object.keys(seed).forEach(function (k) { if (k !== 'id') proj[k] = clone(seed[k]); });
       proj.id = uid(); proj.created = Date.now(); proj.updated = Date.now();
+      normalizeProjectData(proj);
     }
     P = proj;
     voiceBlob = null;
@@ -204,6 +241,11 @@
     localStorage.removeItem(LS_PREFIX + id);
     writeIndex(readIndex().filter(function (m) { return m.id !== id; }));
     idbDelete('voice-' + id);
+    loadFolders();
+    if (folderState.assignments['magic:' + id]) {
+      delete folderState.assignments['magic:' + id];
+      saveFolders();
+    }
     if (P && P.id === id) {
       var idx = readIndex();
       if (idx.length) { openProject(idx[0].id); }
@@ -279,6 +321,7 @@
       idbDelete('voice-' + P.id);
     }
     autosave();
+    if (typeof voiceCleanupUI !== 'undefined' && voiceCleanupUI) voiceCleanupUI.refresh();
   }
   function loadVoiceBlob() {
     var pid = P.id;
@@ -289,7 +332,63 @@
       if (audio.src) URL.revokeObjectURL(audio.src);
       audio.src = URL.createObjectURL(blob);
       audio.hidden = false;
+      if (typeof voiceCleanupUI !== 'undefined' && voiceCleanupUI) voiceCleanupUI.refresh();
     });
+  }
+
+  /* ================= my characters (shared with CS2) ================= */
+  function normalizeCastChar(c) {
+    c = c || {};
+    return {
+      name: c.name || 'চরিত্র', outfit: c.outfit || 'panjabi-topi',
+      age: c.age || 'adult', skinKey: c.skinKey || c.skin || 'medium',
+      hair: c.hair || 'short', beard: !!c.beard, glasses: !!c.glasses, cap: !!c.cap,
+      kind: c.kind || 'human', color: c.color || '#0d9488',
+      scale: typeof c.scale === 'number' ? c.scale : (c.age === 'child' ? 0.68 : 1)
+    };
+  }
+  function myCharacters() {
+    try {
+      var list = JSON.parse(localStorage.getItem(LS_MYCHARS) || '[]');
+      return Array.isArray(list) ? list.map(normalizeCastChar) : [];
+    } catch (e) { return []; }
+  }
+  function saveMyCharacters(list) {
+    try { localStorage.setItem(LS_MYCHARS, JSON.stringify(list)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ================= project folders (shared with Home) ================= */
+  var folderState = { folders: [], assignments: {} };
+  var filterFolder = 'all'; /* 'all' | 'none' | folderId */
+  var projectSearchText = '';
+  function loadFolders() {
+    try {
+      var data = JSON.parse(localStorage.getItem(LS_FOLDERS) || 'null');
+      if (data && Array.isArray(data.folders) && data.assignments
+          && typeof data.assignments === 'object') {
+        folderState = {
+          folders: data.folders.filter(function (f) { return f && f.id && f.name; }),
+          assignments: data.assignments
+        };
+        return;
+      }
+    } catch (e) {}
+    folderState = { folders: [], assignments: {} };
+  }
+  function saveFolders() {
+    try { localStorage.setItem(LS_FOLDERS, JSON.stringify(folderState)); return true; }
+    catch (e) { return false; }
+  }
+  function folderName(id) {
+    for (var i = 0; i < folderState.folders.length; i++) {
+      if (folderState.folders[i].id === id) return folderState.folders[i].name;
+    }
+    return '';
+  }
+  function projectFolderId(projectId) {
+    var fid = folderState.assignments['magic:' + projectId] || '';
+    return fid && folderName(fid) ? fid : '';
   }
 
   /* ================= steps ================= */
@@ -302,25 +401,81 @@
       b.classList.toggle('active', b.getAttribute('data-step') === step);
     });
     if (step !== 'scenes') stopPlayer();
-    if (step === 'home') { renderProjectList(); updateStorageUsage(); }
+    if (step === 'home') { loadFolders(); renderProjectList(); renderReadyStoryLinks(); updateStorageUsage(); refreshP34UIs(); }
     if (step === 'script') renderSceneSummary();
-    if (step === 'scenes') { renderSceneList(); drawPreviewFrame(player.t); }
-    if (step === 'voice') { refreshTele(); }
-    if (step === 'export') drawThumb();
+    if (step === 'scenes') {
+      renderSceneList(); drawPreviewFrame(player.t);
+      renderMyChars(); renderCast();
+      if (!custChar) setCustChar((P.cast && P.cast[1]) || DATA.CHARACTERS[1]);
+      else drawCustPreview();
+    }
+    if (step === 'voice') { refreshTele(); if (voiceCleanupUI) voiceCleanupUI.refresh(); }
+    if (step === 'export') { writeThumbForm(); refreshThumbSceneOptions(); drawThumb(); renderThumbCharGrid(); refreshP34UIs(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function fmtDate(ts) {
     var d = new Date(ts);
     return d.toLocaleDateString('bn-BD') + ' ' + d.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
   }
+  function renderFolderControls(allIdx) {
+    var sel = $('projectFolderFilter'), chips = $('folderChips');
+    if (sel) {
+      sel.innerHTML = '<option value="all">সব ফোল্ডার</option>'
+        + '<option value="none">ফোল্ডার ছাড়া</option>'
+        + folderState.folders.map(function (f) {
+            return '<option value="' + esc(f.id) + '">📁 ' + esc(f.name) + '</option>';
+          }).join('');
+      sel.value = filterFolder;
+      if (sel.value !== filterFolder) { filterFolder = 'all'; sel.value = 'all'; }
+    }
+    if (!chips) return;
+    function chip(value, label) {
+      return '<button type="button" class="catchip' + (filterFolder === value ? ' active' : '')
+        + '" data-folder-filter="' + esc(value) + '">' + esc(label) + '</button>';
+    }
+    var html = chip('all', 'সব') + chip('none', 'ফোল্ডার ছাড়া');
+    folderState.folders.forEach(function (f) {
+      var count = (allIdx || []).filter(function (m) {
+        return projectFolderId(m.id) === f.id;
+      }).length;
+      html += chip(f.id, '📁 ' + f.name + ' (' + bnNum(count) + ')')
+        + '<button type="button" class="folder-del" data-folder-del="' + esc(f.id)
+        + '" aria-label="' + esc(f.name) + ' ফোল্ডার মুছুন" title="ফোল্ডার মুছুন (প্রজেক্ট মুছবে না)">✕</button>';
+    });
+    chips.innerHTML = html;
+  }
   function renderProjectList() {
+    loadFolders();
     var idx = readIndex().slice().sort(function (a, b) { return b.updated - a.updated; });
+    renderFolderControls(idx);
     var box = $('projectList');
     if (!idx.length) { box.innerHTML = '<p class="muted">কোনো প্রজেক্ট নেই — উপরে টেমপ্লেট বেছে শুরু করুন।</p>'; return; }
-    box.innerHTML = idx.map(function (m) {
+    var q = projectSearchText.trim().toLowerCase();
+    var filtered = idx.filter(function (m) {
+      var fid = projectFolderId(m.id);
+      if (filterFolder === 'none' && fid) return false;
+      if (filterFolder !== 'all' && filterFolder !== 'none' && fid !== filterFolder) return false;
+      if (q) {
+        var hay = (m.name + ' ' + templateById(m.template).label + ' ' + folderName(fid)).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    if (!filtered.length) {
+      box.innerHTML = '<p class="muted">খোঁজে কিছু মেলেনি — অন্য নাম লিখে বা ফোল্ডার বদলে আবার দেখুন।</p>';
+      return;
+    }
+    box.innerHTML = filtered.map(function (m) {
       var tpl = templateById(m.template);
+      var fid = projectFolderId(m.id);
+      var folderOpts = '<option value="">ফোল্ডার ছাড়া</option>'
+        + folderState.folders.map(function (f) {
+            return '<option value="' + esc(f.id) + '"' + (f.id === fid ? ' selected' : '')
+              + '>📁 ' + esc(f.name) + '</option>';
+          }).join('');
       return '<div class="proj-card"><div class="proj-head"><b>' + tpl.icon + ' ' + esc(m.name) + '</b>'
         + (P && P.id === m.id ? '<span class="pill ok">খোলা আছে</span>' : '')
+        + (fid ? '<span class="pill idle">📁 ' + esc(folderName(fid)) + '</span>' : '')
         + '<span class="muted">' + esc(tpl.label) + ' · ' + esc(m.format || '9:16') + ' · '
         + bnNum(m.scenes || 0) + 'টি দৃশ্য · ' + fmtDate(m.updated) + '</span>'
         + '<span style="margin-left:auto"></span>'
@@ -329,7 +484,24 @@
         + '<button type="button" class="btn ghost sm" data-proj-rename="' + m.id + '">নাম বদলান</button>'
         + '<button type="button" class="btn ghost sm" data-proj-export="' + m.id + '">JSON</button>'
         + '<button type="button" class="btn red sm" data-proj-del="' + m.id + '">মুছুন</button>'
-        + '</div></div>';
+        + '</div><div style="margin-top:8px;max-width:320px"><label>ফোল্ডার</label>'
+        + '<select data-proj-folder="' + m.id + '" aria-label="' + esc(m.name)
+        + ' কোন ফোল্ডারে রাখবেন">' + folderOpts + '</select></div></div>';
+    }).join('');
+  }
+  function renderReadyStoryLinks() {
+    var countEl = $('readyStoryCount'), box = $('readyStoryLinks');
+    var stories = DATA.STORIES || [];
+    if (countEl) countEl.textContent = 'কার্টুন স্টুডিও ২-তে ' + bnNum(stories.length)
+      + 'টি নিজের লেখা রেডি গল্প — তালিকা খুলুন';
+    if (!box) return;
+    box.innerHTML = stories.slice(0, 4).map(function (st) {
+      return '<div class="scene-row"><b>' + esc(st.title) + '</b> '
+        + '<span class="muted">' + esc(st.cat) + ' · ' + esc(st.format) + ' · প্রায় '
+        + bnNum(st.length) + ' সেকেন্ড</span> '
+        + '<a class="btn ghost sm" style="text-decoration:none;float:right" href="'
+        + '../cartoon-studio-2/cartoon-studio-2.html?story=' + encodeURIComponent(st.id)
+        + '">📖 এই গল্প দিয়ে শুরু করুন</a></div>';
     }).join('');
   }
   function renderTemplates() {
@@ -380,7 +552,7 @@
         /* plain "নাম: কথা" only counts when the name is a known cast member
            or short — otherwise treat as narration */
         var name = mDlg[1].trim();
-        var known = (P.cast || []).some(function (c) { return c.name === name || c.name.indexOf(name) >= 0 || name.indexOf(c.name) >= 0; });
+        var known = (P.cast || []).concat(myCharacters()).some(function (c) { return c.name === name || c.name.indexOf(name) >= 0 || name.indexOf(c.name) >= 0; });
         if (known || line.charAt(0) === '[') {
           items.push({ type: 'dialogue', speaker: name, text: mDlg[2].trim() });
           return;
@@ -389,6 +561,105 @@
       items.push({ type: 'narration', text: line });
     });
     return items;
+  }
+  /* Script format checker (Phase 34, ported from CS2's checkScript and
+     extended for Magic: malformed bracket lines are hard errors with
+     Bangla guidance; format-less plain scripts only warn, because Magic
+     can still split them line/paragraph-wise). */
+  function checkScript(script) {
+    var errors = [], warnings = [];
+    var text = String(script || '');
+    if (!text.trim()) {
+      errors.push('স্ক্রিপ্ট খালি — আগে গল্প লিখুন বা AI দিয়ে বানান।');
+      return { errors: errors, warnings: warnings, sceneCount: 0, dlgCount: 0 };
+    }
+    if (/```/.test(text)) {
+      warnings.push('স্ক্রিপ্টে ``` (কোড ব্লকের চিহ্ন) আছে — AI-এর উত্তর থেকে শুধু স্ক্রিপ্টের লাইনগুলো রাখুন।');
+    }
+    var sceneCount = 0, dlgCount = 0, seenScene = false, warnedBeforeScene = false;
+    var knownNames = (P.cast || []).concat(myCharacters()).map(function (c) { return c.name; });
+    var unknown = {};
+    text.split(/\r?\n/).forEach(function (raw, i) {
+      var line = raw.trim(), lineNo = i + 1;
+      if (!line) return;
+      var mScene = line.match(/^\[(?:দৃশ্য|Scene)\s*[:：]\s*(.*?)\]\s*(.*)$/i);
+      var mDlg = line.match(/^\[(?:চরিত্র|Character)\s*[:：]\s*(.*?)\]\s*(.*)$/i);
+      if (mScene) {
+        sceneCount++; seenScene = true;
+        if (!mScene[1].trim()) {
+          errors.push('লাইন ' + bnNum(lineNo) + ': দৃশ্যের বর্ণনা খালি — জায়গার নাম লিখুন, যেমন [দৃশ্য: চায়ের দোকান, বিকেল]।');
+        }
+        return;
+      }
+      if (mDlg) {
+        dlgCount++;
+        if (!seenScene && !warnedBeforeScene) {
+          warnings.push('লাইন ' + bnNum(lineNo) + ': দৃশ্য শুরুর আগেই সংলাপ এসেছে — প্রথম লাইনটি [দৃশ্য: ...] দিয়ে শুরু করুন।');
+          warnedBeforeScene = true;
+        }
+        var speaker = mDlg[1].trim(), dlgText = mDlg[2].trim();
+        if (!speaker) {
+          errors.push('লাইন ' + bnNum(lineNo) + ': [চরিত্র: ]-তে নাম নেই — এভাবে লিখুন: [চরিত্র: টুনটুন] সংলাপ।');
+        }
+        if (!dlgText) {
+          errors.push('লাইন ' + bnNum(lineNo) + ': সংলাপ খালি — নামের পর কথা লিখুন, যেমন [চরিত্র: ' + (speaker || 'টুনটুন') + '] মা, আমি এসেছি!');
+        }
+        if (speaker && knownNames.length
+            && !knownNames.some(function (n) { return n === speaker || n.indexOf(speaker) >= 0 || speaker.indexOf(n) >= 0; })) {
+          unknown[speaker] = true;
+        }
+        if (dlgText.length > 160) {
+          warnings.push('লাইন ' + bnNum(lineNo) + ': সংলাপ অনেক লম্বা (' + bnNum(dlgText.length) + ' অক্ষর) — ছোট ছোট লাইনে ভাগ করলে পড়তে সুবিধা হবে।');
+        }
+        return;
+      }
+      if (line.charAt(0) === '[') {
+        /* bracket line that matches neither format = malformed */
+        if (/^\[(?:দৃশ্য|Scene)\b/i.test(line)) {
+          errors.push('লাইন ' + bnNum(lineNo) + ': দৃশ্যের লাইন ঠিকমতো লেখা হয়নি — এভাবে লিখুন: [দৃশ্য: গ্রামের ঘরের ভেতর, সকাল] (কোলন ও শেষের ] দরকার)।');
+        } else if (/^\[(?:চরিত্র|Character)\b/i.test(line)) {
+          errors.push('লাইন ' + bnNum(lineNo) + ': চরিত্রের লাইন ঠিকমতো লেখা হয়নি — এভাবে লিখুন: [চরিত্র: টুনটুন] সংলাপ (কোলন ও ] দরকার)।');
+        } else {
+          errors.push('লাইন ' + bnNum(lineNo) + ': এই লাইনটি ফরম্যাটের বাইরে — [দৃশ্য: জায়গা, সময়] অথবা [চরিত্র: নাম] সংলাপ ব্যবহার করুন, নইলে ব্র্যাকেট ছাড়া সাধারণ লাইনে লিখুন।');
+        }
+        return;
+      }
+      if (!seenScene && sceneCount === 0 && !warnedBeforeScene
+          && /\[(?:দৃশ্য|Scene)\s*[:：]/i.test(text)) {
+        warnings.push('লাইন ' + bnNum(lineNo) + ': দৃশ্য শুরুর আগেই লেখা এসেছে — প্রথম লাইনটি [দৃশ্য: ...] দিয়ে শুরু করুন।');
+        warnedBeforeScene = true;
+      }
+      if (line.length > 220) {
+        warnings.push('লাইন ' + bnNum(lineNo) + ': লাইনটি অনেক লম্বা — ছোট করে ভাগ করলে ভয়েস ও ক্যাপশনে সুবিধা হবে।');
+      }
+    });
+    if (!sceneCount && !errors.length) {
+      warnings.push('কোনো [দৃশ্য: ...] লাইন নেই — ফরম্যাট ছাড়া লেখা লাইন/অনুচ্ছেদ ধরে দৃশ্যে ভাগ হবে। ভালো ফলের জন্য প্রতিটি দৃশ্য এভাবে শুরু করুন: [দৃশ্য: গ্রামের ঘরের ভেতর, সকাল]');
+    }
+    if (!dlgCount && !errors.length) {
+      warnings.push('কোনো সংলাপ নেই — [চরিত্র: নাম] সংলাপ এভাবে লাইন যোগ করলে ভিডিও জীবন্ত হবে।');
+    }
+    Object.keys(unknown).forEach(function (name) {
+      warnings.push('“' + name + '” কাস্টে বা আমার চরিত্রে নেই — দৃশ্য বানানোর সময় তাকে ডিফল্ট পোশাকে যোগ করা হবে। চাইলে “দৃশ্য ও চরিত্র” ধাপে আগে কাস্টে যোগ করুন।');
+    });
+    if (sceneCount > 40) {
+      warnings.push('দৃশ্য অনেক বেশি (' + bnNum(sceneCount) + 'টি) — রেন্ডারে সময় বেশি লাগবে।');
+    }
+    return { errors: errors, warnings: warnings, sceneCount: sceneCount, dlgCount: dlgCount };
+  }
+  function runScriptCheck() {
+    P.script = $('scriptText').value;
+    var res = checkScript(P.script);
+    var html = '<ul class="checklist">';
+    res.errors.forEach(function (m) { html += '<li class="bad">❌ ' + esc(m) + '</li>'; });
+    res.warnings.forEach(function (m) { html += '<li class="warnli">⚠️ ' + esc(m) + '</li>'; });
+    if (!res.errors.length) {
+      html += '<li class="good">✅ ফরম্যাট ঠিক আছে — ' + bnNum(res.sceneCount)
+        + 'টি দৃশ্য, ' + bnNum(res.dlgCount) + 'টি সংলাপের লাইন।</li>';
+    }
+    html += '</ul>';
+    $('scriptCheckResult').innerHTML = html;
+    return res;
   }
   function expressionFromText(text) {
     var t = String(text || '');
@@ -407,7 +678,7 @@
     dialogue.forEach(function (d) { if (names.indexOf(d.speaker) < 0) names.push(d.speaker); });
     if (!names.length) names = (P.cast || []).slice(0, 2).map(function (c) { return c.name; });
     var chars = names.slice(0, 4).map(function (name, i) {
-      var base = (P.cast || []).filter(function (c) {
+      var base = (P.cast || []).concat(myCharacters()).filter(function (c) {
         return c.name === name || c.name.indexOf(name) >= 0 || name.indexOf(c.name) >= 0;
       })[0];
       if (!base) {
@@ -430,7 +701,8 @@
       duration: Math.round(estimateDuration(spoken) * 2) / 2,
       set: setFromText(desc), timeOfDay: todFromText(desc), camera: 'zoom-in',
       characters: chars, dialogue: dialogue, narration: narration,
-      subtitle: true, captionText: '', captionColor: '#ffffff', captionSize: 1, captionBg: true, sfx: '',
+      subtitle: true, captionText: '', captionColor: '#ffffff', captionSize: 1, captionBg: true,
+      captionPosition: 'bottom', captionBgStyle: 'dark', sfx: '',
       imageSource: 'canvas', imagePrompt: '', bgImage: '', imageNote: ''
     };
   }
@@ -541,6 +813,21 @@
     var d = DATA.DIALECTS.filter(function (x) { return x.id === id; })[0];
     return d ? d.label : id;
   }
+  /* Phase 34: English US/UK spelling + voice guidance */
+  function dialectGuidance(id) {
+    if (id === 'english-us') {
+      return 'American English-এ লিখবে: US বানান (color, favorite, center, organize) ও আমেরিকান শব্দ ব্যবহার করবে।';
+    }
+    if (id === 'english-uk') {
+      return 'British English-এ লিখবে: UK বানান (colour, favourite, centre, organise) ও ব্রিটিশ শব্দ ব্যবহার করবে।';
+    }
+    return '';
+  }
+  function dialectHintText(id) {
+    if (id === 'english-us') return 'US বানান (color, favorite) — ভয়েসে Edge “English US” বাছুন।';
+    if (id === 'english-uk') return 'UK বানান (colour, favourite) — ভয়েসে Edge “English UK” বাছুন।';
+    return '';
+  }
   function cleanAiScript(text) {
     return String(text || '').replace(/```(?:\w+)?/g, '').trim();
   }
@@ -555,7 +842,8 @@
       'শিরোনাম: ' + (P.title || '(তুমি একটি আকর্ষণীয় শিরোনাম দাও)'),
       'টপিক/আইডিয়া: ' + (P.topic || 'পরিবার নিয়ে মজার ও শিক্ষণীয় একটি গল্প'),
       'ভিডিওর আকার: ' + P.format + ', লক্ষ্য দৈর্ঘ্য: প্রায় ' + P.length + ' সেকেন্ড',
-      'স্ক্রিপ্টের ভাষা/উপভাষা: ' + dialectLabel(P.dialect) + ' (সংলাপ এই ভাষাতেই লিখবে)',
+      'স্ক্রিপ্টের ভাষা/উপভাষা: ' + dialectLabel(P.dialect) + ' (সংলাপ এই ভাষাতেই লিখবে)'
+        + (dialectGuidance(P.dialect) ? ' ' + dialectGuidance(P.dialect) : ''),
       'চরিত্র: ' + castNames,
       'ধরন অনুযায়ী নির্দেশনা: ' + tpl.guidance,
       '',
@@ -587,6 +875,7 @@
     $('formatSel').value = P.format || '9:16';
     $('lengthSel').value = P.length || 45;
     $('dialectSel').value = P.dialect || 'sohoj-bangla';
+    if ($('dialectHint')) $('dialectHint').textContent = dialectHintText(P.dialect);
     $('styleSel').value = P.style || 'gram-bangla-2d';
     renderTemplates();
   }
@@ -598,8 +887,12 @@
     renderSceneSummary();
     voiceTextFromScript();
     refreshTele();
+    var check = runScriptCheck();
     setStatus(statusId, '✅ স্ক্রিপ্ট বসেছে — ' + bnNum(P.scenes.length) + 'টি দৃশ্যে ভাগ হয়েছে (মোট প্রায় '
-      + bnNum(scenesTotal().toFixed(1)) + ' সেকেন্ড)। দৃশ্য ও চরিত্র ধাপে সাজান।', 'ok');
+      + bnNum(scenesTotal().toFixed(1)) + ' সেকেন্ড)। দৃশ্য ও চরিত্র ধাপে সাজান।'
+      + (check.errors.length
+        ? ' ⚠️ ফরম্যাটে ' + bnNum(check.errors.length) + 'টি ভুল আছে — নিচের যাচাইয়ের ফল দেখে ঠিক করুন।'
+        : ''), check.errors.length ? 'err' : 'ok');
   }
   function renderSceneSummary() {
     var box = $('sceneSummaryList');
@@ -655,36 +948,128 @@
     }
     return { idx: 0, local: 0, start: 0 };
   }
+  /* Phase 34: caption style presets (global, applied in preview + render) */
+  var CAPTION_PRESETS = {
+    'default': { size: 100, color: '#ffffff', position: 'bottom', bgStyle: 'dark' },
+    'big-yellow': { size: 140, color: '#fde047', position: 'bottom', bgStyle: 'dark' },
+    'top': { size: 100, color: '#ffffff', position: 'top', bgStyle: 'dark' },
+    'center-brand': { size: 115, color: '#ffffff', position: 'center', bgStyle: 'brand' },
+    'light-box': { size: 100, color: '#1e293b', position: 'bottom', bgStyle: 'light' },
+    'no-box': { size: 110, color: '#ffffff', position: 'bottom', bgStyle: 'none' }
+  };
+  function captionStyleOf() {
+    var cs = (P && P.captionStyle) || {};
+    return {
+      size: Math.max(60, Math.min(180, parseInt(cs.size, 10) || 100)) / 100,
+      color: /^#[0-9a-fA-F]{6}$/.test(cs.color || '') ? cs.color : '#ffffff',
+      position: ['bottom', 'top', 'center'].indexOf(cs.position) >= 0 ? cs.position : 'bottom',
+      bgStyle: ['dark', 'light', 'brand', 'none'].indexOf(cs.bgStyle) >= 0 ? cs.bgStyle : 'dark'
+    };
+  }
   function drawCaption(ctx, W, H, text) {
     if (!text) return;
+    if (ENGINE.drawSubtitle) { ENGINE.drawSubtitle(ctx, W, H, text, captionStyleOf()); return; }
+    /* fallback if an older engine is cached */
     var fontSize = Math.min(W, H) * 0.045;
     ctx.font = '700 ' + fontSize + 'px "Hind Siliguri", system-ui, sans-serif';
-    var words = String(text).split(/\s+/), lines = [], cur = '';
-    words.forEach(function (w) {
-      var test = cur ? cur + ' ' + w : w;
-      if (ctx.measureText(test).width > W * 0.88 && cur) { lines.push(cur); cur = w; }
-      else cur = test;
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(text).slice(0, 80), W / 2, H - fontSize);
+  }
+  /* ===== Phase 34 Part 2: word captions + brand kit helpers ===== */
+  function brandKit() { return (P34 && P && P.brandKitId) ? P34.getKit(P.brandKitId) : null; }
+  function introDur() { return P34 ? P34.introDur(brandKit()) : 0; }
+  function outroDur() { return P34 ? P34.outroDur(brandKit()) : 0; }
+  function totalWithBrand() { return scenesTotal() + introDur() + outroDur(); }
+  function sceneCaptionLines(sc) {
+    if (sc.captionText && sc.captionText.trim()) return [sc.captionText.trim()];
+    var lines = [];
+    if (sc.narration && sc.narration.trim()) lines.push(sc.narration.trim());
+    (sc.dialogue || []).forEach(function (d) {
+      if (d.text && d.text.trim()) lines.push((d.speaker ? d.speaker + ': ' : '') + d.text.trim());
     });
-    if (cur) lines.push(cur);
-    lines = lines.slice(0, 3);
-    var lineH = fontSize * 1.35;
-    var boxH = lines.length * lineH + fontSize * 0.7;
-    ctx.fillStyle = 'rgba(2,6,23,0.72)';
-    ctx.fillRect(W * 0.04, H - boxH - H * 0.03, W * 0.92, boxH);
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach(function (l, i) {
-      ctx.fillText(l, W / 2, H - boxH - H * 0.03 + fontSize * 0.35 + lineH * (i + 0.5));
-    });
+    return lines;
+  }
+  /* current caption line + progress inside it (honest approximation) */
+  function captionLineAt(sc, local) {
+    var lines = sceneCaptionLines(sc);
+    if (!lines.length) return null;
+    var dur = Math.max(0.4, sc.duration || 4);
+    var weights = lines.map(function (t) { return 4 + t.length; });
+    var total = weights.reduce(function (a, b) { return a + b; }, 0);
+    var acc = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var d = dur * weights[i] / total;
+      if (local < acc + d || i === lines.length - 1) {
+        return { text: lines[i], progress: Math.max(0, Math.min(1, (local - acc) / d)) };
+      }
+      acc += d;
+    }
+    return { text: lines[0], progress: 0 };
+  }
+  function subtitleCues() {
+    if (!P34) return [];
+    return P34.cuesFromScenes(P.scenes, sceneCaptionLines,
+      function (sc) { return sc.duration || 4; }, introDur());
+  }
+  var logoImageCache = { src: '', img: null };
+  function logoImageEl() {
+    if (!P || !P.logoImage) return null;
+    if (logoImageCache.src !== P.logoImage) {
+      var img = new Image();
+      img.src = P.logoImage;
+      logoImageCache = { src: P.logoImage, img: img };
+      img.onload = function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); };
+    }
+    var el = logoImageCache.img;
+    return (el && el.complete && el.naturalWidth) ? el : null;
+  }
+  /* Logo/name overlay: text (P.watermark, legacy key) and/or uploaded
+     image, at the chosen corner. opts.logo === false hides it (thumbnail
+     background), opts.watermark overrides the text. */
+  function drawLogo(ctx, W, H, opts) {
+    if (opts && opts.logo === false) return;
+    var text = (opts && opts.watermark !== undefined) ? opts.watermark : (P.watermark || '');
+    var img = (opts && opts.logoImage === false) ? null : logoImageEl();
+    if (!text && !img) return;
+    var pos = P.logoPosition || 'top-right';
+    var scale = Math.max(40, Math.min(220, parseInt(P.logoSize, 10) || 100)) / 100;
+    var pad = Math.min(W, H) * 0.025;
+    var right = pos.indexOf('right') >= 0, bottom = pos.indexOf('bottom') >= 0;
+    var x = right ? W - pad : pad;
+    var y = bottom ? H - pad : pad;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6;
+    if (img) {
+      var ih = H * 0.085 * scale;
+      var iw = ih * (img.naturalWidth / img.naturalHeight);
+      var maxW = W * 0.42;
+      if (iw > maxW) { iw = maxW; ih = iw * (img.naturalHeight / img.naturalWidth); }
+      ctx.drawImage(img, right ? x - iw : x, bottom ? y - ih : y, iw, ih);
+      y = bottom ? y - ih - pad * 0.5 : y + ih + pad * 0.5;
+    }
+    if (text) {
+      ctx.font = '700 ' + Math.round(Math.min(W, H) * 0.032 * scale) + 'px "Hind Siliguri", sans-serif';
+      ctx.textAlign = right ? 'right' : 'left';
+      ctx.textBaseline = bottom ? 'bottom' : 'top';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillText(text, x, y);
+    }
+    ctx.restore();
   }
   function drawMagicFrame(ctx, W, H, t, opts) {
     opts = opts || {};
+    var kit = opts.brand === false ? null : brandKit();
+    if (kit && P.scenes.length && opts.brandPhase !== false
+        && P34.drawBrandPhase(ctx, W, H, kit, t, scenesTotal(),
+          function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); })) return;
+    if (kit && opts.brandPhase !== false) t = Math.max(0, t - introDur());
     if (!P.scenes.length) {
       ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '600 ' + Math.round(Math.min(W, H) / 18) + 'px "Hind Siliguri", system-ui, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('আগে স্ক্রিপ্ট থেকে দৃশ্য বানান', W / 2, H / 2);
+      drawLogo(ctx, W, H, opts);
       return;
     }
     var at = sceneAtTime(Math.min(t, scenesTotal() - 0.01));
@@ -707,20 +1092,31 @@
         ENGINE.drawCharacterAt(ctx, W, H, H * 0.88, ch, at.local);
       });
       ENGINE.applyLook(ctx, W, H, P.style);
-      if (opts.subtitles !== false) {
-        var cap = sc.captionText || sc.narration
-          || (sc.dialogue[0] ? sc.dialogue[0].speaker + ': ' + sc.dialogue[0].text : '');
-        drawCaption(ctx, W, H, cap);
-      }
     } else {
+      /* caption:false — we draw the caption ourselves below so the
+         global caption style applies identically on both paths */
       ENGINE.drawScene(ctx, W, H, sc, at.local,
-        { subtitles: opts.subtitles !== false, look: P.style });
+        { subtitles: false, caption: false, look: P.style });
+      ENGINE.applyLook(ctx, W, H, P.style);
     }
-    if (opts.watermark) {
-      ctx.font = '700 ' + Math.round(Math.min(W, H) * 0.032) + 'px "Hind Siliguri", sans-serif';
-      ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fillText(opts.watermark, W - 18, 14);
+    var line = captionLineAt(raw, at.local);
+    var cap = line ? line.text : '';
+    if (cap && (sc.captionText || opts.subtitles !== false)) {
+      var wc = P.wordCaption || {};
+      if (P34 && wc.on !== false) {
+        var cs = captionStyleOf();
+        P34.drawWordCaption(ctx, W, H, cap, {
+          preset: wc.preset || 'karaoke', progress: line.progress,
+          font: kit ? P34.fontStack(kit) : undefined,
+          color: cs.color, accent: kit ? kit.accent : '#fde047',
+          size: cs.size, position: cs.position, bgStyle: cs.bgStyle
+        });
+      } else drawCaption(ctx, W, H, cap);
+    }
+    drawLogo(ctx, W, H, opts);
+    if (kit && opts.logo !== false) {
+      P34.drawBrandOverlay(ctx, W, H, kit,
+        function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); });
     }
   }
   function drawPreviewFrame(t) {
@@ -732,7 +1128,7 @@
     }
     drawMagicFrame(canvas.getContext('2d'), canvas.width, canvas.height, t,
       { subtitles: P.subtitles, watermark: P.watermark });
-    var total = scenesTotal();
+    var total = totalWithBrand();
     $('playTime').textContent = bnNum(t.toFixed(1)) + ' / ' + bnNum(total.toFixed(1)) + ' সেকেন্ড';
     if (total > 0) $('scrub').value = Math.round(t / total * 1000);
   }
@@ -748,14 +1144,22 @@
     player.playing = true;
     $('btnPlayPause').textContent = '⏸ থামান';
     player.lastTs = performance.now();
-    var total = scenesTotal();
+    var total = totalWithBrand();
     if (player.t >= total - 0.05) player.t = 0;
+    var lastSfxScene = -1;
     (function frame(now) {
       if (!player.playing) return;
       player.t += (now - player.lastTs) / 1000;
       player.lastTs = now;
       if (player.t >= total) { player.t = total - 0.01; drawPreviewFrame(player.t); stopPlayer(); return; }
       drawPreviewFrame(player.t);
+      /* scene SFX in preview, same timing as render */
+      var at = sceneAtTime(Math.min(Math.max(0, player.t - introDur()), scenesTotal() - 0.01));
+      if (at.idx !== lastSfxScene) {
+        lastSfxScene = at.idx;
+        var sfxId = P.scenes[at.idx] && P.scenes[at.idx].sfx;
+        if (sfxId) playSfx(sfxId);
+      }
       player.raf = requestAnimationFrame(frame);
     })(player.lastTs);
   }
@@ -806,17 +1210,24 @@
       box.innerHTML = '<p class="muted">কোনো দৃশ্য নেই। “AI স্ক্রিপ্ট” ধাপে স্ক্রিপ্ট থেকে দৃশ্য বানান, অথবা উপরে “দৃশ্য যোগ করুন” চাপুন।</p>';
       return;
     }
+    var myChars = myCharacters();
     box.innerHTML = P.scenes.map(function (sc, i) {
       var dlgText = (sc.dialogue || []).map(function (d) { return d.speaker + ': ' + d.text; }).join('\n');
       var charRows = (sc.characters || []).map(function (ch, ci) {
         var archIdx = DATA.CHARACTERS.findIndex(function (c) { return c.name === ch.name; });
+        var myIdx = myChars.findIndex(function (c) { return c.name === ch.name; });
         return '<div class="minirow" style="margin-top:8px">'
-          + '<div><label>চরিত্র (লাইব্রেরি থেকে)</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="archetype">'
+          + '<div><label>চরিত্র (লাইব্রেরি / আমার চরিত্র)</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="archetype">'
+          + myChars.map(function (c, mi) {
+              return '<option value="my:' + mi + '"'
+                + (archIdx < 0 && mi === myIdx ? ' selected' : '') + '>'
+                + '⭐ আমার চরিত্র — ' + esc(c.name) + '</option>';
+            }).join('')
           + DATA.CHARACTERS.map(function (c, ai) {
               return '<option value="' + ai + '"' + (ai === archIdx ? ' selected' : '') + '>'
                 + esc(c.cat) + ' — ' + esc(c.name) + '</option>';
             }).join('')
-          + (archIdx < 0 ? '<option value="-1" selected>' + esc(ch.name) + ' (নিজের)</option>' : '')
+          + (archIdx < 0 && myIdx < 0 ? '<option value="-1" selected>' + esc(ch.name) + ' (নিজের)</option>' : '')
           + '</select></div>'
           + '<div><label>পোশাক</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="outfit">'
           + selectOptions(ENGINE.OUTFITS, ch.outfit) + '</select></div>'
@@ -853,6 +1264,14 @@
         + '<textarea rows="2" data-sc="' + i + '" data-field="dialogue">' + esc(dlgText) + '</textarea>'
         + '<label>কথকের বর্ণনা (সাবটাইটেল)</label>'
         + '<input type="text" value="' + esc(sc.narration || '') + '" data-sc="' + i + '" data-field="narration">'
+        + '<div class="minirow">'
+        + '<div><label>ক্যাপশন লেখা (ঐচ্ছিক — দিলে বর্ণনার বদলে দেখাবে)</label>'
+        + '<input type="text" value="' + esc(sc.captionText || '') + '" data-sc="' + i + '" data-field="captionText"></div>'
+        + '<div><label>শব্দ এফেক্ট (SFX)</label><div style="display:flex;gap:8px">'
+        + '<select style="flex:1" data-sc="' + i + '" data-field="sfx">'
+        + selectOptions(DATA.SFX, sc.sfx || '') + '</select>'
+        + '<button type="button" class="btn ghost sm" data-sfx-preview="' + i + '">▶ শুনুন</button>'
+        + '</div></div></div>'
         + '<label>দৃশ্যের ছবির উৎস</label>'
         + '<select data-sc="' + i + '" data-field="imageSource">' + selectOptions(IMG_SOURCES, src) + '</select>'
         + '<label>ছবির প্রম্পট (AI ছবির জন্য — নিজে বদলাতে পারেন)</label>'
@@ -1025,6 +1444,73 @@
     src.start();
   }
 
+  /* ================= SFX (original synthesized, ported from CS2) ================= */
+  function renderSfxBuffer(sfxId) {
+    if (!sfxId) return Promise.resolve(null);
+    var sr = 44100, dur = 0.7;
+    var off = new OfflineAudioContext(1, Math.ceil(sr * dur), sr);
+    var g = off.createGain(); g.gain.value = 0.6; g.connect(off.destination);
+    function tone(type, f0, f1, t0, t1, peak) {
+      var o = off.createOscillator(); o.type = type;
+      o.frequency.setValueAtTime(f0, t0);
+      o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t1);
+      var og = off.createGain();
+      og.gain.setValueAtTime(peak, t0);
+      og.gain.exponentialRampToValueAtTime(0.001, t1);
+      o.connect(og); og.connect(g);
+      o.start(t0); o.stop(t1 + 0.05);
+    }
+    if (sfxId === 'pop') tone('sine', 500, 900, 0, 0.14, 0.7);
+    else if (sfxId === 'ding') { tone('sine', 1318, 1318, 0, 0.55, 0.5); tone('sine', 1975, 1975, 0, 0.4, 0.25); }
+    else if (sfxId === 'boing') tone('triangle', 180, 520, 0, 0.4, 0.7);
+    else if (sfxId === 'bell') { tone('sine', 880, 880, 0, 0.65, 0.5); tone('sine', 1320, 1320, 0, 0.5, 0.3); tone('sine', 1760, 1760, 0, 0.35, 0.18); }
+    else if (sfxId === 'drum') { tone('sine', 160, 55, 0, 0.3, 0.9); tone('sine', 160, 55, 0.22, 0.5, 0.7); }
+    else if (sfxId === 'whoosh') {
+      var len = Math.ceil(sr * 0.55);
+      var buf = off.createBuffer(1, len, sr);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+      var src = off.createBufferSource(); src.buffer = buf;
+      var filt = off.createBiquadFilter(); filt.type = 'bandpass'; filt.Q.value = 1.2;
+      filt.frequency.setValueAtTime(400, 0);
+      filt.frequency.exponentialRampToValueAtTime(2400, 0.3);
+      filt.frequency.exponentialRampToValueAtTime(500, 0.55);
+      src.connect(filt); filt.connect(g); src.start(0);
+    }
+    return off.startRendering();
+  }
+  function sfxLabel(id) {
+    var s = DATA.SFX.filter(function (x) { return x.id === id; })[0];
+    return s ? s.label : id;
+  }
+  function playSfx(sfxId, statusId) {
+    if (!sfxId) return Promise.resolve(false);
+    var vol = Math.max(0, Math.min(100, parseInt(P && P.sfxVolume, 10) || 0));
+    return renderSfxBuffer(sfxId).then(function (buf) {
+      playBuffer(buf, vol / 100);
+      if (statusId) {
+        setStatus(statusId, '▶ ' + sfxLabel(sfxId) + ' বাজছে (আওয়াজ ' + bnNum(vol) + '%)।', 'ok');
+      }
+      return true;
+    }).catch(function (e) {
+      if (statusId) setStatus(statusId, '❌ শব্দ বাজানো যায়নি: ' + e.message, 'err');
+      return false;
+    });
+  }
+  /* Auto SFX: honest keyword heuristic over each scene's spoken text —
+     only fills scenes that have no SFX yet, never overwrites a choice. */
+  function autoSfxForScene(sc, idx, total) {
+    var text = sceneSpokenText(sc) + ' ' + (sc.captionText || '');
+    if (/হা হা|হাস|মজা|লাফ|পড়ে গেল|উল্টে/.test(text)) return 'boing';
+    if (/ঘণ্টা|স্কুল|ক্লাস|নামাজ|আজান/.test(text)) return 'bell';
+    if (/ঢোল|উৎসব|বিয়ে|নাচ|গান গাই/.test(text)) return 'drum';
+    if (/বাতাস|দৌড়|ছুট|ঝড়|উড়ে/.test(text)) return 'whoosh';
+    if (/ধন্যবাদ|আলহামদুলিল্লাহ|সফল|জিত|পেরেছি|শেষে সবাই/.test(text)) return 'ding';
+    if (/ওমা|অবাক|কী!|হায়|সত্যি\?/.test(text)) return 'pop';
+    if (idx === total - 1 && total > 1) return 'ding';
+    return '';
+  }
+
   /* ================= voice ================= */
   var tele = { lines: [], idx: 0, takes: {}, recording: false, rec: null, stream: null };
   function refreshTele() {
@@ -1120,7 +1606,8 @@
       'তুমি বাংলা ভিডিওর স্ক্রিপ্ট সম্পাদক। নিচের স্ক্রিপ্টটি নির্দেশনা অনুযায়ী বদলে পুরো নতুন স্ক্রিপ্ট দাও।',
       '',
       'ভিডিওর ধরন: ' + tpl.label + ', আকার: ' + P.format + ', লক্ষ্য দৈর্ঘ্য: প্রায় ' + P.length + ' সেকেন্ড',
-      'ভাষা/উপভাষা: ' + dialectLabel(P.dialect),
+      'ভাষা/উপভাষা: ' + dialectLabel(P.dialect)
+        + (dialectGuidance(P.dialect) ? ' — ' + dialectGuidance(P.dialect) : ''),
       'টপিক: ' + (P.topic || ''),
       'বদলের নির্দেশনা: ' + instruction,
       '',
@@ -1245,7 +1732,8 @@
     var audioCtx = null;
     var startFns = [];
     var prep = Promise.resolve();
-    var wantAudio = opts.voiceBlob || (opts.musicId && opts.musicId !== 'none');
+    var wantAudio = opts.voiceBlob || (opts.musicId && opts.musicId !== 'none')
+      || (opts.sfxEvents && opts.sfxEvents.length);
     if (wantAudio) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       var dest = audioCtx.createMediaStreamDestination();
@@ -1262,7 +1750,7 @@
               var g = audioCtx.createGain();
               g.gain.value = (opts.voiceVol == null ? 100 : opts.voiceVol) / 100;
               src.connect(g); g.connect(dest);
-              src.start();
+              src.start(audioCtx.currentTime + (opts.voiceDelay || 0));
             });
           }));
       }
@@ -1287,6 +1775,19 @@
           });
         }));
       }
+      (opts.sfxEvents || []).forEach(function (ev) {
+        jobs.push(renderSfxBuffer(ev.id).then(function (buf) {
+          if (!buf) return;
+          startFns.push(function () {
+            var src = audioCtx.createBufferSource(); src.buffer = buf;
+            var g = audioCtx.createGain();
+            g.gain.value = Math.max(0, Math.min(100,
+              opts.sfxVolume == null ? 70 : opts.sfxVolume)) / 100;
+            src.connect(g); g.connect(dest);
+            src.start(audioCtx.currentTime + Math.max(0, ev.t));
+          });
+        }));
+      });
       prep = Promise.all(jobs);
     }
     return prep.then(function () {
@@ -1304,17 +1805,27 @@
       rec.start(250);
       startFns.forEach(function (fn) { fn(); });
       var t0 = performance.now();
+      var framesDrawn = 0;
       return new Promise(function (resolve) {
         (function frame(now) {
           var t = (now - t0) / 1000;
           if (opts.onProgress) opts.onProgress(Math.min(100, Math.round(t / duration * 100)));
           if (t >= duration) {
+            /* rAF can be throttled (hidden tab): never stop before the
+               recorder has seen a handful of frames, or it stays empty */
+            if (framesDrawn < 12) {
+              opts.draw(ctx, Math.max(0, duration - 0.01 - framesDrawn * 0.001));
+              framesDrawn++;
+              setTimeout(function () { frame(performance.now()); }, 60);
+              return;
+            }
             opts.draw(ctx, duration - 0.01);
             setTimeout(function () { rec.stop(); }, 120);
             resolve();
             return;
           }
           opts.draw(ctx, t);
+          framesDrawn++;
           requestAnimationFrame(frame);
         })(t0);
       }).then(function () { return done; }).then(function () {
@@ -1339,10 +1850,12 @@
     btn.disabled = true;
     P.render = { format: $('renderFormat').value, res: $('renderRes').value, fps: $('renderFps').value };
     P.watermark = $('watermarkText').value.trim();
+    P.logoPosition = $('logoPosition').value;
+    P.logoSize = parseInt($('logoSize').value, 10) || 100;
     P.subtitles = $('renderSubtitles').checked;
     P.format = P.render.format;
     saveProject(true);
-    /* preload bg images so every frame can paint them */
+    /* preload bg images + logo so every frame can paint them */
     var preloads = P.scenes.filter(function (sc) { return sc.bgImage; }).map(function (sc) {
       return new Promise(function (resolve) {
         var img = new Image();
@@ -1351,6 +1864,14 @@
         bgImageCache[sc.bgImage.slice(0, 64) + sc.bgImage.length] = img;
       });
     });
+    if (P.logoImage) {
+      preloads.push(new Promise(function (resolve) {
+        var img = new Image();
+        img.onload = resolve; img.onerror = resolve;
+        img.src = P.logoImage;
+        logoImageCache = { src: P.logoImage, img: img };
+      }));
+    }
     var prep = Promise.all(preloads).then(function () {
       return voiceBlob ? audioDurationOf(voiceBlob) : 0;
     });
@@ -1361,6 +1882,12 @@
       var savedDurations = P.scenes.map(function (sc) { return sc.duration; });
       if (scale !== 1) P.scenes.forEach(function (sc) { sc.duration = Math.max(0.8, sc.duration * scale); });
       total = scenesTotal();
+      var sfxEvents = [], acc = 0;
+      P.scenes.forEach(function (sc) {
+        if (sc.sfx) sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx });
+        acc += sc.duration || 4;
+      });
+      total = total + introDur() + outroDur();
       var size = outputSize(P.render.format, P.render.res);
       setStatus('renderStatus', 'রেন্ডার হচ্ছে… ' + bnNum(total.toFixed(1))
         + ' সেকেন্ডের ভিডিও রিয়েল-টাইমে বানানো হচ্ছে (' + size[0] + '×' + size[1] + ')।', 'busy');
@@ -1372,8 +1899,9 @@
           drawMagicFrame(ctx, size[0], size[1], t,
             { subtitles: P.subtitles, watermark: P.watermark });
         },
-        voiceBlob: voiceBlob, musicId: P.music.track,
+        voiceBlob: voiceBlob, voiceDelay: introDur(), musicId: P.music.track,
         voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
+        sfxEvents: sfxEvents, sfxVolume: P.sfxVolume,
         onProgress: function (pc) { $('renderProgress').value = pc; }
       }).then(function (result) {
         P.scenes.forEach(function (sc, i) { sc.duration = savedDurations[i]; });
@@ -1398,54 +1926,247 @@
     });
   }
 
-  /* ================= thumbnail + upload kit ================= */
+  /* ================= thumbnail + upload kit =================
+     Phase 34: thumbnail controls ported from Cartoon Studio 2
+     (backgrounds, highlight word, outline, shadow, templates,
+     drag character + drag main text), adapted to Magic scenes. */
+  var thumbSelChar = -1;
+  var thumbTextBox = null; /* canvas coords of main text, for dragging */
+  var THUMB_BG_COLORS = ['#7c3aed', '#0d9488', '#db2777', '#d97706', '#2563eb',
+    '#059669', '#b91c1c', '#0f172a', '#f59e0b', '#ec4899'];
+  var THUMB_GRADIENTS = [
+    { id: 'violet-teal', label: 'ভায়োলেট → টিল', from: '#4c1d95', mid: '#7c3aed', to: '#0d9488' },
+    { id: 'sunset', label: 'সূর্যাস্ত', from: '#7c2d12', mid: '#ea580c', to: '#fbbf24' },
+    { id: 'ocean', label: 'সমুদ্র', from: '#082f49', mid: '#0369a1', to: '#22d3ee' },
+    { id: 'rose', label: 'গোলাপি', from: '#831843', mid: '#db2777', to: '#f9a8d4' },
+    { id: 'green', label: 'সবুজ', from: '#14532d', mid: '#16a34a', to: '#86efac' },
+    { id: 'night', label: 'রাত', from: '#020617', mid: '#1e3a5f', to: '#7c3aed' }
+  ];
+  function refreshThumbSceneOptions() {
+    var sel = $('thumbSceneIdx');
+    if (!sel) return;
+    sel.innerHTML = (P.scenes.length ? P.scenes : [{}]).map(function (sc, i) {
+      var setLabel = (ENGINE.SETS.filter(function (x) { return x.id === sc.set; })[0] || {}).label || 'দৃশ্য';
+      return '<option value="' + i + '">দৃশ্য ' + bnNum(i + 1) + ' — ' + esc(setLabel) + '</option>';
+    }).join('');
+    sel.value = String(Math.min(P.thumb.sceneIdx || 0, Math.max(0, P.scenes.length - 1)));
+  }
+  function readThumbForm() {
+    var th = P.thumb;
+    th.size = $('thumbSize').value;
+    th.bgMode = $('thumbBgMode').value;
+    th.sceneIdx = parseInt($('thumbSceneIdx').value, 10) || 0;
+    th.text1 = $('thumbText').value;
+    th.text = th.text1; /* legacy key stays in sync */
+    th.text2 = $('thumbText2').value;
+    th.highlight = $('thumbHighlight').value.trim();
+    th.template = $('thumbTemplate').value;
+    th.fontScale = parseInt($('thumbFontSize').value, 10) || 100;
+    th.textColor = $('thumbTextColor').value;
+    th.outlineColor = $('thumbOutlineColor').value;
+    th.shadow = $('thumbShadow').checked;
+    $('thumbFontSizeVal').textContent = bnNum(th.fontScale);
+    autosave();
+  }
+  function writeThumbForm() {
+    var th = P.thumb;
+    $('thumbSize').value = th.size || '1280x720';
+    $('thumbBgMode').value = th.bgMode || 'scene';
+    $('thumbText').value = th.text1 || th.text || '';
+    $('thumbText2').value = th.text2 || '';
+    $('thumbHighlight').value = th.highlight || '';
+    $('thumbTemplate').value = th.template || 'bold-bottom';
+    $('thumbFontSize').value = th.fontScale || 100;
+    $('thumbTextColor').value = th.textColor || '#fde047';
+    $('thumbOutlineColor').value = th.outlineColor || '#020617';
+    $('thumbShadow').checked = th.shadow !== false;
+    $('thumbFontSizeVal').textContent = bnNum(th.fontScale || 100);
+    renderThumbBgSwatches();
+    refreshThumbSceneOptions();
+  }
+  function renderThumbBgSwatches() {
+    $('thumbBgSwatches').innerHTML = THUMB_BG_COLORS.map(function (c) {
+      return '<button type="button" class="swatch' + (P.thumb.bgColor === c ? ' selected' : '')
+        + '" data-thumbbg="' + c + '" style="background:' + c + '" aria-label="পেছনের রঙ ' + c + '"></button>';
+    }).join('');
+    $('thumbGradSwatches').innerHTML = THUMB_GRADIENTS.map(function (g) {
+      return '<button type="button" class="swatch' + (P.thumb.bgGradient === g.id ? ' selected' : '')
+        + '" data-thumbgrad="' + g.id + '" title="' + esc(g.label) + '" aria-label="' + esc(g.label)
+        + '" style="background:linear-gradient(135deg,' + g.from + ',' + g.mid + ',' + g.to + ')"></button>';
+    }).join('');
+  }
+  function wrapThumbLines(ctx, text, maxW) {
+    var words = String(text).split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      var test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    });
+    if (cur) lines.push(cur);
+    return lines.slice(0, 3);
+  }
+  function drawThumbText(ctx, W, H) {
+    var th = P.thumb;
+    var u = Math.min(W, H) / 720;
+    var fontSize = 92 * u * ((th.fontScale || 100) / 100) * (W < H ? 0.92 : 1);
+    var kitF = brandKit();
+    ctx.font = '800 ' + fontSize + 'px ' + (kitF && P34 ? P34.fontStack(kitF) : '"Hind Siliguri", system-ui, sans-serif');
+    var lines = wrapThumbLines(ctx, th.text1 || P.title || P.name || 'ম্যাজিক ভিডিও', W * 0.92);
+    var lineH = fontSize * 1.22;
+    var blockH = lines.length * lineH;
+    var startY, textX = null;
+    if (th.textPos && typeof th.textPos.x === 'number') {
+      /* user dragged the text: textPos is the block centre, as fractions */
+      startY = th.textPos.y * H - blockH / 2 + lineH / 2;
+      textX = th.textPos.x * W;
+    } else if (th.template === 'top-band') startY = H * 0.06 + lineH / 2;
+    else if (th.template === 'center-pop') startY = H / 2 - blockH / 2 + lineH / 2;
+    else if (th.template === 'side-text') startY = H * 0.3;
+    else startY = H - H * 0.05 - blockH + lineH / 2;
+    if (!th.textPos && th.template === 'top-band') {
+      ctx.fillStyle = 'rgba(2,6,23,0.78)';
+      ctx.fillRect(0, 0, W, blockH + H * 0.1);
+    } else if (!th.textPos && th.template === 'bold-bottom') {
+      var grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
+      grad.addColorStop(0, 'rgba(2,6,23,0)');
+      grad.addColorStop(1, 'rgba(2,6,23,0.88)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, H * 0.5, W, H * 0.5);
+    }
+    var sideLeft = th.template === 'side-text' && !th.textPos;
+    ctx.textAlign = sideLeft ? 'left' : 'center';
+    ctx.textBaseline = 'middle';
+    var maxLineW = 0;
+    lines.forEach(function (line, i) {
+      var y = startY + i * lineH;
+      var x = sideLeft ? W * 0.05 : (textX != null ? textX : W / 2);
+      maxLineW = Math.max(maxLineW, ctx.measureText(line).width);
+      ctx.lineWidth = fontSize * 0.16;
+      ctx.strokeStyle = th.outlineColor || '#020617';
+      ctx.lineJoin = 'round';
+      if (th.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 18 * u; ctx.shadowOffsetY = 6 * u; }
+      var hl = th.highlight;
+      if (hl && line.indexOf(hl) >= 0 && !sideLeft) {
+        var before = line.slice(0, line.indexOf(hl));
+        var after = line.slice(line.indexOf(hl) + hl.length);
+        var totalW = ctx.measureText(line).width;
+        var bx = x - totalW / 2;
+        ctx.textAlign = 'left';
+        ctx.strokeText(before, bx, y); ctx.fillStyle = th.textColor; ctx.fillText(before, bx, y);
+        bx += ctx.measureText(before).width;
+        ctx.strokeText(hl, bx, y); ctx.fillStyle = '#f43f5e'; ctx.fillText(hl, bx, y);
+        bx += ctx.measureText(hl).width;
+        ctx.strokeText(after, bx, y); ctx.fillStyle = th.textColor; ctx.fillText(after, bx, y);
+        ctx.textAlign = 'center';
+      } else {
+        ctx.strokeText(line, x, y);
+        ctx.fillStyle = th.textColor || '#fde047';
+        ctx.fillText(line, x, y);
+      }
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    });
+    var cx = sideLeft ? W * 0.05 + maxLineW / 2 : (textX != null ? textX : W / 2);
+    thumbTextBox = { x: cx - maxLineW / 2, y: startY - lineH / 2,
+      w: maxLineW, h: blockH, cx: cx, cy: startY - lineH / 2 + blockH / 2 };
+    if (th.text2) {
+      var fs2 = fontSize * 0.52;
+      ctx.font = '700 ' + fs2 + 'px "Hind Siliguri", system-ui, sans-serif';
+      var y2;
+      if (th.textPos) y2 = thumbTextBox.y + blockH + fs2 * 0.8;
+      else if (th.template === 'top-band') y2 = blockH + H * 0.1 + fs2;
+      else if (th.template === 'center-pop') y2 = H / 2 + blockH / 2 + fs2;
+      else if (th.template === 'side-text') y2 = startY + blockH + fs2 * 0.4;
+      else y2 = startY - lineH * 0.75;
+      ctx.textAlign = sideLeft ? 'left' : 'center';
+      var x2 = sideLeft ? W * 0.05 : cx;
+      ctx.lineWidth = fs2 * 0.16;
+      ctx.strokeStyle = th.outlineColor || '#020617';
+      ctx.lineJoin = 'round';
+      if (th.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 5 * u; }
+      ctx.strokeText(th.text2, x2, y2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(th.text2, x2, y2);
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    }
+  }
   function drawThumb() {
     if (!P) return;
-    P.thumb.size = $('thumbSize').value;
-    P.thumb.text = $('thumbText').value;
-    var parts = (P.thumb.size || '1280x720').split('x');
+    readThumbForm();
+    var th = P.thumb;
+    var parts = (th.size || '1280x720').split('x');
     var W = parseInt(parts[0], 10), H = parseInt(parts[1], 10);
     var canvas = $('thumbCanvas');
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     var ctx = canvas.getContext('2d');
-    if (P.scenes.length) {
-      var keepFormat = P.format;
-      drawMagicFrame(ctx, W, H, Math.min(1, (P.scenes[0].duration || 4) / 2), { subtitles: false });
-      P.format = keepFormat;
-    } else {
+    if (th.bgMode === 'scene' && P.scenes.length) {
+      var idx = Math.min(th.sceneIdx || 0, P.scenes.length - 1);
+      var start = sceneStartTime(idx);
+      drawMagicFrame(ctx, W, H, start + Math.min(0.4, (P.scenes[idx].duration || 4) / 2),
+        { subtitles: false, logo: false, brandPhase: false });
+    } else if (th.bgMode === 'gradient') {
+      var g = THUMB_GRADIENTS.filter(function (x) { return x.id === th.bgGradient; })[0]
+        || THUMB_GRADIENTS[0];
       var grad = ctx.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, '#7c3aed'); grad.addColorStop(1, '#0d9488');
+      grad.addColorStop(0, g.from); grad.addColorStop(0.55, g.mid); grad.addColorStop(1, g.to);
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.16; ctx.fillStyle = '#ffffff';
+      [[0.12, 0.18, 0.16], [0.88, 0.3, 0.2], [0.7, 0.85, 0.13]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(W * c[0], H * c[1], Math.min(W, H) * c[2], 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    } else {
+      var grad2 = ctx.createLinearGradient(0, 0, W, H);
+      grad2.addColorStop(0, th.bgColor || '#7c3aed');
+      grad2.addColorStop(1, '#0b1120');
+      ctx.fillStyle = grad2;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffffff';
+      [[0.12, 0.18, 0.16], [0.88, 0.3, 0.2], [0.7, 0.85, 0.13]].forEach(function (c) {
+        ctx.beginPath(); ctx.arc(W * c[0], H * c[1], Math.min(W, H) * c[2], 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
     }
-    var title = P.thumb.text || P.title || P.name || 'ম্যাজিক ভিডিও';
-    var u = Math.min(W, H) / 720;
-    var fontSize = Math.max(34, 84 * u);
-    ctx.font = '800 ' + fontSize + 'px "Hind Siliguri", system-ui, sans-serif';
-    var words = title.split(/\s+/), lines = [], cur = '';
-    words.forEach(function (w) {
-      var test = cur ? cur + ' ' + w : w;
-      if (ctx.measureText(test).width > W * 0.9 && cur) { lines.push(cur); cur = w; }
-      else cur = test;
+    (th.chars || []).forEach(function (item, i) {
+      var ch = clone(item.char);
+      ch.x = item.x;
+      ch.scale = (item.char.scale || 1) * (item.scale || 1);
+      ENGINE.drawCharacterAt(ctx, W, H, H * item.y, ch, 0.6);
+      if (i === thumbSelChar) {
+        ctx.strokeStyle = 'rgba(167,139,250,0.9)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        var bw = W * 0.24 * (item.scale || 1), bh = H * 0.5 * (item.scale || 1);
+        ctx.strokeRect(W * item.x - bw / 2, H * item.y - bh, bw, bh);
+        ctx.setLineDash([]);
+      }
     });
-    if (cur) lines.push(cur);
-    lines = lines.slice(0, 2);
-    var grad2 = ctx.createLinearGradient(0, H * 0.6, 0, H);
-    grad2.addColorStop(0, 'rgba(2,6,23,0)');
-    grad2.addColorStop(1, 'rgba(2,6,23,0.9)');
-    ctx.fillStyle = grad2;
-    ctx.fillRect(0, H * 0.55, W, H * 0.45);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach(function (l, i) {
-      var y = H - (lines.length - i) * fontSize * 1.25 - H * 0.04;
-      ctx.lineWidth = fontSize * 0.16;
-      ctx.strokeStyle = 'rgba(2,6,23,0.9)';
-      ctx.lineJoin = 'round';
-      ctx.strokeText(l, W / 2, y);
-      ctx.fillStyle = '#fde047';
-      ctx.fillText(l, W / 2, y);
-    });
-    autosave();
+    drawThumbText(ctx, W, H);
+    var kit = brandKit();
+    if (kit && P34) P34.drawBrandOverlay(ctx, W, H, kit, function () { drawThumb(); });
   }
+  function charCellHtml(ch, attr, idx) {
+    return '<button type="button" class="charcell" ' + attr + '="' + idx + '">'
+      + '<canvas width="192" height="240"></canvas><span class="nm">' + esc(ch.name) + '</span></button>';
+  }
+  function paintCharCells(container, chars) {
+    var canvases = container.querySelectorAll('canvas');
+    chars.forEach(function (ch, i) {
+      if (canvases[i]) ENGINE.drawCharacterStandalone(canvases[i], ch, {});
+    });
+  }
+  function renderThumbCharGrid() {
+    var pool = (P.cast || []).concat(myCharacters());
+    var grid = $('thumbCharGrid');
+    if (!grid) return;
+    if (!pool.length) { grid.innerHTML = '<p class="muted">কাস্টে চরিত্র যোগ করুন আগে।</p>'; return; }
+    grid.innerHTML = pool.map(function (ch, i) {
+      return charCellHtml(ch, 'data-thumbchar', i);
+    }).join('');
+    paintCharCells(grid, pool);
+    grid._pool = pool;
+  }
+
   function buildKitPrompt() {
     readTopicForm();
     return [
@@ -1501,6 +2222,178 @@
     };
   }
 
+  /* ================= character customizer + my characters =================
+     Ported from CS2; saved characters share CS2's localStorage key. */
+  var custChar = null;
+  var SKIN_ORDER = ['light', 'medium', 'warm', 'deep'];
+  var SKIN_LABELS = { light: 'ফর্সা', medium: 'মাঝারি', warm: 'শ্যামলা', deep: 'গাঢ়' };
+  function renderMyChars() {
+    var list = myCharacters();
+    var grid = $('myCharGrid');
+    if (!grid) return;
+    if (!list.length) {
+      grid.innerHTML = '<p class="muted">এখনো কোনো চরিত্র সংরক্ষণ করা হয়নি। উপরে কাস্টমাইজ করে “আমার চরিত্রে সংরক্ষণ” চাপুন।</p>';
+      return;
+    }
+    grid.innerHTML = list.map(function (ch, i) {
+      return '<div class="charcell" data-mychar="' + i + '" role="button" tabindex="0">'
+        + '<canvas width="192" height="240"></canvas><span class="nm">' + esc(ch.name) + '</span>'
+        + '<button type="button" class="btn ghost sm" data-mychar-scene="' + i + '" style="margin-top:4px">🎬 দৃশ্যে বসান</button> '
+        + '<button type="button" class="btn red sm" data-mychar-del="' + i + '" style="margin-top:4px">মুছুন</button></div>';
+    }).join('');
+    paintCharCells(grid, list);
+  }
+  function renderCast() {
+    var row = $('castRow');
+    if (!row) return;
+    if (!P || !P.cast.length) {
+      row.innerHTML = '<p class="muted">কাস্ট খালি — কাস্টমাইজার থেকে চরিত্র যোগ করুন।</p>';
+      return;
+    }
+    row.innerHTML = P.cast.map(function (ch, i) {
+      return '<div class="castcell"><canvas width="176" height="220"></canvas>'
+        + '<span class="nm" style="font-weight:700;font-size:13px">' + esc(ch.name) + '</span>'
+        + '<div class="btnrow" style="justify-content:center;margin-top:6px">'
+        + '<button type="button" class="btn ghost sm" data-cast-edit="' + i + '">বদলান</button>'
+        + '<button type="button" class="btn red sm" data-cast-del="' + i + '">সরান</button></div></div>';
+    }).join('');
+    paintCharCells(row, P.cast);
+  }
+  function setCustChar(ch) {
+    if (!ch) return;
+    custChar = normalizeCastChar(clone(ch));
+    $('custName').value = custChar.name;
+    $('custOutfit').value = custChar.outfit;
+    $('custHair').value = custChar.hair;
+    $('custAge').value = custChar.age;
+    $('custGlasses').checked = custChar.glasses;
+    $('custBeard').checked = custChar.beard;
+    $('custCap').checked = custChar.cap;
+    renderCustSwatches();
+    drawCustPreview();
+  }
+  function renderCustSwatches() {
+    if (!custChar) return;
+    $('custSkin').innerHTML = SKIN_ORDER.map(function (k) {
+      return '<button type="button" class="swatch' + (custChar.skinKey === k ? ' selected' : '')
+        + '" data-skin="' + k + '" title="' + SKIN_LABELS[k] + '" aria-label="গায়ের রঙ ' + SKIN_LABELS[k]
+        + '" style="background:' + ENGINE.SKIN_TONES[k] + '"></button>';
+    }).join('');
+    $('custColor').innerHTML = ENGINE.PALETTE.map(function (c) {
+      return '<button type="button" class="swatch' + (custChar.color === c ? ' selected' : '')
+        + '" data-color="' + c + '" aria-label="পোশাকের রঙ ' + c + '" style="background:' + c + '"></button>';
+    }).join('');
+  }
+  function readCustChar() {
+    if (!custChar) return null;
+    custChar.name = $('custName').value.trim() || 'চরিত্র';
+    custChar.outfit = $('custOutfit').value;
+    custChar.hair = $('custHair').value;
+    custChar.age = $('custAge').value;
+    custChar.glasses = $('custGlasses').checked;
+    custChar.beard = $('custBeard').checked;
+    custChar.cap = $('custCap').checked;
+    custChar.scale = custChar.age === 'child' ? 0.68 : 1;
+    if (custChar.kind && custChar.kind !== 'human') custChar.scale = 0.9;
+    return custChar;
+  }
+  function drawCustPreview() {
+    var ch = readCustChar();
+    if (!ch) return;
+    ENGINE.drawCharacterStandalone($('charPreview'), ch, {});
+    $('charPreviewName').textContent = ch.name + ' — ' + outfitLabel(ch.outfit);
+  }
+  /* Add a character to the scene currently shown in the preview
+     (or the first scene). Returns the scene index used, or -1. */
+  function addCharToScene(ch) {
+    if (!P.scenes.length) return -1;
+    var idx = sceneAtTime(Math.min(player.t, Math.max(0, scenesTotal() - 0.01))).idx;
+    var sc = P.scenes[idx];
+    if (sc.characters.length >= 5) return -2;
+    var copy = normalizeCastChar(clone(ch));
+    copy.expression = 'neutral'; copy.pose = 'stand';
+    copy.x = 0.2 + sc.characters.length * 0.18;
+    copy.flip = sc.characters.length % 2 === 1;
+    sc.characters.push(copy);
+    autosave();
+    renderSceneList();
+    player.t = sceneStartTime(idx) + 0.4;
+    drawPreviewFrame(player.t);
+    return idx;
+  }
+
+  /* ================= caption style + logo form ================= */
+  function writeCaptionForm() {
+    var cs = P.captionStyle || {};
+    $('captionPreset').value = cs.preset || 'default';
+    $('captionSize').value = cs.size || 100;
+    $('captionSizeVal').textContent = bnNum(cs.size || 100);
+    $('captionColor').value = /^#[0-9a-fA-F]{6}$/.test(cs.color || '') ? cs.color : '#ffffff';
+    $('captionPosition').value = cs.position || 'bottom';
+    $('captionBgStyle').value = cs.bgStyle || 'dark';
+    var wc = P.wordCaption || {};
+    if ($('wordCaptionOn')) $('wordCaptionOn').checked = wc.on !== false;
+    if ($('wordCaptionPreset')) $('wordCaptionPreset').value = wc.preset || 'karaoke';
+  }
+  function readCaptionForm() {
+    P.captionStyle = {
+      preset: $('captionPreset').value,
+      size: parseInt($('captionSize').value, 10) || 100,
+      color: $('captionColor').value,
+      position: $('captionPosition').value,
+      bgStyle: $('captionBgStyle').value
+    };
+    $('captionSizeVal').textContent = bnNum(P.captionStyle.size);
+    autosave();
+    drawPreviewFrame(player.t);
+  }
+  function writeLogoForm() {
+    $('watermarkText').value = P.watermark || '';
+    $('logoPosition').value = P.logoPosition || 'top-right';
+    $('logoSize').value = P.logoSize || 100;
+    $('logoSizeVal').textContent = bnNum(P.logoSize || 100);
+    var img = $('logoPreview');
+    if (P.logoImage) { img.src = P.logoImage; img.hidden = false; }
+    else { img.removeAttribute('src'); img.hidden = true; }
+    $('btnLogoRemove').hidden = !P.logoImage;
+  }
+  function readLogoForm() {
+    P.watermark = $('watermarkText').value.trim();
+    P.logoPosition = $('logoPosition').value;
+    P.logoSize = parseInt($('logoSize').value, 10) || 100;
+    $('logoSizeVal').textContent = bnNum(P.logoSize);
+    autosave();
+    drawPreviewFrame(player.t);
+  }
+
+  /* ================= PWA install (home logic, honest states) ================= */
+  function wireInstall() {
+    var btn = $('magicInstallBtn'), help = $('magicInstallHelp');
+    if (!btn) return;
+    function render(state) {
+      if (state && state.installed) {
+        btn.textContent = '✅ অ্যাপ ইনস্টল করা আছে';
+        btn.disabled = true;
+        if (help) help.hidden = true;
+      } else {
+        btn.textContent = '📲 অ্যাপ ইনস্টল করুন';
+        btn.disabled = false;
+      }
+    }
+    if (window.MunajatPWA) window.MunajatPWA.onChange(render);
+    else render(null);
+    btn.addEventListener('click', function () {
+      if (window.MunajatPWA && window.MunajatPWA.canInstall()) {
+        window.MunajatPWA.promptInstall().then(function (r) {
+          if (r.outcome !== 'accepted' && r.outcome !== 'installed' && help) help.hidden = false;
+        });
+      } else if (help) {
+        help.hidden = !help.hidden;
+        if (!help.hidden) help.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  }
+
   /* ================= refresh + events ================= */
   function refreshAll() {
     if (!P) return;
@@ -1516,6 +2409,9 @@
     $('voiceVolVal').textContent = bnNum(P.music.voiceVol);
     $('musicVolVal').textContent = bnNum(P.music.musicVol);
     $('ducking').checked = P.music.duck !== false;
+    $('sfxVolume').value = P.sfxVolume;
+    $('sfxVolumeVal').textContent = bnNum(P.sfxVolume);
+    writeCaptionForm();
     voiceTextFromScript();
     tele.takes = {}; tele.idx = 0;
     refreshTele();
@@ -1524,18 +2420,22 @@
     $('renderFormat').value = P.render.format || P.format;
     $('renderRes').value = P.render.res || '1080';
     $('renderFps').value = P.render.fps || '30';
-    $('watermarkText').value = P.watermark || '';
+    writeLogoForm();
     $('renderSubtitles').checked = P.subtitles !== false;
-    $('thumbSize').value = P.thumb.size || '1280x720';
-    $('thumbText').value = P.thumb.text || '';
+    thumbSelChar = -1;
+    writeThumbForm();
     $('kitTitle').value = P.kit.title || '';
     $('kitDesc').value = P.kit.desc || '';
     $('kitTags').value = P.kit.tags || '';
     $('kitCaption').value = P.kit.caption || '';
     $('btnUndoEdit').disabled = !undoStack.length;
     player.t = 0;
-    if (currentStep === 'scenes') { renderSceneList(); drawPreviewFrame(0); }
-    if (currentStep === 'export') drawThumb();
+    renderReadyStoryLinks();
+    if (currentStep === 'scenes') {
+      renderSceneList(); drawPreviewFrame(0); renderMyChars(); renderCast();
+    }
+    if (currentStep === 'export') { drawThumb(); renderThumbCharGrid(); }
+    refreshP34UIs();
     updateStorageUsage();
   }
   function initStaticOptions() {
@@ -1554,6 +2454,18 @@
     $('geminiVoice').innerHTML = TTS.GEMINI_VOICES.map(function (v) {
       return '<option value="' + v.id + '">' + esc(v.label) + '</option>';
     }).join('');
+    if (P34 && $('wordCaptionPreset')) $('wordCaptionPreset').innerHTML = P34.wordPresetOptions('karaoke');
+    $('sfxPreviewSelect').innerHTML = DATA.SFX.filter(function (s) { return s.id; })
+      .map(function (s) {
+        return '<option value="' + s.id + '">' + esc(s.label) + '</option>';
+      }).join('');
+    $('custOutfit').innerHTML = ENGINE.OUTFITS.map(function (o) {
+      return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
+    }).join('');
+    $('custBase').innerHTML = DATA.CHARACTERS.map(function (c, i) {
+      return '<option value="' + i + '">' + esc(c.cat) + ' — ' + esc(c.name) + '</option>';
+    }).join('');
+    $('custBase').value = '1'; /* মা শিউলি (হিজাব) */
   }
   function applyTemplate(tplId, createNew) {
     var tpl = templateById(tplId);
@@ -1575,7 +2487,38 @@
       + ', দৈর্ঘ্য ~' + bnNum(tpl.length) + ' সেকেন্ড। টপিক লিখে পরের ধাপে যান।', 'ok');
   }
 
+  var voiceCleanupUI = null;
+  var brandKitUIs = [];
+  function refreshP34UIs() {
+    brandKitUIs.forEach(function (ui) { if (ui) ui.refresh(); });
+    if (voiceCleanupUI) voiceCleanupUI.refresh();
+  }
+  function mountP34UIs() {
+    if (!P34) return;
+    if (!voiceCleanupUI && $('voiceCleanupBox')) {
+      voiceCleanupUI = P34.mountVoiceCleanup($('voiceCleanupBox'), {
+        getBlob: function () { return voiceBlob; },
+        setBlob: function (blob, label) { setVoiceBlob(blob, label); }
+      });
+    }
+    ['brandKitBox', 'brandKitBoxHome'].forEach(function (id) {
+      var el = $(id);
+      if (!el || el._p34mounted) return;
+      el._p34mounted = true;
+      brandKitUIs.push(P34.mountBrandKit(el, {
+        getAppliedId: function () { return P ? (P.brandKitId || '') : ''; },
+        setAppliedId: function (id) { if (P) { P.brandKitId = id; autosave(); } },
+        onChange: function () {
+          refreshP34UIs();
+          if (currentStep === 'scenes') drawPreviewFrame(player.t);
+          if (currentStep === 'export') drawThumb();
+        }
+      }));
+    });
+  }
   function wireEvents() {
+    mountP34UIs();
+    wireInstall();
     document.querySelectorAll('#stepbar .stepbtn').forEach(function (b) {
       b.addEventListener('click', function () { gotoStep(b.getAttribute('data-step')); });
     });
@@ -1602,8 +2545,8 @@
         if (!data || typeof data !== 'object' || !Array.isArray(data.scenes)) {
           throw new Error('এটি ম্যাজিক স্টুডিওর প্রজেক্ট ফাইল নয়।');
         }
-        var base = defaultProject(data.name || 'ইমপোর্ট করা প্রজেক্ট', data.template);
-        Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
+        if (!data.name) data.name = 'ইমপোর্ট করা প্রজেক্ট';
+        normalizeProjectData(data);
         data.id = uid(); data.created = Date.now();
         P = data; voiceBlob = null; undoStack = [];
         if (saveProject()) {
@@ -1665,10 +2608,88 @@
       }
     });
 
+    /* project search + folders (shared with Home; project data untouched) */
+    $('projectSearch').addEventListener('input', function () {
+      projectSearchText = $('projectSearch').value;
+      renderProjectList();
+    });
+    $('projectFolderFilter').addEventListener('change', function () {
+      filterFolder = $('projectFolderFilter').value;
+      renderProjectList();
+    });
+    function createFolder() {
+      var input = $('newFolderName');
+      var name = (input.value || '').trim().slice(0, 40);
+      if (!name) { setStatus('projectStatus', 'ফোল্ডারের নাম লিখুন।', 'err'); input.focus(); return; }
+      loadFolders();
+      if (folderState.folders.some(function (f) { return f.name.toLowerCase() === name.toLowerCase(); })) {
+        setStatus('projectStatus', 'এই নামে ফোল্ডার আগেই আছে।', 'err'); return;
+      }
+      folderState.folders.push({
+        id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name: name, created: Date.now()
+      });
+      if (!saveFolders()) {
+        folderState.folders.pop();
+        setStatus('projectStatus', 'ফোল্ডার সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ ভরে গেছে।', 'err');
+        return;
+      }
+      input.value = '';
+      filterFolder = 'all';
+      renderProjectList();
+      setStatus('projectStatus', '✅ “' + name + '” ফোল্ডার তৈরি — প্রজেক্টের কার্ড থেকে ফোল্ডার বেছে দিন।', 'ok');
+    }
+    $('btnNewFolder').addEventListener('click', createFolder);
+    $('newFolderName').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
+    });
+    $('folderChips').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-folder-del]');
+      var chipBtn = e.target.closest('[data-folder-filter]');
+      if (del) {
+        var id = del.getAttribute('data-folder-del');
+        var name = folderName(id);
+        if (!window.confirm('“' + name + '” ফোল্ডারটি মুছে ফেলবেন? প্রজেক্টগুলো মুছবে না, শুধু ফোল্ডার থেকে বেরিয়ে আসবে।')) return;
+        loadFolders();
+        folderState.folders = folderState.folders.filter(function (f) { return f.id !== id; });
+        Object.keys(folderState.assignments).forEach(function (k) {
+          if (folderState.assignments[k] === id) delete folderState.assignments[k];
+        });
+        if (filterFolder === id) filterFolder = 'all';
+        saveFolders();
+        renderProjectList();
+        setStatus('projectStatus', '“' + name + '” ফোল্ডার মোছা হয়েছে — প্রজেক্টগুলো আগের মতোই আছে।', 'ok');
+      } else if (chipBtn) {
+        filterFolder = chipBtn.getAttribute('data-folder-filter');
+        renderProjectList();
+      }
+    });
+    $('projectList').addEventListener('change', function (e) {
+      var sel = e.target.closest('[data-proj-folder]');
+      if (!sel) return;
+      var pid = sel.getAttribute('data-proj-folder');
+      loadFolders();
+      if (sel.value) folderState.assignments['magic:' + pid] = sel.value;
+      else delete folderState.assignments['magic:' + pid];
+      if (!saveFolders()) {
+        setStatus('projectStatus', 'ফোল্ডার সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ ভরে গেছে।', 'err');
+      } else {
+        setStatus('projectStatus', sel.value
+          ? '✅ প্রজেক্টটি “' + folderName(sel.value) + '” ফোল্ডারে রাখা হয়েছে।'
+          : 'প্রজেক্টটি ফোল্ডার থেকে বের করা হয়েছে।', 'ok');
+      }
+      renderProjectList();
+    });
+
     /* topic */
     ['projTitle', 'topicText', 'formatSel', 'lengthSel', 'dialectSel', 'styleSel'].forEach(function (id) {
       $(id).addEventListener('input', function () { readTopicForm(); autosave(); });
-      $(id).addEventListener('change', function () { readTopicForm(); autosave(); });
+      $(id).addEventListener('change', function () {
+        readTopicForm(); autosave();
+        if (id === 'dialectSel' && $('dialectHint')) {
+          $('dialectHint').textContent = dialectHintText(P.dialect);
+        }
+      });
     });
 
     /* script */
@@ -1705,9 +2726,20 @@
       if (!text) { setStatus('scriptAiStatus', 'আগে AI-এর উত্তর পেস্ট করুন।', 'err'); return; }
       applyScript(text, 'scriptAiStatus');
     });
+    $('btnCheckScript').addEventListener('click', function () {
+      var res = runScriptCheck();
+      setStatus('scriptStatus', res.errors.length
+        ? '❌ ' + bnNum(res.errors.length) + 'টি ভুল আছে — উপরের নির্দেশনা অনুযায়ী ঠিক করুন।'
+        : '✅ ফরম্যাট ঠিক আছে — এখন দৃশ্যে ভাগ করুন।', res.errors.length ? 'err' : 'ok');
+    });
     $('btnSplitScenes').addEventListener('click', function () {
       P.script = $('scriptText').value;
       if (!P.script.trim()) { setStatus('scriptStatus', 'স্ক্রিপ্ট খালি — আগে লিখুন বা AI দিয়ে বানান।', 'err'); return; }
+      var check = runScriptCheck();
+      if (check.errors.length) {
+        setStatus('scriptStatus', '❌ আগে উপরের ফরম্যাটের ভুলগুলো ঠিক করুন, তারপর দৃশ্যে ভাগ করুন।', 'err');
+        return;
+      }
       P.splitMode = $('splitMode').value;
       P.scenes = scriptToScenes(P.script, P.splitMode);
       autosave();
@@ -1741,7 +2773,7 @@
     $('btnPlayPause').addEventListener('click', togglePlayer);
     $('scrub').addEventListener('input', function () {
       stopPlayer();
-      player.t = scenesTotal() * ($('scrub').value / 1000);
+      player.t = totalWithBrand() * ($('scrub').value / 1000);
       drawPreviewFrame(player.t);
     });
     function addScene() {
@@ -1754,7 +2786,8 @@
           return ch;
         }),
         dialogue: [], narration: '', subtitle: true, captionText: '',
-        captionColor: '#ffffff', captionSize: 1, captionBg: true, sfx: '',
+        captionColor: '#ffffff', captionSize: 1, captionBg: true,
+      captionPosition: 'bottom', captionBgStyle: 'dark', sfx: '',
         imageSource: 'canvas', imagePrompt: '', bgImage: '', imageNote: ''
       });
       autosave();
@@ -1788,10 +2821,15 @@
         var ch = sc.characters[parseInt(ci, 10)];
         if (!ch) return;
         if (field === 'archetype') {
-          var ai = parseInt(el.value, 10);
-          if (ai >= 0 && DATA.CHARACTERS[ai]) {
-            var keep = { expression: ch.expression, pose: ch.pose, x: ch.x, flip: ch.flip };
-            sc.characters[parseInt(ci, 10)] = Object.assign(clone(DATA.CHARACTERS[ai]), keep);
+          var keep = { expression: ch.expression, pose: ch.pose, x: ch.x, flip: ch.flip };
+          if (String(el.value).indexOf('my:') === 0) {
+            var mine = myCharacters()[parseInt(String(el.value).slice(3), 10)];
+            if (mine) sc.characters[parseInt(ci, 10)] = Object.assign(clone(mine), keep);
+          } else {
+            var ai = parseInt(el.value, 10);
+            if (ai >= 0 && DATA.CHARACTERS[ai]) {
+              sc.characters[parseInt(ci, 10)] = Object.assign(clone(DATA.CHARACTERS[ai]), keep);
+            }
           }
         } else {
           ch[field] = el.value;
@@ -1824,6 +2862,7 @@
       var imgFlow = e.target.closest('[data-img-flow]');
       var imgArtistly = e.target.closest('[data-img-artistly]');
       var imgRemove = e.target.closest('[data-img-remove]');
+      var sfxPrev = e.target.closest('[data-sfx-preview]');
       function swap(a, b) {
         if (b < 0 || b >= P.scenes.length) return;
         var tmp = P.scenes[a]; P.scenes[a] = P.scenes[b]; P.scenes[b] = tmp;
@@ -1834,7 +2873,12 @@
         if (!sc.imagePrompt) sc.imagePrompt = buildImagePrompt(sc);
         return sc.imagePrompt;
       }
-      if (up) swap(parseInt(up.getAttribute('data-scene-up'), 10), parseInt(up.getAttribute('data-scene-up'), 10) - 1);
+      if (sfxPrev) {
+        var sfxScene = P.scenes[parseInt(sfxPrev.getAttribute('data-sfx-preview'), 10)];
+        if (sfxScene && sfxScene.sfx) playSfx(sfxScene.sfx, 'editStatus');
+        else setStatus('editStatus', 'আগে এই দৃশ্যের জন্য একটি শব্দ (SFX) বাছুন।', 'err');
+      }
+      else if (up) swap(parseInt(up.getAttribute('data-scene-up'), 10), parseInt(up.getAttribute('data-scene-up'), 10) - 1);
       else if (down) swap(parseInt(down.getAttribute('data-scene-down'), 10), parseInt(down.getAttribute('data-scene-down'), 10) + 1);
       else if (del) {
         var i = parseInt(del.getAttribute('data-scene-del'), 10);
@@ -1911,6 +2955,157 @@
         autosave(); renderSceneList(); drawPreviewFrame(player.t);
         setStatus('imgStatus-' + ri, 'ছবি সরানো হয়েছে — কার্টুন দৃশ্য ফিরেছে।', 'ok');
       }
+    });
+
+    /* caption style */
+    $('captionPreset').addEventListener('change', function () {
+      var preset = CAPTION_PRESETS[$('captionPreset').value];
+      if (preset) {
+        $('captionSize').value = preset.size;
+        $('captionColor').value = preset.color;
+        $('captionPosition').value = preset.position;
+        $('captionBgStyle').value = preset.bgStyle;
+      }
+      readCaptionForm();
+    });
+    ['captionSize', 'captionColor', 'captionPosition', 'captionBgStyle'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        $('captionPreset').value = 'custom';
+        readCaptionForm();
+      });
+      $(id).addEventListener('change', function () {
+        $('captionPreset').value = 'custom';
+        readCaptionForm();
+      });
+    });
+
+    /* Phase 34 Part 2: word captions */
+    ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('change', function () {
+        P.wordCaption = { on: $('wordCaptionOn').checked, preset: $('wordCaptionPreset').value };
+        autosave(); drawPreviewFrame(player.t);
+      });
+    });
+
+    /* character customizer + my characters (shared with CS2) */
+    $('custBase').addEventListener('change', function () {
+      var base = DATA.CHARACTERS[parseInt($('custBase').value, 10)];
+      if (base) setCustChar(base);
+    });
+    ['custName', 'custOutfit', 'custHair', 'custAge', 'custGlasses', 'custBeard', 'custCap']
+      .forEach(function (id) {
+        $(id).addEventListener('input', drawCustPreview);
+        $(id).addEventListener('change', drawCustPreview);
+      });
+    $('custSkin').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-skin]');
+      if (!b || !custChar) return;
+      custChar.skinKey = b.getAttribute('data-skin');
+      renderCustSwatches(); drawCustPreview();
+    });
+    $('custColor').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-color]');
+      if (!b || !custChar) return;
+      custChar.color = b.getAttribute('data-color');
+      renderCustSwatches(); drawCustPreview();
+    });
+    $('btnSaveMyChar').addEventListener('click', function () {
+      var ch = normalizeCastChar(clone(readCustChar()));
+      var list = myCharacters();
+      var existing = list.findIndex(function (c) { return c.name === ch.name; });
+      if (existing >= 0) list[existing] = ch; else list.push(ch);
+      if (!saveMyCharacters(list)) {
+        setStatus('charStatus', '❌ সংরক্ষণ করা যায়নি — ব্রাউজারের স্টোরেজ ভরে গেছে।', 'err');
+        return;
+      }
+      renderMyChars();
+      if (currentStep === 'scenes') renderSceneList();
+      setStatus('charStatus', '✅ “' + ch.name + '” আমার চরিত্রে সংরক্ষিত — কার্টুন স্টুডিও ২-তেও পাবেন, আর দৃশ্যের চরিত্র তালিকায় ⭐ দিয়ে দেখাবে।', 'ok');
+    });
+    $('btnAddToCast').addEventListener('click', function () {
+      var ch = normalizeCastChar(clone(readCustChar()));
+      var existing = P.cast.findIndex(function (c) { return c.name === ch.name; });
+      if (existing >= 0) P.cast[existing] = ch; else P.cast.push(ch);
+      autosave(); renderCast();
+      setStatus('charStatus', '✅ “' + ch.name + '” এই প্রজেক্টের কাস্টে যোগ হয়েছে — স্ক্রিপ্টে [চরিত্র: ' + ch.name + '] লিখলেই তাকে পাওয়া যাবে।', 'ok');
+    });
+    $('btnCustToScene').addEventListener('click', function () {
+      var ch = normalizeCastChar(clone(readCustChar()));
+      var idx = addCharToScene(ch);
+      if (idx === -1) setStatus('charStatus', 'আগে দৃশ্য বানান (AI স্ক্রিপ্ট ধাপ), তারপর চরিত্র বসান।', 'err');
+      else if (idx === -2) setStatus('charStatus', 'এই দৃশ্যে ইতিমধ্যে ৫টি চরিত্র আছে — অন্য দৃশ্য বেছে আবার চেষ্টা করুন।', 'err');
+      else setStatus('charStatus', '✅ “' + ch.name + '” দৃশ্য ' + bnNum(idx + 1) + '-এ বসেছে — উপরে প্রিভিউতে দেখুন।', 'ok');
+    });
+    $('myCharGrid').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-mychar-del]');
+      var toScene = e.target.closest('[data-mychar-scene]');
+      var cell = e.target.closest('[data-mychar]');
+      if (del) {
+        var list = myCharacters();
+        var removed = list.splice(parseInt(del.getAttribute('data-mychar-del'), 10), 1)[0];
+        saveMyCharacters(list);
+        renderMyChars();
+        if (currentStep === 'scenes') renderSceneList();
+        setStatus('charStatus', '“' + (removed ? removed.name : '') + '” আমার চরিত্র থেকে মোছা হয়েছে (কার্টুন স্টুডিও ২ থেকেও যাবে)।', 'ok');
+        return;
+      }
+      if (toScene) {
+        var ch2 = myCharacters()[parseInt(toScene.getAttribute('data-mychar-scene'), 10)];
+        if (!ch2) return;
+        var idx2 = addCharToScene(ch2);
+        if (idx2 === -1) setStatus('charStatus', 'আগে দৃশ্য বানান (AI স্ক্রিপ্ট ধাপ), তারপর চরিত্র বসান।', 'err');
+        else if (idx2 === -2) setStatus('charStatus', 'এই দৃশ্যে ইতিমধ্যে ৫টি চরিত্র আছে।', 'err');
+        else setStatus('charStatus', '✅ “' + ch2.name + '” দৃশ্য ' + bnNum(idx2 + 1) + '-এ বসেছে।', 'ok');
+        return;
+      }
+      if (cell) {
+        var ch3 = myCharacters()[parseInt(cell.getAttribute('data-mychar'), 10)];
+        if (ch3) {
+          setCustChar(ch3);
+          setStatus('charStatus', '“' + ch3.name + '” কাস্টমাইজারে এসেছে — বদলে আবার সংরক্ষণ করতে পারেন।', 'ok');
+        }
+      }
+    });
+    $('castRow').addEventListener('click', function (e) {
+      var edit = e.target.closest('[data-cast-edit]');
+      var del = e.target.closest('[data-cast-del]');
+      if (edit) {
+        var ch = P.cast[parseInt(edit.getAttribute('data-cast-edit'), 10)];
+        if (ch) setCustChar(ch);
+      } else if (del) {
+        P.cast.splice(parseInt(del.getAttribute('data-cast-del'), 10), 1);
+        autosave(); renderCast();
+      }
+    });
+
+    /* SFX preview / volume / auto */
+    $('btnSfxPreview').addEventListener('click', function () {
+      playSfx($('sfxPreviewSelect').value, 'sfxStatus');
+    });
+    $('sfxVolume').addEventListener('input', function () {
+      P.sfxVolume = parseInt($('sfxVolume').value, 10) || 0;
+      $('sfxVolumeVal').textContent = bnNum(P.sfxVolume);
+      autosave();
+    });
+    $('btnAutoSfx').addEventListener('click', function () {
+      if (!P.scenes.length) {
+        setStatus('sfxStatus', 'আগে দৃশ্য বানান, তারপর অটো SFX বসান।', 'err');
+        return;
+      }
+      var added = 0;
+      P.scenes.forEach(function (sc, i) {
+        if (sc.sfx) return; /* never overwrite a manual choice */
+        var id = autoSfxForScene(sc, i, P.scenes.length);
+        if (id) { sc.sfx = id; added++; }
+      });
+      autosave();
+      if (currentStep === 'scenes') renderSceneList();
+      setStatus('sfxStatus', added
+        ? '✅ ' + bnNum(added) + 'টি দৃশ্যে অটো SFX বসেছে — “দৃশ্য ও চরিত্র” ধাপে শুনে বদলাতে পারেন।'
+        : 'কোনো দৃশ্যে নতুন শব্দ বসেনি — হয় সব দৃশ্যে আগেই শব্দ আছে, নয়তো লেখা থেকে মিল পাওয়া যায়নি। নিজে বেছে দিন।',
+        added ? 'ok' : 'err');
     });
 
     /* voice */
@@ -2152,23 +3347,182 @@
 
     /* export */
     $('btnRender').addEventListener('click', renderMainVideo);
-    ['renderFormat', 'renderRes', 'renderFps', 'watermarkText', 'renderSubtitles'].forEach(function (id) {
+    [['btnDownloadSrt', 'srt'], ['btnDownloadVtt', 'vtt']].forEach(function (pair) {
+      var b = $(pair[0]);
+      if (!b) return;
+      b.addEventListener('click', function () {
+        var cues = subtitleCues();
+        if (!cues.length) {
+          setStatus('subtitleStatus', 'আগে দৃশ্য বানান — সাবটাইটেলের লেখা দৃশ্যের সংলাপ/বর্ণনা থেকে আসে।', 'err');
+          return;
+        }
+        P34.downloadSubtitles(cues, pair[1], safeFileName(P.title || P.name, 'magic-video'));
+        setStatus('subtitleStatus', '✅ .' + pair[1] + ' সাবটাইটেল ডাউনলোড হয়েছে (' + bnNum(cues.length) + 'টি লাইন, দৃশ্যের সময় অনুযায়ী)।', 'ok');
+      });
+    });
+    ['renderFormat', 'renderRes', 'renderFps', 'renderSubtitles'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         P.render = { format: $('renderFormat').value, res: $('renderRes').value, fps: $('renderFps').value };
-        P.watermark = $('watermarkText').value.trim();
         P.subtitles = $('renderSubtitles').checked;
         autosave();
       });
     });
-    ['thumbSize', 'thumbText'].forEach(function (id) {
+    /* logo / name (text + image) */
+    ['watermarkText', 'logoPosition', 'logoSize'].forEach(function (id) {
+      $(id).addEventListener('input', readLogoForm);
+      $(id).addEventListener('change', readLogoForm);
+    });
+    $('logoImageInput').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      setStatus('logoStatus', 'লোগোর ছবি বসানো হচ্ছে…', 'busy');
+      downscaleImageToDataUrl(file, 480).then(function (dataUrl) {
+        P.logoImage = dataUrl;
+        logoImageCache = { src: '', img: null };
+        autosave();
+        writeLogoForm();
+        drawPreviewFrame(player.t);
+        setStatus('logoStatus', '✅ লোগোর ছবি বসেছে — “দৃশ্য ও চরিত্র” ধাপের প্রিভিউ আর রেন্ডারে দেখাবে।', 'ok');
+      }).catch(function (err) {
+        setStatus('logoStatus', '❌ ' + err.message, 'err');
+      });
+    });
+    $('btnLogoRemove').addEventListener('click', function () {
+      P.logoImage = '';
+      logoImageCache = { src: '', img: null };
+      autosave();
+      writeLogoForm();
+      drawPreviewFrame(player.t);
+      setStatus('logoStatus', 'লোগোর ছবি সরানো হয়েছে।', 'ok');
+    });
+
+    /* thumbnail controls (ported from CS2 + drag text) */
+    ['thumbSize', 'thumbBgMode', 'thumbSceneIdx', 'thumbText', 'thumbText2',
+     'thumbHighlight', 'thumbFontSize', 'thumbTextColor', 'thumbOutlineColor',
+     'thumbShadow'].forEach(function (id) {
       $(id).addEventListener('input', drawThumb);
       $(id).addEventListener('change', drawThumb);
+    });
+    $('thumbTemplate').addEventListener('change', function () {
+      P.thumb.textPos = null; /* template takes over text placement again */
+      drawThumb();
+    });
+    $('thumbBgSwatches').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-thumbbg]');
+      if (!b) return;
+      P.thumb.bgColor = b.getAttribute('data-thumbbg');
+      P.thumb.bgMode = 'solid';
+      $('thumbBgMode').value = 'solid';
+      renderThumbBgSwatches();
+      drawThumb();
+    });
+    $('thumbGradSwatches').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-thumbgrad]');
+      if (!b) return;
+      P.thumb.bgGradient = b.getAttribute('data-thumbgrad');
+      P.thumb.bgMode = 'gradient';
+      $('thumbBgMode').value = 'gradient';
+      renderThumbBgSwatches();
+      drawThumb();
+    });
+    $('thumbCharGrid').addEventListener('click', function (e) {
+      var cell = e.target.closest('[data-thumbchar]');
+      if (!cell) return;
+      var pool = $('thumbCharGrid')._pool || [];
+      var ch = pool[parseInt(cell.getAttribute('data-thumbchar'), 10)];
+      if (!ch) return;
+      if (!Array.isArray(P.thumb.chars)) P.thumb.chars = [];
+      P.thumb.chars.push({ char: clone(ch), x: 0.28 + (P.thumb.chars.length % 3) * 0.22, y: 0.92, scale: 1 });
+      thumbSelChar = P.thumb.chars.length - 1;
+      $('thumbCharSize').value = 100;
+      $('thumbCharSizeVal').textContent = bnNum(100);
+      autosave();
+      drawThumb();
+      setStatus('thumbStatus', '✅ “' + ch.name + '” থাম্বনেইলে যোগ হয়েছে — টেনে জায়গা বদলান।', 'ok');
+    });
+    $('thumbCharSize').addEventListener('input', function () {
+      $('thumbCharSizeVal').textContent = bnNum($('thumbCharSize').value);
+      if (thumbSelChar >= 0 && P.thumb.chars[thumbSelChar]) {
+        P.thumb.chars[thumbSelChar].scale = parseInt($('thumbCharSize').value, 10) / 100;
+        autosave();
+        drawThumb();
+      }
+    });
+    $('btnThumbRemoveChar').addEventListener('click', function () {
+      if (thumbSelChar < 0 || !P.thumb.chars[thumbSelChar]) {
+        setStatus('thumbStatus', 'আগে থাম্বনেইলের একটি চরিত্রে ক্লিক করে বাছুন।', 'err');
+        return;
+      }
+      P.thumb.chars.splice(thumbSelChar, 1);
+      thumbSelChar = -1;
+      autosave();
+      drawThumb();
+      setStatus('thumbStatus', 'চরিত্রটি থাম্বনেইল থেকে সরানো হয়েছে।', 'ok');
+    });
+    /* drag characters and the main text on the thumbnail */
+    var thumbCanvas = $('thumbCanvas');
+    function thumbPos(e) {
+      var rect = thumbCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) / rect.width,
+        y: (e.clientY - rect.top) / rect.height,
+        px: (e.clientX - rect.left) / rect.width * thumbCanvas.width,
+        py: (e.clientY - rect.top) / rect.height * thumbCanvas.height
+      };
+    }
+    var thumbDrag = null;
+    thumbCanvas.addEventListener('pointerdown', function (e) {
+      var pos = thumbPos(e);
+      var best = -1, bestDist = 0.22;
+      (P.thumb.chars || []).forEach(function (item, i) {
+        var d = Math.hypot(item.x - pos.x, (item.y - 0.22) - pos.y);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      if (best >= 0) {
+        thumbSelChar = best;
+        thumbDrag = { kind: 'char', idx: best,
+          dx: P.thumb.chars[best].x - pos.x, dy: P.thumb.chars[best].y - pos.y };
+        $('thumbCharSize').value = Math.round((P.thumb.chars[best].scale || 1) * 100);
+        $('thumbCharSizeVal').textContent = bnNum($('thumbCharSize').value);
+        try { thumbCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        drawThumb();
+        return;
+      }
+      if (thumbTextBox && pos.px >= thumbTextBox.x - 20 && pos.px <= thumbTextBox.x + thumbTextBox.w + 20
+          && pos.py >= thumbTextBox.y - 20 && pos.py <= thumbTextBox.y + thumbTextBox.h + 20) {
+        thumbDrag = { kind: 'text',
+          dx: thumbTextBox.cx / thumbCanvas.width - pos.x,
+          dy: thumbTextBox.cy / thumbCanvas.height - pos.y };
+        try { thumbCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+    thumbCanvas.addEventListener('pointermove', function (e) {
+      if (!thumbDrag) return;
+      var pos = thumbPos(e);
+      if (thumbDrag.kind === 'char') {
+        var item = P.thumb.chars[thumbDrag.idx];
+        if (!item) return;
+        item.x = Math.max(0.05, Math.min(0.95, pos.x + thumbDrag.dx));
+        item.y = Math.max(0.3, Math.min(1.05, pos.y + thumbDrag.dy));
+      } else {
+        P.thumb.textPos = {
+          x: Math.max(0.08, Math.min(0.92, pos.x + thumbDrag.dx)),
+          y: Math.max(0.06, Math.min(0.96, pos.y + thumbDrag.dy))
+        };
+      }
+      drawThumb();
+    });
+    thumbCanvas.addEventListener('pointerup', function () {
+      if (thumbDrag) autosave();
+      thumbDrag = null;
     });
     $('btnThumbDraw').addEventListener('click', function () {
       drawThumb();
       setStatus('thumbStatus', 'থাম্বনেইল আবার আঁকা হয়েছে।', 'ok');
     });
     $('btnThumbDownload').addEventListener('click', function () {
+      thumbSelChar = -1; /* selection box must not end up in the PNG */
       drawThumb();
       $('thumbCanvas').toBlob(function (blob) {
         if (!blob) { setStatus('thumbStatus', 'থাম্বনেইল বানানো যায়নি।', 'err'); return; }
@@ -2308,4 +3662,11 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+  /* small test/debug surface (no secrets) */
+  window.MagicStudio = {
+    getProject: function () { return P; },
+    drawFrame: drawMagicFrame, subtitleCues: subtitleCues,
+    totalWithBrand: totalWithBrand, gotoStep: gotoStep,
+    getVoiceBlob: function () { return voiceBlob; }
+  };
 })();

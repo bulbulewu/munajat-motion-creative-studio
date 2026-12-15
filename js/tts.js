@@ -132,8 +132,10 @@
     { id: 'soft',      label: 'নরম মহিলা কণ্ঠ (Soft female)', voice: 'bn-BD-NabanitaNeural', pitch: '+6Hz', rate: '-5%' },
     { id: 'child-boy', label: 'শিশু ছেলে (Child boy)',        voice: 'bn-BD-NabanitaNeural', pitch: '+16Hz', rate: '+6%' },
     { id: 'child-girl',label: 'শিশু মেয়ে (Child girl)',      voice: 'bn-BD-NabanitaNeural', pitch: '+18Hz', rate: '+2%' },
-    { id: 'english-f', label: 'English — মহিলা (Aria)',       voice: 'en-US-AriaNeural',     pitch: '+0Hz',  rate: '+0%' },
-    { id: 'english-m', label: 'English — পুরুষ (Guy)',        voice: 'en-US-GuyNeural',      pitch: '+0Hz',  rate: '+0%' }
+    { id: 'english-f', label: 'English US — মহিলা (Aria)',    voice: 'en-US-AriaNeural',     pitch: '+0Hz',  rate: '+0%' },
+    { id: 'english-m', label: 'English US — পুরুষ (Guy)',     voice: 'en-US-GuyNeural',      pitch: '+0Hz',  rate: '+0%' },
+    { id: 'english-uk-f', label: 'English UK — মহিলা (Sonia)', voice: 'en-GB-SoniaNeural',   pitch: '+0Hz',  rate: '+0%' },
+    { id: 'english-uk-m', label: 'English UK — পুরুষ (Ryan)',  voice: 'en-GB-RyanNeural',    pitch: '+0Hz',  rate: '+0%' }
   ];
 
   /* Gemini prebuilt voices — the official 30 (Google's docs). No voice
