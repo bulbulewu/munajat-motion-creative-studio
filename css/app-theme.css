@@ -807,6 +807,56 @@ html[data-app-theme] .acp-bars i:nth-child(3) { width: 44px; opacity: .5; }
   html[data-app-theme] .home-actionbar .home-tagline { flex-basis: 100%; }
 }
 
+/* ── Animated app previews on Home (2026-12-16, user request) ──
+   Light CSS-only motion: gradient drift, icon bob, caption bars pulse,
+   shine sweep. Transform/opacity only, staggered per card. */
+html[data-app-theme] .home-apps-grid { grid-auto-rows: 1fr; }
+html[data-app-theme] .app-card { height: 100%; box-sizing: border-box; }
+html[data-app-theme] .app-card b { font-size: 15px; }
+html[data-app-theme] .app-card-desc { font-size: 13px; }
+html[data-app-theme] .app-card-preview {
+  background-size: 220% 220% !important;
+  animation: acpGradient 7s ease-in-out infinite alternate;
+}
+html[data-app-theme] .app-card-preview::before {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 82% 18%, rgba(255,255,255,.45) 0 9px, transparent 10px),
+    radial-gradient(circle at 64% 88%, rgba(255,255,255,.30) 0 6px, transparent 7px),
+    radial-gradient(circle at 30% 12%, rgba(255,255,255,.22) 0 5px, transparent 6px);
+  animation: acpOrbs 5s ease-in-out infinite alternate;
+}
+html[data-app-theme] .app-card-preview::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 45%;
+  left: -60%; transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent);
+  animation: acpShine 4.6s ease-in-out infinite;
+}
+html[data-app-theme] .acp-icon { animation: acpBob 2.8s ease-in-out infinite; z-index: 1; }
+html[data-app-theme] .acp-bars { z-index: 1; }
+html[data-app-theme] .acp-bars i { transform-origin: left center; animation: acpBar 1.9s ease-in-out infinite; }
+html[data-app-theme] .acp-bars i:nth-child(2) { animation-delay: .28s; }
+html[data-app-theme] .acp-bars i:nth-child(3) { animation-delay: .56s; }
+html[data-app-theme] .home-apps-grid .app-card:nth-child(2n) .app-card-preview,
+html[data-app-theme] .home-apps-grid .app-card:nth-child(2n) .acp-icon { animation-delay: -1.4s; }
+html[data-app-theme] .home-apps-grid .app-card:nth-child(3n) .app-card-preview::after { animation-delay: -2.2s; }
+html[data-app-theme] .home-apps-grid .app-card:nth-child(4n) .acp-bars i { animation-delay: -.7s; }
+html[data-app-theme] .app-card:hover .acp-icon { animation-duration: 1.1s; }
+html[data-app-theme] .app-card:hover .app-card-preview::after { animation-duration: 1.6s; }
+html[data-app-theme] .app-card:focus-visible { outline: 3px solid #f5b301; outline-offset: 2px; }
+@keyframes acpGradient { from { background-position: 0% 30%; } to { background-position: 100% 70%; } }
+@keyframes acpOrbs { from { transform: translate(0,0); opacity: .75; } to { transform: translate(-7px,5px); opacity: 1; } }
+@keyframes acpShine { 0%,55% { left: -60%; } 85%,100% { left: 125%; } }
+@keyframes acpBob { 0%,100% { transform: translateY(-54%) scale(1); } 50% { transform: translateY(-46%) scale(1.09) rotate(-3deg); } }
+@keyframes acpBar { 0%,100% { transform: scaleX(.55); opacity: .55; } 50% { transform: scaleX(1); opacity: .95; } }
+@media (prefers-reduced-motion: reduce) {
+  html[data-app-theme] .app-card-preview,
+  html[data-app-theme] .app-card-preview::before,
+  html[data-app-theme] .app-card-preview::after,
+  html[data-app-theme] .acp-icon,
+  html[data-app-theme] .acp-bars i { animation: none; }
+}
+
 html[data-app-theme="dark"] .app-card { background: linear-gradient(160deg,#262046,#1e1a36); border-color: var(--mt-border); color: var(--mt-text); }
 html[data-app-theme="dark"] .app-card-desc { color: var(--mt-muted); }
 html[data-app-theme="light"] .home-quick, html[data-app-theme="light"] .home-example, html[data-app-theme="light"] .home-project {
