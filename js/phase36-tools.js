@@ -3605,11 +3605,11 @@
   }
 
   /* ================= flow: next glow, help, changelog (K) =============== */
-  var CHANGELOG_VERSION = 'phase38';
-  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — Phase 38 (v1.1.10)</h3>'
+  var CHANGELOG_VERSION = 'phase39';
+  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — Phase 39 (v1.1.11)</h3>'
     + '<ul>'
-    + '<li>🎬 সাইডবারে মোশন স্টুডিও / Adobe Stock গ্রুপে চাপ দিলে হোমে শুধু সেই গ্রুপের অ্যাপগুলোই দেখাবে; হোমে চাপ দিলে আবার সব অ্যাপ।</li>'
-    + '<li>🧭 সাইডবারে এখন একবারে একটি অ্যাপই হাইলাইট থাকবে — Master Prompt Hub ও Motion Creator 2 আর সবসময় সিলেক্টেড দেখাবে না।</li>'
+    + '<li>🎬 সাইডবারের Munajat Motion Video Studio লোগো-নাম এখন মোশন স্টুডিও গ্রুপের ভিতরে — Munajat Magic Studio-র ঠিক নিচে, Munajat MotionZ Pro-র উপরে। চাপ দিলে হোমে যাবে।</li>'
+    + '<li>📈 সাইডবারে Adobe Stock-এ চাপ দিলে ডানদিকে শুধু তার ৩টি অ্যাপই দেখাবে; মোশন স্টুডিওতে চাপ দিলে ৮টি, হোমে চাপ দিলে আবার সব অ্যাপ।</li>'
     + '</ul><p class="muted">সব ফ্রি, ব্রাউজারেই চলে। পুরনো প্রজেক্ট আগের মতোই খুলবে।</p>';
   function showChangelog() {
     injectCss();
