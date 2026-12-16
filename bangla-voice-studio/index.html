@@ -431,5 +431,49 @@ function setUiLang(lang){try{localStorage.setItem('bvs-lang',lang);}catch(e){}
 (function(){try{var t=localStorage.getItem('bvs-theme');if(t)document.body.dataset.theme=t;
  var lang=localStorage.getItem('bvs-lang');if(lang==='en')setTimeout(function(){setUiLang('en');},300);}catch(e){}})();
 </script>
+
+<div id="addVoiceModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99;align-items:center;justify-content:center">
+ <div style="background:#1b1030;border:1.5px solid #7c3aed;border-radius:18px;padding:22px;max-width:480px;width:92%;color:#fff">
+  <h3 style="margin:0 0 6px">＋ Add Voice — নিজের ভয়েস ক্লোন করুন</h3>
+  <p style="font-size:14px;opacity:.85;margin:0 0 12px">১০–১২ সেকেন্ড পরিষ্কার করে কথা বলুন। ব্যাকগ্রাউন্ড নয়েজ AI দিয়ে পরিষ্কার করে তারপর ক্লোন হবে। PC অ্যাপ চালু থাকতে হবে।</p>
+  <input id="avName" placeholder="ভয়েসের নাম (যেমন: আমার ভয়েস)" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #555;margin-bottom:10px;font-size:16px">
+  <div style="display:flex;gap:10px;margin-bottom:10px">
+    <button id="avRec" style="flex:1;padding:12px;border-radius:10px;border:none;background:#e11d48;color:#fff;font-weight:700;cursor:pointer">🔴 রেকর্ড শুরু</button>
+    <label style="flex:1;padding:12px;border-radius:10px;background:#f2b63d;color:#3a2503;font-weight:700;text-align:center;cursor:pointer">📁 অডিও ফাইল<input id="avFile" type="file" accept="audio/*" style="display:none"></label>
+  </div>
+  <div id="avChosen" style="font-size:14px;margin-bottom:10px"></div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:14px"><input type="checkbox" id="avStrongWeb" checked style="width:18px;height:18px">💪 শক্তিশালী ক্লিন — গান/অন্যের গলা সরাও</label>
+  <div style="display:flex;gap:10px">
+    <button id="avSubmit" style="flex:1;padding:13px;border-radius:10px;border:none;background:#22c55e;color:#fff;font-weight:800;font-size:16px;cursor:pointer">ক্লোন তৈরি করুন</button>
+    <button onclick="document.getElementById('addVoiceModal').style.display='none'" style="padding:13px 18px;border-radius:10px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">বন্ধ</button>
+  </div>
+  <div id="avStatus" style="font-size:14px;margin-top:10px"></div>
+ </div>
+</div>
+<script>
+(function(){var blob=null,ext='webm',rec=null,chunks=[];
+var M=document.getElementById('addVoiceModal');
+document.getElementById('addVoiceBtn').addEventListener('click',function(){M.style.display='flex';});
+document.getElementById('avFile').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;blob=f;ext=(f.name.split('.').pop()||'wav');document.getElementById('avChosen').textContent='📁 '+f.name;});
+document.getElementById('avRec').addEventListener('click',async function(){
+ if(rec&&rec.state==='recording'){rec.stop();this.textContent='🔴 রেকর্ড শুরু';return;}
+ try{var st=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(st);
+ rec.ondataavailable=function(e){chunks.push(e.data)};
+ rec.onstop=function(){blob=new Blob(chunks,{type:rec.mimeType});ext='webm';st.getTracks().forEach(function(t){t.stop()});document.getElementById('avChosen').textContent='🎙️ রেকর্ডিং তৈরি';};
+ rec.start();this.textContent='⏹️ থামান';}catch(e){document.getElementById('avStatus').textContent='⚠️ মাইক পাওয়া যায়নি: '+e.message;}
+});
+document.getElementById('avSubmit').addEventListener('click',function(){
+ var st=document.getElementById('avStatus');
+ if(!blob){st.textContent='⚠️ আগে রেকর্ড করুন বা অডিও ফাইল বেছে নিন';return;}
+ st.textContent='⏳ ক্লোন তৈরি হচ্ছে… একটু সময় লাগতে পারে';
+ var r=new FileReader();r.onload=function(){
+  fetch(BASE+'/api/add_voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('avName').value||'My Voice',audio_b64:r.result.split(',')[1],ext:ext,strong_clean:document.getElementById('avStrongWeb').checked})})
+  .then(function(x){return x.json()}).then(function(d){
+   if(d.ok){st.textContent='✅ ক্লোন তৈরি হয়েছে! ভয়েস তালিকায় ⭐ নামে পাবেন';loadVoices();}
+   else st.textContent='⚠️ '+(d.error||'হয়নি');
+  }).catch(function(e){st.textContent='⚠️ PC অ্যাপে সংযোগ হয়নি — অ্যাপ চালু আছে তো? (Patch21 লাগবে)';});
+ };r.readAsDataURL(blob);
+});})();
+</script>
 </body>
 </html>
