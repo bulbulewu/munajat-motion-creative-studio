@@ -186,7 +186,7 @@ function syncLangButtons(){var v=$('bvs-language').value;
 document.querySelectorAll('.lang').forEach(function(b){b.onclick=function(){$('bvs-language').value=b.dataset.lang;syncLangButtons();};});
 $('bvs-language').onchange=syncLangButtons;
 /* voice cards <-> hidden select */
-var VOICE_META={male:{icon:'👨',sub:'পুরুষের ভয়েস · ইন্ডিয়ান টান'},female:{icon:'👩',sub:'মহিলার ভয়েস · ইন্ডিয়ান টান'},bd_male:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_female:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'}};
+var VOICE_META={male:{icon:'👨',sub:'পুরুষের ভয়েস · ইন্ডিয়ান টান'},female:{icon:'👩',sub:'মহিলার ভয়েস · ইন্ডিয়ান টান'},bd_male:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_female:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_child_boy:{icon:'🧒',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_child_girl:{icon:'👧',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_old_male:{icon:'👴',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_old_female:{icon:'👵',sub:'বাংলাদেশি ন্যাচারাল টান'}};
 function renderVoiceCards(){
   var sel=$('bvs-voice'),box=$('voiceCards');box.innerHTML='';
   Array.prototype.forEach.call(sel.options,function(o){
