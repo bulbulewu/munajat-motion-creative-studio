@@ -157,6 +157,7 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
       <div class="playerbar" id="playerBar" style="display:none">
         <audio id="bvs-player" controls></audio>
         <a class="save" id="bvs-download" download="munajat-voice.mp3">⬇️ Save As (MP3)</a>
+        <button class="save" id="bvs-download-wav" type="button">⬇️ Save As (WAV)</button>
       </div>
     </div>
 
@@ -232,10 +233,38 @@ function loadVoices(){
     sel.value=cur;renderVoiceCards();
   }).catch(function(){});
 }
+var lastB64='';
 function playB64(b64){
+  lastB64=b64;
   var p=$('bvs-player');p.src='data:audio/mpeg;base64,'+b64;$('playerBar').style.display='flex';p.play();
   $('bvs-download').href=p.src;
 }
+function wavBlob(buf){
+  var ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate,n=buf.length;
+  var bytes=44+n*ch*2,ab=new ArrayBuffer(bytes),v=new DataView(ab);
+  function wstr(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));}
+  wstr(0,'RIFF');v.setUint32(4,bytes-8,true);wstr(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);
+  v.setUint16(34,16,true);wstr(36,'data');v.setUint32(40,n*ch*2,true);
+  var chans=[];for(var c=0;c<ch;c++)chans.push(buf.getChannelData(c));
+  var o=44;for(var i=0;i<n;i++)for(var c2=0;c2<ch;c2++){
+    var x=Math.max(-1,Math.min(1,chans[c2][i]));
+    v.setInt16(o,x<0?x*0x8000:x*0x7FFF,true);o+=2;}
+  return new Blob([ab],{type:'audio/wav'});
+}
+$('bvs-download-wav').onclick=function(){
+  if(!lastB64){setStatus('আগে ভয়েস তৈরি করুন।','err','error');return;}
+  var bin=atob(lastB64),arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+  var AC=window.AudioContext||window.webkitAudioContext;
+  new AC().decodeAudioData(arr.buffer).then(function(buf){
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(wavBlob(buf));a.download='munajat-voice.wav';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  }).catch(function(){setStatus('WAV বানানো যায়নি, MP3 সেভ করুন।','err','error');});
+};
 function loadHistory(){
   api('/api/history').then(function(r){renderHistory(r.history||[])}).catch(function(){});
 }
