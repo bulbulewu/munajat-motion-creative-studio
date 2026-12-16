@@ -1,0 +1,100 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Munajat shared motion UI — scroll-reveal + 3D hover buttons (2026-12-16)
+   User standard: in ALL web apps, blocks/cards animate in while scrolling,
+   and ALL buttons are 3D with a clear hover effect.
+   Loaded on every mother-app page; gated app subdomains inherit it from the
+   mother origin automatically. Original Munajat design, Sunrise light/dark.
+   Progressive enhancement: reveal hidden-state is applied ONLY by
+   js/munajat-motion-ui.js, so no-JS / JS-failure never hides content.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 3D buttons: depth edge + gloss, hover lift, press-down ── */
+button:not(.no-3d):not([data-no-3d]),
+.btn:not(.no-3d),
+input[type="button"]:not(.no-3d),
+input[type="submit"]:not(.no-3d),
+[role="button"]:not(.no-3d) {
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -2px 0 rgba(0,0,0,.16),
+    0 3px 0 rgba(30,16,80,.28),
+    0 7px 16px rgba(60,35,140,.20);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+  will-change: transform;
+}
+button:not(.no-3d):not([data-no-3d]):hover:not(:disabled),
+.btn:not(.no-3d):hover,
+input[type="button"]:not(.no-3d):hover:not(:disabled),
+input[type="submit"]:not(.no-3d):hover:not(:disabled),
+[role="button"]:not(.no-3d):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08) saturate(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.45),
+    inset 0 -2px 0 rgba(0,0,0,.14),
+    0 5px 0 rgba(30,16,80,.28),
+    0 14px 26px rgba(60,35,140,.28);
+}
+button:not(.no-3d):not([data-no-3d]):active:not(:disabled),
+.btn:not(.no-3d):active,
+input[type="button"]:not(.no-3d):active:not(:disabled),
+input[type="submit"]:not(.no-3d):active:not(:disabled),
+[role="button"]:not(.no-3d):active {
+  transform: translateY(1px);
+  filter: brightness(.98);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.30),
+    inset 0 -1px 0 rgba(0,0,0,.18),
+    0 1px 0 rgba(30,16,80,.28),
+    0 4px 10px rgba(60,35,140,.20);
+}
+button:focus-visible, .btn:focus-visible,
+input[type="button"]:focus-visible, input[type="submit"]:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--mt-violet, #7c3aed);
+  outline-offset: 2px;
+}
+button:disabled, input[type="button"]:disabled, input[type="submit"]:disabled {
+  cursor: not-allowed;
+  transform: none !important;
+  filter: grayscale(.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 rgba(30,16,80,.18);
+}
+/* Primary actions get the brand gradient sheen on top of their own colour */
+.btn-primary, .btn-main, button.primary, button[type="submit"] {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 55%, rgba(0,0,0,.10));
+}
+
+/* ── Sidebar / nav items: hover slide + lift (keeps compact headers intact) ── */
+aside a, .sidebar a, nav a, [class*="sidebar"] a, [class*="nav-item"] {
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease, background-color .18s ease;
+}
+aside a:hover, .sidebar a:hover, nav a:hover,
+[class*="sidebar"] a:hover, [class*="nav-item"]:hover {
+  transform: translateX(3px);
+  filter: brightness(1.05);
+  box-shadow: 0 6px 16px rgba(60,35,140,.22), inset 0 1px 0 rgba(255,255,255,.35);
+}
+
+/* ── Scroll-reveal (classes added by js/munajat-motion-ui.js only) ── */
+.mj-reveal-pending {
+  opacity: 0;
+  transform: translateY(26px) scale(.985);
+}
+.mj-revealed {
+  opacity: 1;
+  transform: none;
+  transition: opacity .65s ease, transform .65s cubic-bezier(.22,.9,.32,1);
+}
+
+/* ── Reduced motion: everything instant, no lift ── */
+@media (prefers-reduced-motion: reduce) {
+  .mj-reveal-pending { opacity: 1; transform: none; }
+  .mj-revealed { transition: none; }
+  button, .btn, [role="button"], aside a, .sidebar a, nav a {
+    transition: none !important;
+  }
+  button:hover, .btn:hover, [role="button"]:hover,
+  aside a:hover, .sidebar a:hover, nav a:hover { transform: none !important; }
+}
