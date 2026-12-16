@@ -101,6 +101,23 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
 #bvs-voice{display:block!important;width:100%;background:linear-gradient(180deg,#fff6d8,#ffd873 50%,#f2b63d);color:#3a2503;
  border:1.5px solid #e9a91f;border-radius:14px;padding:14px 16px;font-size:20px;font-weight:700;cursor:pointer;
  font-family:inherit;box-shadow:0 4px 18px rgba(242,182,61,.35)}
+
+body[data-theme="ocean"]{background:radial-gradient(900px 600px at 50% 15%,#0c3a5c,#061a2e 78%)!important}
+body[data-theme="ocean"] .panel{background:linear-gradient(180deg,#103d63,#0a2a46)!important}
+body[data-theme="purple"]{background:radial-gradient(900px 600px at 50% 15%,#3b0764,#160a2e 78%)!important}
+body[data-theme="purple"] .panel{background:linear-gradient(180deg,#3d1470,#241040)!important}
+body[data-theme="sunrise"]{background:radial-gradient(900px 600px at 50% 15%,#fff7e0,#ffe3c2 78%)!important;color:#3a2503}
+body[data-theme="sunrise"] .panel{background:linear-gradient(180deg,#ffffff,#fff3e0)!important;color:#3a2503}
+body[data-theme="sunrise"] .lbl,body[data-theme="sunrise"] .muted,body[data-theme="sunrise"] .head-mid,body[data-theme="sunrise"] .sub{color:#7a5a2e!important}
+body[data-theme="sunrise"] textarea{background:#fff!important;color:#3a2503!important}
+.settings-btn{background:#27272d;border:1px solid #52525c;color:#f0f0f4;border-radius:999px;padding:7px 14px;font-weight:700;cursor:pointer;font-family:inherit;font-size:15px}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:#23232a;border:1px solid #45454f;border-radius:18px;padding:20px;max-width:640px;width:94%;max-height:90vh;overflow-y:auto;color:#f0f0f4}
+.theme-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.theme-chip{border:2px solid #52525c;border-radius:12px;padding:10px 14px;cursor:pointer;font-weight:700;color:#fff;font-family:inherit;font-size:15px}
+.theme-chip.sel{border-color:#f2b63d;box-shadow:0 0 0 2px #f2b63d inset}
+.readme-box{background:rgba(0,0,0,.25);border:1px solid #45454f;border-radius:12px;padding:12px 14px;line-height:1.65;font-size:15px;max-height:300px;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -111,10 +128,29 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
     <div class="head-mid"><div>Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে</div><div id="connBox" class="connline"></div></div>
-    <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><a class="home" href="../index.html">🏠 হোম</a></div>
+    <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
-  <div class="tabs">
+  
+<div class="modal-overlay" id="settingsModal"><div class="modal-box">
+<h2 style="margin:4px 0 12px">⚙️ Settings / সেটিংস</h2>
+<div class="lbl">🎨 THEME / থিম বেছে নিন</div>
+<div class="theme-row" id="themeRow">
+<button class="theme-chip" data-theme="dark" style="background:linear-gradient(180deg,#3a3a41,#1c1c21)" onclick="setTheme('dark')">🌙 Dark (এখনকার)</button>
+<button class="theme-chip" data-theme="ocean" style="background:linear-gradient(180deg,#0c4a7a,#061a2e)" onclick="setTheme('ocean')">🌊 Ocean Blue</button>
+<button class="theme-chip" data-theme="purple" style="background:linear-gradient(180deg,#5b21b6,#160a2e)" onclick="setTheme('purple')">💜 Purple Night</button>
+<button class="theme-chip" data-theme="sunrise" style="background:linear-gradient(180deg,#fff3e0,#ffd9a0);color:#3a2503" onclick="setTheme('sunrise')">🌅 Sunrise Light</button>
+</div>
+<div class="lbl">🌐 LANGUAGE / ভাষা</div>
+<div class="theme-row">
+<button class="theme-chip" id="langBnBtn" style="background:#14532d" onclick="setUiLang('bn')">🇧🇩 বাংলা</button>
+<button class="theme-chip" id="langEnBtn" style="background:#1e3a5f" onclick="setUiLang('en')">🇬🇧 English</button>
+</div>
+<div class="lbl">📖 README — PC CONFIGURATION / কম্পিউটারের প্রয়োজনীয়তা</div>
+<div class="readme-box" id="readmeBox"></div>
+<div style="margin-top:14px;text-align:right"><button class="settings-btn" onclick="closeSettings()">বন্ধ করুন / Close</button></div>
+</div></div>
+<div class="tabs">
     <button class="tab active" id="tab-generate">🎙️ Voice Generate</button>
     <button class="tab" id="tab-clean">✨ Studio Clean AI</button>
   </div>
@@ -354,6 +390,31 @@ $('bvs-generate').onclick=function(){
   }).catch(function(){btn.disabled=false;notConnected();});
 };
 checkConn();
+
+/* Settings: theme + language + README */
+var I18N_EN={"বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)": "Bangla • English • Hindi — Offline Voice Clone (via PC app)", "Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে": "Owner Edition — Unlimited · Voice is made on your own PC", "হোম": "Home", "ভাষা নির্বাচন করুন": "Select Language", "ভয়েস নির্বাচন করুন": "Select Voice", "ভয়েস তৈরির মাধ্যম": "Voice Generation Method", "PC অ্যাপ — ক্লোনসহ সব ভয়েস (PC-তে অ্যাপ চালু থাকতে হবে)": "PC App — all voices incl. clone (app must run on PC)", "ফ্রি ওয়েব ভয়েস — বাংলা + English (মডেল/অ্যাপ ডাউনলোড লাগবে না)": "Free Web Voice — Bangla + English (no model/app download)", "আগের তৈরি ভয়েস": "Previous Voices", "অক্ষর": "characters", "যেকোনো ভাষার লেখা দিলে নির্বাচিত ভাষায় অনুবাদ করে ভয়েস বানাও": "Translate text from any language into the selected language, then make the voice", "এখানে আপনার লেখা পেস্ট করুন বা লিখুন… (যেকোনো ভাষায় লিখতে পারবেন)": "Paste or type your text here… (any language)", "ডেস্কটপ অ্যাপে আছে — PC-র Bangla Voice Studio অ্যাপ খুলে উপরের “Studio Clean AI” ট্যাবে গিয়ে রেকর্ডিং পরিষ্কার করতে পারবেন। ওয়েব পেজ থেকে ভয়েস তৈরি করতে “Voice Generate” ট্যাবে ফিরুন।": "is in the desktop app — open Bangla Voice Studio on your PC and use the Studio Clean AI tab. To make voice from the web page, return to the Voice Generate tab.", "বন্ধ করুন": "Close", "থিম বেছে নিন": "Choose Theme", "এখনকার": "Current", "কম্পিউটারের প্রয়োজনীয়তা": "PC Requirements", "বাংলাদেশি পুরুষ": "Bangladeshi Male", "বাংলাদেশি মহিলা": "Bangladeshi Female", "বাচ্চা ছেলে": "Child Boy", "বাচ্চা মেয়ে": "Child Girl", "মুরুব্বি পুরুষ": "Elderly Male", "মুরুব্বি মহিলা": "Elderly Female", "ইন্ডিয়ান টান": "Indian tone", "ওয়েব": "Web"};var README_BN="<b>ন্যূনতম (চলবে, ধীর):</b><br>• Windows 10/11, 64-bit<br>• RAM 8 GB<br>• ডিস্কে খালি জায়গা 35 GB+<br>• গ্রাফিক্স কার্ড ছাড়া CPU-তে চলবে, ধীরে<br>• প্রথমবার সেটআপ/মডেল ডাউনলোডে ইন্টারনেট, পরে অফলাইন<br><br><b>ভালোভাবে চলার জন্য:</b><br>• NVIDIA গ্রাফিক্স কার্ড 4 GB+ VRAM (GTX 1650 / RTX 3050 বা উপরে)<br>• RAM 16 GB<br>• SSD ডিস্কে 35 GB+ খালি<br><br><b>খেয়াল রাখুন:</b> AMD/Intel গ্রাফিক্স কার্ডে GPU গতি পাওয়া যাবে না। ওয়েবের ফ্রি ভয়েসের জন্য কোনো মডেল লাগবে না — বাংলা ও English যেকোনো ডিভাইস থেকে চলবে; ক্লোন ভয়েসের জন্য PC অ্যাপ লাগবে।",README_EN="<b>Minimum (works, slow):</b><br>• Windows 10/11, 64-bit<br>• RAM 8 GB<br>• 35 GB+ free disk space<br>• Without a graphics card it runs on CPU, slowly<br>• Internet for first setup/model download, then offline<br><br><b>Recommended:</b><br>• NVIDIA graphics card 4 GB+ VRAM (GTX 1650 / RTX 3050 or above)<br>• RAM 16 GB<br>• SSD with 35 GB+ free<br><br><b>Note:</b> AMD/Intel graphics cards get no GPU speed. The free web voice needs no model — Bangla and English work from any device; clone voices need the PC app.";var _origTexts=null;
+function openSettings(){$('settingsModal').classList.add('open');refreshSettingsUI();}
+function closeSettings(){$('settingsModal').classList.remove('open');}
+function setTheme(t){document.body.dataset.theme=t;try{localStorage.setItem('bvs-theme',t);}catch(e){}refreshSettingsUI();}
+function refreshSettingsUI(){var t=document.body.dataset.theme||'dark';
+ document.querySelectorAll('#themeRow .theme-chip').forEach(function(c){c.classList.toggle('sel',c.dataset.theme===t);});
+ var lang='bn';try{lang=localStorage.getItem('bvs-lang')||'bn';}catch(e){}
+ $('langBnBtn').classList.toggle('sel',lang==='bn');$('langEnBtn').classList.toggle('sel',lang==='en');
+ $('readmeBox').innerHTML=(lang==='en'?README_EN:README_BN);}
+function _collectTexts(){if(_origTexts)return _origTexts;_origTexts=[];
+ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var n;
+ while(n=w.nextNode()){if(n.parentNode&&/SCRIPT|STYLE/.test(n.parentNode.tagName))continue;_origTexts.push([n,n.nodeValue]);}
+ document.querySelectorAll('[placeholder]').forEach(function(el){_origTexts.push([el,'@ph@'+el.placeholder]);});
+ return _origTexts;}
+function setUiLang(lang){try{localStorage.setItem('bvs-lang',lang);}catch(e){}
+ var pairs=Object.keys(I18N_EN).sort(function(a,b){return b.length-a.length;});
+ _collectTexts().forEach(function(item){var node=item[0],orig=item[1],isPh=orig.indexOf('@ph@')===0;
+  var text=isPh?orig.slice(4):orig;
+  if(lang==='en'){pairs.forEach(function(k){text=text.split(k).join(I18N_EN[k]);});}
+  if(isPh)node.placeholder=text;else node.nodeValue=text;});
+ refreshSettingsUI();}
+(function(){try{var t=localStorage.getItem('bvs-theme');if(t)document.body.dataset.theme=t;
+ var lang=localStorage.getItem('bvs-lang');if(lang==='en')setTimeout(function(){setUiLang('en');},300);}catch(e){}})();
 </script>
 </body>
 </html>
