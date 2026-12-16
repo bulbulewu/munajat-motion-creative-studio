@@ -392,6 +392,10 @@
     /* Phase 40 character-art fields — applied last (Phase 35/37 validate
        against smaller legacy lists and would drop the new values). */
     if (P40) Object.assign(out, P40.charExtras(c));
+    else if (c.ageGroup) out.ageGroup = c.ageGroup;
+    /* Phase 41 library metadata */
+    if (c.gender) out.gender = c.gender;
+    if (c.tags) out.tags = c.tags;
     return out;
   }
   function myCharacters() {
@@ -1537,6 +1541,7 @@
     { id: 'artistly', label: '🖌 Artistly Premium (আপনার কেনা) — প্রম্পট + রেফারেন্স, আপলোড (API নেই)' }
   ];
   function outfitLabel(id) {
+    if (P40) return P40.outfitLabel(id);
     var o = ENGINE.OUTFITS.filter(function (x) { return x.id === id; })[0];
     return o ? o.label : id;
   }
@@ -1546,8 +1551,9 @@
       return ch.name + ' (' + outfitLabel(ch.outfit) + ', ' + (EXPR_LABELS[ch.expression] || ch.expression) + ')';
     }).join(', ');
     var spoken = sceneSpokenText(sc);
-    return 'Warm 3D cartoon illustration, Bengali Muslim household, modest dress '
-      + '(women in hijab / modest salwar kameez, men in panjabi and topi cap), '
+    return 'Warm 3D cartoon illustration, Bengali household, family-friendly dress '
+      + 'exactly as described for each character (hijab/burqa/panjabi, modern city '
+      + 'dress with visible hair, or village lungi/sari — whichever is listed), '
       + 'scene: ' + setLabel + ', time: ' + (TOD_LABELS[sc.timeOfDay] || sc.timeOfDay)
       + (chars ? ', characters: ' + chars : '')
       + (P.topic ? ', story topic: ' + P.topic.slice(0, 160) : '')
@@ -1580,7 +1586,8 @@
           + (archIdx < 0 && myIdx < 0 ? '<option value="-1" selected>' + esc(ch.name) + ' (নিজের)</option>' : '')
           + '</select></div>'
           + '<div><label>পোশাক</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="outfit">'
-          + selectOptions(ENGINE.OUTFITS, ch.outfit) + '</select></div>'
+          + (P40 ? P40.outfitOptionsHtml(ch.outfit)
+            : selectOptions(ENGINE.OUTFITS, ch.outfit)) + '</select></div>'
           + '<div><label>মুখের ভাব</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="expression">'
           + selectOptions(ENGINE.EXPRESSIONS, ch.expression || 'neutral', function (e) { return EXPR_LABELS[e]; }) + '</select></div>'
           + '<div><label>অ্যাকশন</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="action">'
@@ -2953,11 +2960,16 @@
       .map(function (s) {
         return '<option value="' + s.id + '">' + esc(s.label) + '</option>';
       }).join('');
-    $('custOutfit').innerHTML = ENGINE.OUTFITS.map(function (o) {
-      return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
-    }).join('');
-    $('custBase').innerHTML = DATA.CHARACTERS.map(function (c, i) {
-      return '<option value="' + i + '">' + esc(c.cat) + ' — ' + esc(c.name) + '</option>';
+    $('custOutfit').innerHTML = P40 ? P40.outfitOptionsHtml('')
+      : ENGINE.OUTFITS.map(function (o) {
+        return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
+      }).join('');
+    $('custBase').innerHTML = DATA.CATEGORIES.map(function (cat) {
+      var opts = DATA.CHARACTERS.map(function (c, i) {
+        return c.cat === cat
+          ? '<option value="' + i + '">' + esc(c.name) + '</option>' : '';
+      }).join('');
+      return opts ? '<optgroup label="' + esc(cat) + '">' + opts + '</optgroup>' : '';
     }).join('');
     $('custBase').value = '1'; /* মা শিউলি (হিজাব) */
     if ($('custHair')) $('custHair').innerHTML = ENGINE.HAIR_STYLE_OPTIONS.map(function (o) {
@@ -3938,6 +3950,8 @@
         $(id).addEventListener('change', drawCustPreview);
       });
     $('custAge').addEventListener('change', function () {
+      if (custChar) delete custChar.ageGroup; /* legacy age chosen by hand */
+      if (builderExtrasUI) builderExtrasUI.refresh();
       if ($('custAgeStage')) {
         $('custAgeStage').value = $('custAge').value === 'child' ? 1
           : $('custAge').value === 'elder' ? 6 : 4;
@@ -3971,7 +3985,9 @@
         });
       });
     $('custAgeStage').addEventListener('change', function () {
+      if (custChar) delete custChar.ageGroup; /* legacy stage chosen by hand */
       if (builderExtrasUI) builderExtrasUI.refresh();
+      drawCustPreview();
     });
     $('btnSaveMyChar').addEventListener('click', function () {
       var ch = normalizeCastChar(clone(readCustChar()));

@@ -1,4 +1,10 @@
-/* Munajat Phase 40 (worker B) — character art upgrade UI (100% original):
+/* Munajat Phase 40 + 41 (worker B) — character art upgrade UI (100% original):
+   Phase 41 adds the ageGroup preset picker (baby..old), modern-city +
+   village outfit groups, village props and 7 more visual styles. The
+   Phase 41 contract catalogues below are merged with the engine lists
+   (engine wins on duplicates), so the UI shows every contract id even
+   before/without a newer engine, and auto-uses engine labels when the
+   engine ships them.
    1) full character builder panel (face/eye/nose/mouth/brow, hair 24 +
       colours, beard 12, headwear 20 + colour, outfit 3-zone colours +
       pattern, glasses, accessories multi-select, build/height/skin 10/
@@ -46,9 +52,133 @@
     PROPORTIONS: [{ id: 'balanced', label: 'স্বাভাবিক অনুপাত' }],
     VISUAL_STYLES: []
   };
+  /* ---------- Phase 41 contract catalogues ----------
+     Ids are the shared contract with the engine worker; labels here are
+     only a fallback — when the engine exports the same id, its label
+     (and order) wins and nothing is duplicated. */
+  var AGE_GROUPS_FB = [
+    { id: 'baby', label: 'বেবি (০–১ বছর)' },
+    { id: 'toddler', label: 'টডলার (২–৩ বছর)' },
+    { id: 'child', label: 'শিশু (৪–৭ বছর)' },
+    { id: 'preteen', label: 'প্রাক-কিশোর (৮–১২ বছর)' },
+    { id: 'teen', label: 'কিশোর-কিশোরী (১৩–১৯ বছর)' },
+    { id: 'young', label: 'তরুণ-তরুণী (২০–৩০ বছর)' },
+    { id: 'adult', label: 'প্রাপ্তবয়স্ক (৩১–৪৫ বছর)' },
+    { id: 'middle', label: 'মধ্যবয়সী (৪৬–৬০ বছর)' },
+    { id: 'old', label: 'বয়স্ক (৬০+ বছর)' }
+  ];
+  /* ageGroup -> legacy ageStage/age sync (engine: ageGroup wins) */
+  var AGE_GROUP_STAGE = { baby: 0, toddler: 0, child: 1, preteen: 2,
+    teen: 3, young: 3, adult: 4, middle: 5, old: 7 };
+  var NEW_OUTFITS = [
+    /* আধুনিক শহর — পুরুষ */
+    { id: 'tshirt-jeans', label: 'টি-শার্ট + জিন্স (আধুনিক)', group: 'modern' },
+    { id: 'polo-pants', label: 'পোলো শার্ট + প্যান্ট (আধুনিক)', group: 'modern' },
+    { id: 'shirt-jeans', label: 'শার্ট + জিন্স (আধুনিক)', group: 'modern' },
+    { id: 'suit-tie', label: 'স্যুট + টাই (আধুনিক)', group: 'modern' },
+    { id: 'jacket-pants', label: 'জ্যাকেট + প্যান্ট (আধুনিক)', group: 'modern' },
+    { id: 'shorts-tshirt', label: 'হাফপ্যান্ট + টি-শার্ট (আধুনিক)', group: 'modern' },
+    { id: 'office-formal', label: 'অফিস ফরমাল (আধুনিক)', group: 'modern' },
+    /* আধুনিক শহর — নারী (চুল দেখা যায়) */
+    { id: 'salwar-modern', label: 'আধুনিক সালোয়ার কামিজ (চুল খোলা)', group: 'modern' },
+    { id: 'sari-modern', label: 'আধুনিক শাড়ি (চুল খোলা)', group: 'modern' },
+    { id: 'gown', label: 'গাউন (আধুনিক)', group: 'modern' },
+    { id: 'skirt-top', label: 'স্কার্ট + টপ (আধুনিক)', group: 'modern' },
+    { id: 'jeans-top', label: 'জিন্স + টপ (আধুনিক)', group: 'modern' },
+    { id: 'office-woman', label: 'অফিস পোশাক — নারী (আধুনিক)', group: 'modern' },
+    { id: 'party-dress', label: 'পার্টি ড্রেস (আধুনিক)', group: 'modern' },
+    /* শিশু ও বেবি */
+    { id: 'baby-romper', label: 'বেবি রম্পার (শিশু)', group: 'kids' },
+    { id: 'halfpant-tshirt', label: 'হাফপ্যান্ট + টি-শার্ট (শিশু)', group: 'kids' },
+    { id: 'school-modern', label: 'আধুনিক স্কুল পোশাক (শিশু)', group: 'kids' },
+    /* গ্রামবাংলা */
+    { id: 'lungi-shirt', label: 'লুঙ্গি + শার্ট (গ্রাম)', group: 'village' },
+    { id: 'lungi-genji', label: 'লুঙ্গি + গেঞ্জি (গ্রাম)', group: 'village' },
+    { id: 'fisherman', label: 'জেলে (গ্রাম)', group: 'village' },
+    { id: 'rickshaw-puller', label: 'রিকশাচালক (গ্রাম/শহর)', group: 'village' },
+    { id: 'boatman', label: 'মাঝি (গ্রাম)', group: 'village' },
+    { id: 'tea-stall', label: 'চা-স্টল মামা (গ্রাম)', group: 'village' },
+    { id: 'imam', label: 'ইমাম সাহেব (গ্রাম)', group: 'village' },
+    { id: 'madrasa-boy', label: 'মাদ্রাসার ছাত্র (গ্রাম)', group: 'village' },
+    { id: 'madrasa-girl', label: 'মাদ্রাসার ছাত্রী (গ্রাম)', group: 'village' },
+    { id: 'village-sari', label: 'গ্রামের শাড়ি', group: 'village' },
+    { id: 'village-salwar', label: 'গ্রামের সালোয়ার কামিজ', group: 'village' },
+    { id: 'village-burqa', label: 'গ্রামের বোরকা', group: 'village' },
+    { id: 'village-old-man', label: 'গ্রামের বুড়ো (লাঠিসহ)', group: 'village' },
+    { id: 'village-old-woman', label: 'গ্রামের বুড়ি', group: 'village' },
+    { id: 'genji-halfpant', label: 'গেঞ্জি + হাফপ্যান্ট (গ্রাম)', group: 'village' }
+  ];
+  var NEW_ACCESSORIES = [
+    { id: 'hasua', label: 'হাসুয়া (কাস্তে)' },
+    { id: 'jaal', label: 'মাছ ধরার জাল' },
+    { id: 'ketli', label: 'চায়ের কেতলি' },
+    { id: 'kodal', label: 'কোদাল' },
+    { id: 'boi', label: 'বই' },
+    { id: 'walking-stick', label: 'লাঠি (হাঁটার)' },
+    { id: 'gamchha-shoulder', label: 'কাঁধে গামছা' }
+  ];
+  var NEW_STYLES = [
+    { id: 'anime', label: 'অ্যানিমে' },
+    { id: 'pixel', label: 'পিক্সেল আর্ট' },
+    { id: 'neon', label: 'নিয়ন' },
+    { id: 'vintage-poster', label: 'ভিনটেজ পোস্টার' },
+    { id: 'clay', label: 'ক্লে (মাটির পুতুল ভাব)' },
+    { id: 'stained-glass', label: 'রঙিন কাচ (স্টেইনড গ্লাস)' },
+    { id: 'sketch', label: 'স্কেচ (পেন্সিল আঁকা)' }
+  ];
+  var CONTRACT_EXTRA = {
+    AGE_GROUPS: AGE_GROUPS_FB,
+    ACCESSORY_OPTIONS: NEW_ACCESSORIES,
+    VISUAL_STYLES: NEW_STYLES
+  };
+  function merged(list, extra) {
+    var have = ids(list), out = (list || []).slice();
+    (extra || []).forEach(function (o) {
+      if (have.indexOf(o.id) < 0) out.push(o);
+    });
+    return out;
+  }
   function cat(name) {
     var e = engine();
-    return (e && e[name] && e[name].length) ? e[name] : FB[name];
+    var base = (e && e[name] && e[name].length) ? e[name] : (FB[name] || []);
+    return CONTRACT_EXTRA[name] ? merged(base, CONTRACT_EXTRA[name]) : base;
+  }
+  function ageGroups() { return cat('AGE_GROUPS'); }
+  function validAgeGroup(v) {
+    return ids(ageGroups()).indexOf(v) >= 0 ? v : '';
+  }
+  function ageGroupLabel(id) {
+    var g = ageGroups().filter(function (x) { return x.id === id; })[0];
+    return g ? g.label : id;
+  }
+  /* All outfits: engine list + contract outfits not yet in the engine. */
+  function outfits() {
+    var e = engine();
+    return merged((e && e.OUTFITS) || [], NEW_OUTFITS);
+  }
+  function outfitLabel(id) {
+    var o = outfits().filter(function (x) { return x.id === id; })[0];
+    return o ? o.label : id;
+  }
+  var OUTFIT_GROUP_LABELS = { modern: '🏙️ আধুনিক শহর', village: '🌾 গ্রামবাংলা',
+    kids: '🧸 শিশু ও বেবি', legacy: 'আগের সব পোশাক' };
+  /* Grouped <option> html for outfit pickers (modern/village/kids first,
+     then every older outfit). Works whichever side shipped first. */
+  function outfitOptionsHtml(current) {
+    var groupOf = {};
+    NEW_OUTFITS.forEach(function (o) { groupOf[o.id] = o.group; });
+    var groups = { modern: [], village: [], kids: [], legacy: [] };
+    outfits().forEach(function (o) {
+      groups[groupOf[o.id] || 'legacy'].push(o);
+    });
+    return ['modern', 'village', 'kids', 'legacy'].map(function (g) {
+      if (!groups[g].length) return '';
+      return '<optgroup label="' + esc(OUTFIT_GROUP_LABELS[g]) + '">'
+        + groups[g].map(function (o) {
+          return '<option value="' + esc(o.id) + '"'
+            + (o.id === current ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+        }).join('') + '</optgroup>';
+    }).join('');
   }
 
   var AGE_STAGE_LABELS = ['০ — কোলে শিশু', '১ — ছোট শিশু', '২ — স্কুলের বাচ্চা',
@@ -144,7 +274,17 @@
       glassesStyle: glassesStyle, glasses: glassesStyle !== 'none' };
     var list = accListFrom(c);
     accWrite(tmp, list);
-    return {
+    /* Phase 41: ageGroup (optional; absent = legacy age/ageStage rules,
+       old saved characters unchanged). When present it wins in the
+       engine, so keep legacy age/ageStage in sync for host logic. */
+    var ageGroup = validAgeGroup(c.ageGroup);
+    var ageSync = ageGroup ? {
+      ageGroup: ageGroup,
+      ageStage: AGE_GROUP_STAGE[ageGroup],
+      age: AGE_GROUP_STAGE[ageGroup] <= 2 ? 'child'
+        : (ageGroup === 'old' ? 'elder' : 'adult')
+    } : {};
+    var out = {
       faceShape: oneOf(cat('FACE_SHAPES'), c.faceShape, 'round'),
       eyeStyle: oneOf(cat('EYE_STYLES'), c.eyeStyle, 'round'),
       noseStyle: oneOf(cat('NOSE_STYLES'), c.noseStyle, 'small'),
@@ -168,6 +308,27 @@
       skinKey: skinKey, skin: skinHex,
       proportion: oneOf(cat('PROPORTIONS'), c.proportion, 'balanced')
     };
+    Object.keys(ageSync).forEach(function (k) { out[k] = ageSync[k]; });
+    if (c.gender === 'male' || c.gender === 'female') out.gender = c.gender;
+    return out;
+  }
+  /* Set/clear the Phase 41 age preset on a character (keeps legacy
+     age/ageStage in sync; clearing returns to the legacy stage rule). */
+  function setAgeGroup(c, group) {
+    if (!c) return c;
+    var g = validAgeGroup(group);
+    if (g) {
+      c.ageGroup = g;
+      c.ageStage = AGE_GROUP_STAGE[g];
+      c.age = AGE_GROUP_STAGE[g] <= 2 ? 'child'
+        : (g === 'old' ? 'elder' : 'adult');
+      if (typeof c.scale === 'number' && c.scale < 1
+        && (g === 'teen' || g === 'young' || g === 'adult'
+          || g === 'middle' || g === 'old')) c.scale = 1;
+    } else {
+      delete c.ageGroup;
+    }
+    return c;
   }
   /* Mutate a character in place to the normalized Phase 40 shape. */
   function normalizeChar(c) {
@@ -201,7 +362,7 @@
     }
   }
 
-  /* ---------- 🎲 randomize: sensible, modest-by-default combos ---------- */
+  /* ---------- 🎲 randomize: modern / village / classic ---------- */
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function chance(p) { return Math.random() < p; }
   var PALETTES = [
@@ -212,12 +373,28 @@
     ['#f8fafc', '#334155', '#0d9488'], ['#fef3c7', '#b45309', '#dc2626'],
     ['#16a34a', '#14532d', '#facc15'], ['#334155', '#0f172a', '#38bdf8']
   ];
+  /* Phase 41 randomize: theme (modern city / village / classic modest)
+     x ageGroup variety. Age usually stays, sometimes shifts so repeated
+     taps show baby..old; outfit always fits the resulting age + theme.
+     Women in modern/village dress keep visible hair; hijab/burqa/
+     panjabi combos stay in the classic pool. Name/kind are kept. */
   function randomize(c) {
     if (!c) return c;
     normalizeChar(c);
-    var stage = c.ageStage != null ? c.ageStage
-      : (c.age === 'child' ? 1 : c.age === 'elder' ? 6 : 4);
-    var child = stage <= 2, elder = stage >= 6;
+    var group = validAgeGroup(c.ageGroup);
+    if (!group) {
+      var st0 = c.ageStage != null ? c.ageStage
+        : (c.age === 'child' ? 1 : c.age === 'elder' ? 6 : 4);
+      group = st0 <= 0 ? 'baby' : st0 === 1 ? 'toddler' : st0 === 2 ? 'child'
+        : st0 === 3 ? 'teen' : st0 === 5 ? 'middle' : st0 >= 6 ? 'old' : 'adult';
+    }
+    if (chance(0.35)) {
+      group = pick(['baby', 'toddler', 'child', 'child', 'preteen', 'teen',
+        'teen', 'young', 'young', 'adult', 'adult', 'middle', 'old']);
+    }
+    setAgeGroup(c, group);
+    var stage = c.ageStage;
+    var child = stage <= 2, elder = group === 'old' || group === 'middle';
     c.faceShape = pick(ids(cat('FACE_SHAPES')));
     c.eyeStyle = pick(['round', 'round', 'big', 'almond', 'wide', 'starry', 'half']);
     c.noseStyle = pick(ids(cat('NOSE_STYLES')));
@@ -234,71 +411,140 @@
     c.heightScale = (cat('HEIGHTS').filter(function (h) {
       return h.id === c.height;
     })[0] || {}).scale || 1;
-    c.proportion = child ? pick(['balanced', 'chibi', 'big-head'])
+    c.proportion = (group === 'baby' || group === 'toddler')
+      ? pick(['chibi', 'big-head', 'balanced'])
+      : child ? pick(['balanced', 'chibi', 'big-head'])
       : pick(['balanced', 'balanced', 'realistic', 'slim-tall', 'big-head']);
     c.pattern = pick(['plain', 'plain', 'plain', 'stripe', 'check', 'dots', 'border']);
     var pal = pick(PALETTES);
     c.color = pal[0];
     c.outfitColors = { top: pal[0], bottom: pal[1], accent: pal[2] };
     c.color2 = pal[2];
-    c.glassesStyle = chance(0.22)
+    c.glassesStyle = chance(group === 'old' ? 0.45 : 0.2)
       ? pick(['round', 'square', 'half', 'sunglasses']) : 'none';
     c.glasses = c.glassesStyle !== 'none';
-    c.hairColor = elder && chance(0.7) ? pick(['#9ca3af', '#e5e7eb'])
+    c.hairColor = group === 'old' && chance(0.75) ? pick(['#9ca3af', '#e5e7eb'])
+      : group === 'middle' && chance(0.35) ? '#9ca3af'
       : pick(['#2b2118', '#2b2118', '#4a2c17', '#7a4a21', '#9a3412']);
     if (c.kind && c.kind !== 'human') { /* animals/ghosts: colour + build only */
+      delete c.ageGroup;
       accWrite(c, []);
       return c;
     }
     var female = chance(0.5);
+    c.gender = female ? 'female' : 'male';
+    var theme = pick(['modern', 'village', 'classic', 'modern', 'village']);
     var acc = [];
     c.cap = false;
-    if (child) {
+    var girlHair = ['long', 'braid', 'pigtails', 'twin-buns', 'ponytail', 'bob', 'wavy'];
+    var womanHair = group === 'old' ? ['grey', 'bun']
+      : ['long', 'bun', 'braid', 'wavy', 'side-braid', 'bob', 'ponytail'];
+    var boyHair = ['short', 'side-part', 'curly', 'spiky', 'fringe', 'buzz'];
+    var manHair = group === 'old' ? ['grey', 'bald', 'short']
+      : ['short', 'side-part', 'curly', 'wavy', 'buzz', 'undercut', 'fringe', 'curtain'];
+    function beardFor(p) {
+      c.beardStyle = !female && chance(p)
+        ? pick(['short', 'full', 'long', 'goatee', 'stubble', 'rounded', 'mustache'])
+        : 'none';
+      c.beard = c.beardStyle !== 'none';
+    }
+    if (group === 'baby' || group === 'toddler') {
+      c.outfit = theme === 'village' && group === 'toddler'
+        ? pick(['genji-halfpant', 'baby-romper']) : 'baby-romper';
+      c.hair = c.hairStyle = female ? pick(['twin-buns', 'pigtails', 'bob', 'fringe'])
+        : pick(['fringe', 'short', 'curly']);
+      c.headwear = female && chance(0.4) ? 'flower' : 'none';
+      beardFor(0);
+      if (female && chance(0.4)) acc.push('flower-clip');
+    } else if (group === 'child' || group === 'preteen') {
       if (female) {
-        c.outfit = pick(['frock', 'hijab', 'school-uniform', 'salwar-kameez']);
-        c.hair = c.hairStyle = pick(['long', 'braid', 'pigtails', 'twin-buns', 'ponytail', 'bob']);
-        c.headwear = c.outfit === 'hijab'
+        c.outfit = theme === 'modern'
+          ? pick(['school-modern', 'skirt-top', 'jeans-top', 'salwar-modern', 'frock'])
+          : theme === 'village'
+            ? pick(['village-salwar', 'madrasa-girl', 'frock', 'salwar-kameez'])
+            : pick(['frock', 'hijab', 'school-uniform', 'salwar-kameez']);
+        c.hair = c.hairStyle = pick(girlHair);
+        c.headwear = (c.outfit === 'hijab' || c.outfit === 'madrasa-girl')
           ? pick(['hijab', 'hijab-pin', 'none']) : pick(['none', 'none', 'flower']);
         if (chance(0.4)) acc.push('flower-clip');
         if (chance(0.3)) acc.push('bangles');
       } else {
-        c.outfit = pick(['tshirt-pants', 'panjabi-topi', 'school-uniform', 'hoodie-pants']);
-        c.hair = c.hairStyle = pick(['short', 'side-part', 'curly', 'spiky', 'fringe', 'buzz']);
-        c.headwear = c.outfit === 'panjabi-topi'
+        c.outfit = theme === 'modern'
+          ? pick(['halfpant-tshirt', 'school-modern', 'tshirt-jeans', 'shorts-tshirt'])
+          : theme === 'village'
+            ? pick(['genji-halfpant', 'madrasa-boy', 'lungi-shirt', 'rakhal'])
+            : pick(['tshirt-pants', 'panjabi-topi', 'school-uniform', 'hoodie-pants']);
+        c.hair = c.hairStyle = pick(boyHair);
+        c.headwear = (c.outfit === 'panjabi-topi' || c.outfit === 'madrasa-boy')
           ? pick(['tupi', 'topi-embroidered', 'none']) : pick(['none', 'none', 'cap']);
+        if (c.outfit === 'genji-halfpant' && chance(0.4)) acc.push('gamchha-shoulder');
       }
-      c.beardStyle = 'none'; c.beard = false;
-      if (c.outfit === 'school-uniform' && chance(0.7)) acc.push('bag-school');
-      if (chance(0.25)) acc.push('watch');
+      beardFor(0);
+      if (chance(0.45)) acc.push('bag-school');
+      if (chance(0.2)) acc.push('boi');
+      if (chance(0.2)) acc.push('watch');
     } else if (female) {
-      c.outfit = pick(['hijab', 'hijab', 'abaya', 'salwar-kameez', 'sari',
-        'kurti', 'burqa', 'burqa-niqab']);
-      c.hair = c.hairStyle = elder ? pick(['grey', 'bun'])
-        : pick(['long', 'bun', 'braid', 'wavy', 'side-braid', 'bob']);
-      c.headwear = (c.outfit === 'hijab' || c.outfit === 'abaya')
-        ? pick(['hijab', 'hijab-drape', 'hijab-pin', 'none'])
-        : (c.outfit === 'burqa' || c.outfit === 'burqa-niqab')
-          ? 'none' : pick(['none', 'none', 'scarf', 'flower']);
-      c.beardStyle = 'none'; c.beard = false;
+      if (theme === 'modern') {
+        c.outfit = group === 'old'
+          ? pick(['sari-modern', 'salwar-modern', 'office-woman'])
+          : pick(['salwar-modern', 'sari-modern', 'gown', 'skirt-top',
+            'jeans-top', 'office-woman', 'party-dress', 'kurti']);
+        c.headwear = 'none'; /* hair visible */
+      } else if (theme === 'village') {
+        c.outfit = group === 'old'
+          ? pick(['village-old-woman', 'village-sari', 'village-burqa'])
+          : pick(['village-sari', 'village-salwar', 'village-burqa', 'sari']);
+        c.headwear = c.outfit === 'village-burqa' ? 'none'
+          : pick(['none', 'none', 'scarf']);
+      } else {
+        c.outfit = pick(['hijab', 'hijab', 'abaya', 'salwar-kameez', 'sari',
+          'kurti', 'burqa', 'burqa-niqab']);
+        c.headwear = (c.outfit === 'hijab' || c.outfit === 'abaya')
+          ? pick(['hijab', 'hijab-drape', 'hijab-pin', 'none'])
+          : (c.outfit === 'burqa' || c.outfit === 'burqa-niqab')
+            ? 'none' : pick(['none', 'none', 'scarf', 'flower']);
+      }
+      c.hair = c.hairStyle = pick(womanHair);
+      beardFor(0);
       if (chance(0.45)) acc.push('bangles');
       if (chance(0.3)) acc.push('bag-hand');
       if (chance(0.2)) acc.push('jewelry-earrings');
       if (chance(0.15)) acc.push('jewelry-necklace');
+      if (group === 'old' && chance(0.4)) acc.push('walking-stick');
     } else {
-      c.outfit = pick(['panjabi-topi', 'panjabi-topi', 'panjabi', 'shirt-pants',
-        'blazer-pants', 'hoodie-pants', 'sweater-pants', 'shopkeeper', 'chef', 'raincoat']);
-      c.hair = c.hairStyle = elder ? pick(['grey', 'bald', 'short'])
-        : pick(['short', 'side-part', 'curly', 'wavy', 'buzz', 'undercut', 'fringe', 'curtain']);
-      c.headwear = (c.outfit === 'panjabi-topi' || c.outfit === 'panjabi')
-        ? pick(['tupi', 'topi-embroidered', 'topi-knit', 'topi-flat', 'none', 'pagri-simple'])
-        : pick(['none', 'none', 'cap', 'cap-back', 'hat']);
-      c.beardStyle = chance(elder ? 0.75 : 0.45)
-        ? pick(['short', 'full', 'long', 'goatee', 'stubble', 'rounded', 'mustache'])
-        : 'none';
-      c.beard = c.beardStyle !== 'none';
-      if (chance(0.35)) acc.push('watch');
-      if (chance(0.2)) acc.push('tasbih');
-      if (c.outfit === 'blazer-pants' && chance(0.5)) acc.push('bag-office');
+      if (theme === 'modern') {
+        c.outfit = group === 'old'
+          ? pick(['polo-pants', 'shirt-jeans', 'jacket-pants'])
+          : pick(['tshirt-jeans', 'polo-pants', 'shirt-jeans', 'suit-tie',
+            'jacket-pants', 'office-formal', 'blazer-pants', 'hoodie-pants']);
+        c.headwear = pick(['none', 'none', 'none', 'cap', 'cap-back']);
+        if (c.outfit === 'suit-tie' || c.outfit === 'office-formal') c.headwear = 'none';
+      } else if (theme === 'village') {
+        c.outfit = group === 'old'
+          ? pick(['village-old-man', 'lungi-shirt', 'imam'])
+          : pick(['lungi-shirt', 'lungi-genji', 'fisherman', 'rickshaw-puller',
+            'boatman', 'tea-stall', 'imam', 'farmer']);
+        c.headwear = c.outfit === 'imam'
+          ? pick(['tupi', 'topi-embroidered', 'pagri-simple'])
+          : pick(['none', 'gamcha', 'gamcha', 'hat-wide']);
+        if (c.outfit === 'fisherman' && chance(0.6)) acc.push('jaal');
+        if (c.outfit === 'tea-stall' && chance(0.6)) acc.push('ketli');
+        if (c.outfit === 'farmer' && chance(0.4)) acc.push(pick(['hasua', 'kodal']));
+        if (chance(0.35)) acc.push('gamchha-shoulder');
+        if (group === 'old' && chance(0.55)) acc.push('walking-stick');
+      } else {
+        c.outfit = pick(['panjabi-topi', 'panjabi-topi', 'panjabi', 'shirt-pants',
+          'blazer-pants', 'hoodie-pants', 'sweater-pants', 'shopkeeper', 'chef', 'raincoat']);
+        c.headwear = (c.outfit === 'panjabi-topi' || c.outfit === 'panjabi')
+          ? pick(['tupi', 'topi-embroidered', 'topi-knit', 'topi-flat', 'none', 'pagri-simple'])
+          : pick(['none', 'none', 'cap', 'cap-back', 'hat']);
+      }
+      c.hair = c.hairStyle = pick(manHair);
+      beardFor(elder ? 0.7 : 0.4);
+      if (chance(0.3)) acc.push('watch');
+      if (chance(0.18)) acc.push('tasbih');
+      if ((c.outfit === 'suit-tie' || c.outfit === 'office-formal'
+        || c.outfit === 'blazer-pants') && chance(0.5)) acc.push('bag-office');
     }
     c.headwearColor = c.headwear === 'none' ? '' : pick([pal[0], pal[1], '#f8fafc', '#334155']);
     if (c.accessories) c.accessories.topi = false;
@@ -387,10 +633,24 @@
       var stage = c.ageStage != null ? c.ageStage
         : (c.age === 'child' ? 1 : c.age === 'elder' ? 6 : 4);
       el.innerHTML =
-        '<h3>🧑‍🎨 চরিত্র বিল্ডার — মুখ, চুল, পোশাক (Phase 40)</h3>'
+        '<h3>🧑‍🎨 চরিত্র বিল্ডার — বয়স, মুখ, চুল, পোশাক</h3>'
         + '<div class="p40-row" style="align-items:center">'
         + '<button type="button" class="p40-btn" data-p40="random">🎲 এলোমেলো সাজান</button>'
-        + '<span class="p40-muted">শালীন, মানানসই কম্বিনেশন নিজে থেকে বসবে — নাম ও বয়সের ধাপ থাকবে।</span></div>'
+        + '<span class="p40-muted">আধুনিক শহর / গ্রামবাংলা / হিজাব-পাঞ্জাবি — মানানসই কম্বিনেশন নিজে থেকে বসবে, মাঝে মাঝে বয়সও বদলাবে। নাম থাকবে।</span></div>'
+        + '<div class="p40-row">'
+        + '<div><label>👶➡️👴 বয়সের প্রিসেট (' + bnNum(ageGroups().length) + 'টি — বেবি থেকে বয়স্ক)</label>'
+        + '<select data-p40="ageGroup">'
+        + '<option value=""' + (!validAgeGroup(c.ageGroup) ? ' selected' : '')
+        + '>আগের বয়সের ধাপ (নিচের অপশন)</option>'
+        + ageGroups().map(function (g) {
+          return '<option value="' + esc(g.id) + '"'
+            + (g.id === c.ageGroup ? ' selected' : '') + '>' + esc(g.label) + '</option>';
+        }).join('') + '</select></div>'
+        + '<div><label>পোশাকের ধরন</label><p class="p40-muted" style="margin:8px 0">'
+        + 'উপরের “পোশাক” তালিকায় 🏙️ আধুনিক শহর (চুল খোলা নারীসহ), 🌾 গ্রামবাংলা '
+        + '(লুঙ্গি/গামছা/জেলে/রিকশা/মাঝি/ইমাম/মাদ্রাসা/গ্রামের শাড়ি-বোরকা) আর '
+        + '🧸 শিশু ও বেবি পোশাক আলাদা গ্রুপে আছে — হিজাব/বোরকা/পাঞ্জাবিও আগের মতোই আছে।</p></div>'
+        + '</div>'
         + '<div class="p40-row">'
         + sel('faceShape', 'মুখের আকৃতি (' + bnNum(cat('FACE_SHAPES').length) + 'টি)', cat('FACE_SHAPES'), c.faceShape)
         + sel('eyeStyle', 'চোখ (' + bnNum(cat('EYE_STYLES').length) + 'টি)', cat('EYE_STYLES'), c.eyeStyle)
@@ -498,7 +758,12 @@
       }
       var field = t.getAttribute && t.getAttribute('data-p40');
       if (!field || field === 'headwearColor') return;
-      if (field === 'ageStage') {
+      if (field === 'ageGroup') {
+        setAgeGroup(c, t.value);
+        changed(true); return;
+      } else if (field === 'ageStage') {
+        /* legacy stage chosen by hand: it must win, so clear the preset */
+        delete c.ageGroup;
         c.ageStage = parseInt(t.value, 10);
         c.age = c.ageStage <= 2 ? 'child' : c.ageStage >= 6 ? 'elder' : 'adult';
       } else if (field === 'hairStyle') { c.hairStyle = t.value; c.hair = t.value; }
@@ -627,6 +892,13 @@
     accListFrom: accListFrom, accWrite: accWrite,
     mountBuilder: mountBuilder, mountStylePicker: mountStylePicker,
     sceneStyleOptions: sceneStyleOptions, styleLabel: styleLabel,
-    validStyle: validStyle, AGE_STAGE_LABELS: AGE_STAGE_LABELS
+    validStyle: validStyle, AGE_STAGE_LABELS: AGE_STAGE_LABELS,
+    /* Phase 41 */
+    ageGroups: ageGroups, validAgeGroup: validAgeGroup,
+    ageGroupLabel: ageGroupLabel, setAgeGroup: setAgeGroup,
+    outfits: outfits, outfitLabel: outfitLabel,
+    outfitOptionsHtml: outfitOptionsHtml,
+    accessoryOptions: function () { return cat('ACCESSORY_OPTIONS'); },
+    visualStyles: function () { return cat('VISUAL_STYLES'); }
   };
 })();

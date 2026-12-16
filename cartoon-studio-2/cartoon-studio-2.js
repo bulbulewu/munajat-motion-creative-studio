@@ -585,6 +585,10 @@
     /* Phase 40 character-art fields — applied last because Phase 35/37
        validate against smaller legacy lists (hair 10, builds 3, ...). */
     if (P40) Object.assign(out, P40.charExtras(c));
+    else if (c.ageGroup) out.ageGroup = c.ageGroup;
+    /* Phase 41 library metadata */
+    if (c.gender) out.gender = c.gender;
+    if (c.tags) out.tags = c.tags;
     return out;
   }
 
@@ -601,7 +605,8 @@
       archetypes: DATA.CHARACTERS.length,
       folders: DATA.CATEGORIES.length,
       skins: ENGINE.SKIN_TONE_OPTIONS.length,
-      outfits: ENGINE.OUTFITS.length,
+      outfits: P40 ? P40.outfits().length : ENGINE.OUTFITS.length,
+      ageGroups: P40 ? P40.ageGroups().length : 0,
       hairs: ENGINE.HAIR_STYLE_OPTIONS.length,
       faces: ENGINE.FACE_SHAPES.length, eyes: ENGINE.EYE_STYLES.length,
       noses: ENGINE.NOSE_STYLES.length, mouths: ENGINE.MOUTH_STYLES.length,
@@ -610,8 +615,8 @@
       patterns: ENGINE.PATTERNS.length, glasses: ENGINE.GLASSES_STYLES.length,
       builds: ENGINE.BUILDS.length, heights: ENGINE.HEIGHTS.length,
       proportions: ENGINE.PROPORTIONS.length,
-      accessories: ENGINE.ACCESSORY_OPTIONS.length,
-      styles: ENGINE.VISUAL_STYLES.length
+      accessories: P40 ? P40.accessoryOptions().length : ENGINE.ACCESSORY_OPTIONS.length,
+      styles: P40 ? P40.visualStyles().length : ENGINE.VISUAL_STYLES.length
     };
   }
   function charCellHtml(ch, attr, idx) {
@@ -631,13 +636,32 @@
         + '" data-cat="' + esc(cat) + '">' + esc(cat) + ' (' + bnNum(n) + ')</button>';
     }).join('');
   }
+  var charSearchText = '';
+  function charMatches(ch, q) {
+    if (!q) return true;
+    var hay = (ch.name + ' ' + ch.cat + ' ' + (ch.tags || '') + ' '
+      + (P40 ? P40.outfitLabel(ch.outfit) : ch.outfit) + ' '
+      + (ch.ageGroup && P40 ? P40.ageGroupLabel(ch.ageGroup) : '')).toLowerCase();
+    return q.toLowerCase().split(/\s+/).every(function (w) {
+      return !w || hay.indexOf(w) >= 0;
+    });
+  }
   function renderCharGrid() {
-    var chars = DATA.CHARACTERS.filter(function (c) { return c.cat === selectedCat; });
+    var q = charSearchText.trim();
+    var chars = DATA.CHARACTERS.filter(function (c) {
+      return q ? charMatches(c, q) : c.cat === selectedCat;
+    });
     var grid = $('charGrid');
-    grid.innerHTML = chars.map(function (ch) {
+    grid.innerHTML = chars.length ? chars.map(function (ch) {
       return charCellHtml(ch, 'data-char', DATA.CHARACTERS.indexOf(ch));
-    }).join('');
+    }).join('')
+      : '<p class="muted">“' + esc(q) + '” দিয়ে কোনো চরিত্র পাওয়া যায়নি — '
+        + 'যেমন লিখুন: বেবি, লুঙ্গি, রিকশা, জেলে, হিজাব, আধুনিক, বয়স্ক।</p>';
     paintCharCells(grid, chars);
+    var note = $('charSearchNote');
+    if (note) note.textContent = q
+      ? '🔎 “' + q + '” — সব ফোল্ডার মিলিয়ে ' + bnNum(chars.length) + 'টি চরিত্র পাওয়া গেছে।'
+      : '';
   }
   function myCharacters() {
     try { return JSON.parse(localStorage.getItem(LS_MYCHARS) || '[]'); } catch (e) { return []; }
@@ -2452,9 +2476,10 @@
     $('projDialect').innerHTML = DATA.DIALECTS.map(function (d) {
       return '<option value="' + d.id + '">' + esc(d.label) + '</option>';
     }).join('');
-    $('custOutfit').innerHTML = ENGINE.OUTFITS.map(function (o) {
-      return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
-    }).join('');
+    $('custOutfit').innerHTML = P40 ? P40.outfitOptionsHtml('')
+      : ENGINE.OUTFITS.map(function (o) {
+        return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
+      }).join('');
     if ($('custHair')) $('custHair').innerHTML = ENGINE.HAIR_STYLE_OPTIONS.map(function (o) {
       return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
     }).join('');
@@ -2488,6 +2513,7 @@
       + ' × চশমা ' + bnNum(cc.glasses) + ' × গড়ন ' + bnNum(cc.builds)
       + ' × উচ্চতা ' + bnNum(cc.heights) + ' × অনুপাত ' + bnNum(cc.proportions)
       + ' × আনুষঙ্গিক ' + bnNum(cc.accessories) + 'টি (একাধিক) × ৩-জোন পোশাকের রঙ'
+      + ' × বয়সের প্রিসেট ' + bnNum(cc.ageGroups) + 'টি (বেবি→বয়স্ক)'
       + ' · ভিজ্যুয়াল স্টাইল ' + bnNum(cc.styles) + 'টি।';
   }
 
@@ -2793,6 +2819,8 @@
       });
     /* keep age select and age-stage select in sync */
     $('custAge').addEventListener('change', function () {
+      if (custChar) delete custChar.ageGroup; /* legacy age chosen by hand */
+      if (builderExtrasUI) builderExtrasUI.refresh();
       if ($('custAgeStage')) {
         $('custAgeStage').value = $('custAge').value === 'child' ? 1
           : $('custAge').value === 'elder' ? 6 : 4;
@@ -2826,7 +2854,13 @@
         });
       });
     $('custAgeStage').addEventListener('change', function () {
+      if (custChar) delete custChar.ageGroup; /* legacy stage chosen by hand */
       if (builderExtrasUI) builderExtrasUI.refresh();
+      drawCustPreview();
+    });
+    if ($('charSearch')) $('charSearch').addEventListener('input', function () {
+      charSearchText = $('charSearch').value;
+      renderCharGrid();
     });
     $('btnAddToCast').addEventListener('click', function () {
       var ch = clone(readCustChar());
