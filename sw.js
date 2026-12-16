@@ -4,7 +4,7 @@
    static assets. Never caches API calls, non-GET requests, cross-origin
    responses, or video files. Bump CACHE on every release. */
 'use strict';
-var CACHE = 'munajat-pwa-v1.4.6-home-card-cream';
+var CACHE = 'munajat-pwa-v1.4.7-bvs-rename';
 var CORE = [
   './',
   './index.html',
