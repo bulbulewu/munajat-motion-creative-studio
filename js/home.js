@@ -571,6 +571,53 @@
     });
   }
 
+  /* Phase 42: app-bar scroll-reveal. Bars animate in (staggered) as
+     they enter the viewport; the class is added by JS only, so with
+     JS/IO unavailable or reduced motion every bar is simply visible.
+     Re-filtering (group click) replays the reveal for shown bars. */
+  function wireAppBarReveal() {
+    var bars = document.querySelectorAll('.home-apps-grid .app-card');
+    if (!bars.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          en.target.dataset.barRevealed = '1';
+          en.target.classList.add('bar-in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.05, rootMargin: '0px 0px -4% 0px' });
+    bars.forEach(function (bar, i) {
+      bar.style.setProperty('--bar-delay', ((i % 6) * 45) + 'ms');
+      /* drop the class when done so the animation's final keyframe
+         can never override the 3D hover transform */
+      bar.addEventListener('animationend', function (ev) {
+        if (ev.animationName === 'appBarIn') bar.classList.remove('bar-in');
+      });
+      io.observe(bar);
+    });
+    /* group filter toggles display — replay reveal for the new set
+       (only bars already revealed once; unseen bars keep their
+       scroll-reveal for when they first enter the viewport) */
+    var grid = document.querySelector('.home-apps-grid');
+    if (grid && 'MutationObserver' in window) {
+      var mo = new MutationObserver(function () {
+        bars.forEach(function (bar) {
+          if (bar.style.display !== 'none' && bar.dataset.barRevealed) {
+            bar.classList.remove('bar-in');
+            void bar.offsetWidth; /* restart the CSS animation */
+            bar.classList.add('bar-in');
+          }
+        });
+      });
+      bars.forEach(function (bar) {
+        mo.observe(bar, { attributes: true, attributeFilter: ['style'] });
+      });
+    }
+  }
+
   function refresh() {
     if (brandKitUI) brandKitUI.refresh();
     loadFolders();
@@ -604,6 +651,7 @@
     loadFolders();
     wireInstall();
     wireQuick();
+    wireAppBarReveal();
     renderExamples();
     wireScriptModal();
     wireProjects();

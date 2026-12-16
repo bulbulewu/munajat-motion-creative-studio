@@ -50,25 +50,339 @@
   $('promptText').addEventListener('input', updatePreview);
   $('btnPickStyle').addEventListener('click', function () { showTab('styles'); });
 
+  /* ---------- live animated preview (Phase 42) ----------
+     Root cause of the static preview: this used to be a gradient text
+     card only — no canvas, no animation loop, no sample scene. Now the
+     preview runs the app's own parametric cartoon engine
+     (../cartoon-studio/cartoon-engine.js, window.MunajatCartoon) on a
+     ready sample scene built from the current type/style/format/story
+     text, so it animates on load and updates live. Play speaks the
+     lines with the browser's free Bangla speechSynthesis voice when
+     one exists; otherwise it says so honestly and runs caption-only.
+     Music is a labelled synthesized WebAudio loop (no audio files). */
+  var PV_SAMPLE = {
+    cartoon: [
+      'আসসালামু আলাইকুম! আমি রফিক, আজ শীতের সকাল!',
+      'শিউলি, দেখো তো — টুনটুনটা কেমন লাফাচ্ছে!',
+      'হি হি! চলো, আজকের মজার গল্পটা শুরু করি!'
+    ],
+    ad: [
+      'আপনার পণ্যের জন্য ঝকঝকে মোশন অ্যাড!',
+      'অফার চলছে — আজই অর্ডার করুন!',
+      'Munajat Easy Motion দিয়ে সহজেই বানান।'
+    ]
+  };
+  var PV_SETS = {
+    cartoon: ['village-home-exterior', 'tea-stall', 'field', 'river'],
+    ad: ['city-street', 'market', 'rooftop', 'school']
+  };
+  var PV_DIMS = { '9:16': [540, 960], '16:9': [960, 540], '1:1': [720, 720], '4:5': [720, 900] };
+  var pv = {
+    scenes: [], lines: [], total: 0, visualStyle: '',
+    playing: false, paused: false, musicOn: false,
+    offset: 0, startedAt: 0, raf: 0, lastCaption: '', playTimer: 0,
+    audioCtx: null, musicTimer: 0, musicStep: 0,
+    reduced: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  };
+
+  function pvLines() {
+    var prompt = ($('promptText').value || '').trim();
+    if (!prompt) return PV_SAMPLE[state.type].slice();
+    var parts = prompt.replace(/([।.!?])\s+/g, '$1\n').split(/\n+/)
+      .map(function (x) { return x.trim(); })
+      .filter(function (x) { return x.length > 1; });
+    if (!parts.length) parts = [prompt];
+    /* long single blob -> chunk so captions cycle */
+    if (parts.length === 1 && parts[0].length > 90) {
+      var words = parts[0].split(/\s+/), chunks = [], cur = '';
+      words.forEach(function (w) {
+        if ((cur + ' ' + w).length > 70 && cur) { chunks.push(cur); cur = w; }
+        else cur = cur ? cur + ' ' + w : w;
+      });
+      if (cur) chunks.push(cur);
+      parts = chunks;
+    }
+    return parts.slice(0, 6).map(function (x) { return x.slice(0, 110); });
+  }
+
+  function pvVisualStyle(st) {
+    if (st && st.magicVisual) return st.magicVisual;
+    var byMotion = { kinetic: 'comic', pop: 'kids-pastel', slide: 'flat-explainer',
+      zoom: 'cinematic', bounce: 'comic', flip: 'neon', typewriter: 'whiteboard',
+      'fade-up': 'storybook' };
+    return (st && byMotion[st.motion]) || 'storybook';
+  }
+
+  function pvBuildScenes() {
+    var st = styleById(state.styleId);
+    var accent = (st && st.accent) || '#0d9488';
+    var accent2 = (st && st.accent2) || '#db2777';
+    pv.lines = pvLines();
+    pv.visualStyle = pvVisualStyle(st);
+    var speakers = state.type === 'cartoon' ? ['রফিক', 'শিউলি', 'টুনটুন'] : ['উপস্থাপক'];
+    var raw = pv.lines.map(function (line, i) {
+      var speaker = speakers[i % speakers.length];
+      var chars;
+      if (state.type === 'cartoon') {
+        chars = [
+          { name: 'রফিক', kind: 'human', gender: 'male', age: 'adult', outfit: 'panjabi-topi',
+            headwear: 'tupi', beardStyle: 'full', color: accent, x: 0.30,
+            action: speaker === 'রফিক' ? 'talk' : (i % 2 ? 'wave' : 'idle'),
+            expression: 'happy' },
+          { name: 'শিউলি', kind: 'human', gender: 'female', age: 'adult', outfit: 'hijab',
+            headwear: 'hijab', color: accent2, x: 0.70,
+            action: speaker === 'শিউলি' ? 'talk' : (i % 2 ? 'idle' : 'wave'),
+            expression: 'happy' },
+          { name: 'টুনটুন', kind: 'bird', x: 0.50, scale: 0.8,
+            action: speaker === 'টুনটুন' ? 'talk' : 'idle', expression: 'happy' }
+        ];
+      } else {
+        chars = [
+          { name: 'উপস্থাপক', kind: 'human', gender: 'male', age: 'adult', outfit: 'shirt-pants',
+            headwear: 'none', hairStyle: 'short', color: accent, x: 0.34,
+            action: 'talk', expression: 'happy' },
+          { name: 'সহউপস্থাপক', kind: 'human', gender: 'female', age: 'adult', outfit: 'hijab',
+            headwear: 'hijab', color: accent2, x: 0.68,
+            action: i % 2 ? 'point' : 'wave', expression: 'happy' }
+        ];
+      }
+      return {
+        duration: Math.max(2.8, Math.min(5, 1.6 + line.length / 14)),
+        set: PV_SETS[state.type][i % PV_SETS[state.type].length],
+        timeOfDay: 'day',
+        camera: i % 3 === 1 ? 'pan-right' : 'zoom-in',
+        characters: chars,
+        dialogue: [{ speaker: speaker, text: line }],
+        narration: line, subtitle: true,
+        visualStyle: pv.visualStyle
+      };
+    });
+    var E = window.MunajatCartoon;
+    pv.scenes = (E && E.normalizeScene)
+      ? raw.map(function (sc, i) { return E.normalizeScene(sc, i); })
+      : raw;
+    pv.total = pv.scenes.reduce(function (a, sc) { return a + sc.duration; }, 0) || 1;
+    if (pv.offset >= pv.total) pv.offset = 0;
+  }
+
+  function pvCurrentLine(t) {
+    var acc = 0;
+    for (var i = 0; i < pv.scenes.length; i++) {
+      if (t < acc + pv.scenes[i].duration) return pv.lines[i] || '';
+      acc += pv.scenes[i].duration;
+    }
+    return pv.lines[pv.lines.length - 1] || '';
+  }
+
+  function pvDrawFallback(ctx, W, H, t) {
+    /* Engine script failed to load: still never a static/blank card. */
+    var st = styleById(state.styleId);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, st ? st.bg[0] : '#bae6fd'); g.addColorStop(1, st ? st.bg[1] : '#fef9c3');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(W * (0.2 + 0.6 * ((t % 12) / 12)), H * 0.2, W * 0.09, 0, 7); ctx.fill();
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(0, H * 0.78, W, H * 0.22);
+    [0.32, 0.68].forEach(function (fx, i) {
+      var bob = Math.sin(t * 4 + i * 2) * H * 0.012;
+      ctx.fillStyle = i ? '#db2777' : '#0d9488';
+      ctx.beginPath(); ctx.arc(W * fx, H * 0.58 + bob, W * 0.11, 0, 7); ctx.fill();
+      ctx.fillRect(W * fx - W * 0.09, H * 0.66 + bob, W * 0.18, H * 0.14);
+    });
+    ctx.fillStyle = 'rgba(8,10,30,.78)'; ctx.fillRect(0, H * 0.86, W, H * 0.14);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 ' + Math.round(W * 0.045) + 'px "Hind Siliguri",sans-serif';
+    ctx.fillText(pvCurrentLine(t).slice(0, 46), W / 2, H * 0.93);
+  }
+
+  function pvDraw(t) {
+    var cv = $('previewCanvas'); if (!cv) return;
+    var ctx = cv.getContext('2d');
+    var E = window.MunajatCartoon;
+    try {
+      if (E && E.drawFrame && pv.scenes.length) {
+        E.drawFrame(ctx, cv.width, cv.height, pv.scenes, t,
+          { subtitles: true, visualStyle: pv.visualStyle, watermark: 'Munajat Easy Motion' });
+      } else pvDrawFallback(ctx, cv.width, cv.height, t);
+    } catch (e) { pvDrawFallback(ctx, cv.width, cv.height, t); }
+    var line = pvCurrentLine(t);
+    if (line !== pv.lastCaption) {
+      pv.lastCaption = line;
+      var cap = $('previewCaption'); if (cap) cap.textContent = line;
+    }
+  }
+
+  function pvNow() {
+    if (pv.paused || (pv.reduced && !pv.playing)) return pv.offset % pv.total;
+    return (pv.offset + (performance.now() - pv.startedAt) / 1000) % pv.total;
+  }
+
+  function pvLoop() {
+    pv.raf = requestAnimationFrame(pvLoop);
+    if (document.hidden) return;
+    var home = $('tab-home');
+    if (home && home.hidden) return;
+    pvDraw(pvNow());
+  }
+
+  function pvBanglaVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < voices.length; i++) {
+      if (/^bn([-_]|$)/i.test(voices[i].lang || '')) return voices[i];
+    }
+    return null;
+  }
+
+  function pvVoiceNote(msg) {
+    var el = $('previewVoiceNote'); if (el) el.textContent = msg;
+  }
+
+  function pvRefreshVoiceNote() {
+    if (pv.playing) return;
+    if (pv.reduced) {
+      pvVoiceNote('কম-মোশন (reduced-motion) সেটিং অনুযায়ী প্রিভিউ স্থির ফ্রেমে আছে — ▶ চাপলে চলবে।');
+    } else if (pvBanglaVoice()) {
+      pvVoiceNote('🎙️ ব্রাউজারের ফ্রি বাংলা ভয়েস তৈরি — ▶ চাপলে ভয়েসসহ প্রিভিউ চলবে।');
+    } else {
+      pvVoiceNote('🎙️ এই ব্রাউজারে বাংলা ভয়েস নেই — ▶ চাপলে ক্যাপশনসহ চলবে (ভয়েস ছাড়া)।');
+    }
+  }
+
+  /* Synthesized music loop (labelled in the toggle; no audio files). */
+  function pvMusicStart() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { pvVoiceNote('🎵 এই ব্রাউজারে মিউজিক চালানো যায়নি (WebAudio নেই)।'); return; }
+    if (!pv.audioCtx) pv.audioCtx = new AC();
+    if (pv.audioCtx.state === 'suspended') pv.audioCtx.resume();
+    if (pv.musicTimer) return;
+    var notes = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33];
+    pv.musicTimer = setInterval(function () {
+      if (!pv.musicOn || pv.paused || !pv.audioCtx) return;
+      var t0 = pv.audioCtx.currentTime;
+      var osc = pv.audioCtx.createOscillator(), gain = pv.audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = notes[pv.musicStep++ % notes.length];
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.055, t0 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.42);
+      osc.connect(gain); gain.connect(pv.audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + 0.45);
+    }, 460);
+  }
+  function pvMusicStop() {
+    if (pv.musicTimer) { clearInterval(pv.musicTimer); pv.musicTimer = 0; }
+  }
+  function pvSetMusic(on) {
+    pv.musicOn = !!on;
+    var btn = $('btnPreviewMusic');
+    if (btn) {
+      btn.setAttribute('aria-pressed', pv.musicOn ? 'true' : 'false');
+      btn.textContent = pv.musicOn ? '🎵 মিউজিক: চালু (সিন্থেসাইজড)' : '🎵 মিউজিক: বন্ধ';
+    }
+    if (pv.musicOn) pvMusicStart(); else pvMusicStop();
+  }
+
+  function pvSetPlayBtn() {
+    var btn = $('btnPreviewPlay'); if (!btn) return;
+    btn.textContent = pv.playing && !pv.paused ? '⏸ বিরতি দিন'
+      : pv.playing && pv.paused ? '▶ আবার চালান'
+      : '▶ ভয়েসসহ প্রিভিউ চালান';
+  }
+
+  function pvStopPlayback(reset) {
+    if (pv.playTimer) { clearTimeout(pv.playTimer); pv.playTimer = 0; }
+    pv.playing = false; pv.paused = false;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (reset) { pv.offset = 0; pv.startedAt = performance.now(); }
+    pvSetPlayBtn(); pvRefreshVoiceNote();
+  }
+
+  function pvPlay() {
+    if (pv.playing && !pv.paused) { /* pause */
+      pv.offset = pvNow(); pv.paused = true;
+      if ('speechSynthesis' in window) window.speechSynthesis.pause();
+      pvSetPlayBtn(); pvVoiceNote('⏸ প্রিভিউ বিরতিতে আছে — ▶ আবার চালান চাপুন।');
+      return;
+    }
+    if (pv.playing && pv.paused) { /* resume */
+      pv.paused = false; pv.startedAt = performance.now();
+      if ('speechSynthesis' in window) window.speechSynthesis.resume();
+      pvSetPlayBtn(); pvVoiceNote('▶ প্রিভিউ চলছে…');
+      return;
+    }
+    /* fresh play from the top, scene sequence + voiceover */
+    pv.playing = true; pv.paused = false;
+    pv.offset = 0; pv.startedAt = performance.now();
+    pvSetPlayBtn();
+    var voice = pvBanglaVoice();
+    if (voice && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      pv.lines.forEach(function (line) {
+        var u = new SpeechSynthesisUtterance(line);
+        try { u.voice = voice; } catch (e) { /* keep lang-only */ }
+        u.lang = voice.lang || 'bn-BD'; u.rate = 0.95;
+        try { window.speechSynthesis.speak(u); } catch (e) {}
+      });
+      pvVoiceNote('🎙️ বাংলা ভয়েসসহ প্রিভিউ চলছে (' + voice.name + ')।');
+    } else {
+      pvVoiceNote('🎙️ এই ব্রাউজারে বাংলা ভয়েস পাওয়া যায়নি — ক্যাপশনসহ প্রিভিউ চলছে (ভয়েস ছাড়া)।');
+    }
+    if (pv.musicOn) pvMusicStart();
+    /* sequence ends -> back to ambient loop (never static) */
+    if (pv.playTimer) clearTimeout(pv.playTimer);
+    pv.playTimer = setTimeout(function () {
+      pv.playTimer = 0;
+      if (pv.playing && !pv.paused) {
+        pv.offset = pvNow(); pv.startedAt = performance.now();
+        pv.playing = false; pvSetPlayBtn(); pvRefreshVoiceNote();
+      }
+    }, pv.total * 1000 + 400);
+  }
+
   function updatePreview() {
     var st = styleById(state.styleId);
     var prompt = ($('promptText').value || '').trim();
     var firstLine = prompt.split('\n')[0].slice(0, 70);
-    $('previewTitle').textContent = firstLine || (state.type === 'cartoon' ? 'আপনার কার্টুন গল্প' : 'আপনার মোশন অ্যাড');
-    $('previewSub').textContent = (state.type === 'cartoon' ? '🎭 ২ডি কার্টুন গল্প' : '🚀 কমার্শিয়াল মোশন অ্যাড') + ' · ' + state.format + (st ? ' · ' + st.label : '');
+    $('previewTitle').textContent = firstLine ||
+      (state.type === 'cartoon' ? 'আপনার কার্টুন গল্প' : 'আপনার মোশন অ্যাড');
+    $('previewSub').textContent =
+      (state.type === 'cartoon' ? '🎭 ২ডি কার্টুন গল্প' : '🚀 কমার্শিয়াল মোশন অ্যাড') +
+      ' · ' + state.format + (st ? ' · ' + st.label : '');
     $('chosenStyleLabel').textContent = st ? st.label : '—';
-    var box = $('previewBox');
+    var box = $('previewBox'), badge = $('previewBadge');
     if (st) {
       box.style.background = 'linear-gradient(150deg,' + st.bg[0] + ',' + st.bg[1] + ')';
-      box.style.color = st.text;
       box.style.fontFamily = "'" + (st.font || 'Hind Siliguri') + "','Hind Siliguri',sans-serif";
-      var badge = $('previewBadge');
       badge.style.background = st.accent; badge.style.color = st.bg[0];
       badge.textContent = st.label;
     }
-    var ratio = { '9:16': '9 / 13', '16:9': '16 / 9', '1:1': '1 / 1', '4:5': '4 / 5' }[state.format] || '9 / 13';
-    box.style.aspectRatio = ratio;
-    box.style.maxWidth = state.format === '9:16' ? '340px' : '560px';
+    var dims = PV_DIMS[state.format] || PV_DIMS['9:16'];
+    var cv = $('previewCanvas');
+    if (cv && (cv.width !== dims[0] || cv.height !== dims[1])) {
+      cv.width = dims[0]; cv.height = dims[1];
+    }
+    box.style.maxWidth = state.format === '16:9' ? '560px'
+      : state.format === '1:1' ? '400px' : state.format === '4:5' ? '360px' : '320px';
+    pvBuildScenes();
+    pv.lastCaption = '';
+    pvDraw(pvNow()); /* immediate rich frame even before the loop ticks */
+  }
+
+  function pvInit() {
+    pv.startedAt = performance.now();
+    var play = $('btnPreviewPlay'), stop = $('btnPreviewStop'), music = $('btnPreviewMusic');
+    if (play) play.addEventListener('click', pvPlay);
+    if (stop) stop.addEventListener('click', function () {
+      pvStopPlayback(true);
+      pvVoiceNote('⏹ ভয়েস-প্রিভিউ থামানো হয়েছে — নমুনা অ্যানিমেশন চলছে।');
+    });
+    if (music) music.addEventListener('click', function () { pvSetMusic(!pv.musicOn); });
+    if ('speechSynthesis' in window && window.speechSynthesis.addEventListener) {
+      window.speechSynthesis.addEventListener('voiceschanged', pvRefreshVoiceNote);
+    }
+    pvRefreshVoiceNote();
+    if (!pv.raf) pvLoop();
   }
 
   /* ---------- start / handoff ---------- */
@@ -224,5 +538,11 @@
     });
   });
   updatePreview();
-  window.MunajatEasyMotion = { state: state, showTab: showTab, data: DATA };
+  pvInit();
+  window.MunajatEasyMotion = { state: state, showTab: showTab, data: DATA,
+    preview: { play: pvPlay, stop: function () { pvStopPlayback(true); },
+      setMusic: pvSetMusic,
+      getState: function () { return { playing: pv.playing, paused: pv.paused,
+        musicOn: pv.musicOn, lines: pv.lines.slice(), total: pv.total,
+        visualStyle: pv.visualStyle, reduced: pv.reduced }; } } };
 })();

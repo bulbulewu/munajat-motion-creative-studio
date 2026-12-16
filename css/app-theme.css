@@ -863,3 +863,108 @@ html[data-app-theme="light"] .home-quick, html[data-app-theme="light"] .home-exa
   background: linear-gradient(160deg,#ffffff 0%,#fff8ec 55%,#eafaf1 100%);
   border-color: #e7ddc8;
 }
+
+/* ── Phase 42: Home APP BARS (user spec) ──────────────────────────────
+   Every app is a small ELONGATED bar: wide, short height. Animated
+   preview thumb on the LEFT, name + short desc on the RIGHT, go-arrow
+   at the far right. Click opens the app (tab bars switch view, link
+   bars navigate — wiring unchanged). Grid: 2–3 cols desktop, 1 col
+   mobile. 3D hover tilt + scroll-reveal (js/home.js adds .bar-in).
+   Overrides the Phase 37 vertical-card rules above; same selectors,
+   later in the file, so no other page is affected. */
+html[data-app-theme] .home-apps-grid {
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-auto-rows: auto; gap: 10px; perspective: 1100px;
+}
+html[data-app-theme] body .home-apps-grid .app-card {
+  flex-direction: row; align-items: center; gap: 12px;
+  padding: 8px 12px 8px 8px; min-height: 78px; height: auto;
+  border-radius: 16px; transform-style: preserve-3d;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+html[data-app-theme] body .home-apps-grid .app-card:hover {
+  transform: translateY(-3px) rotateX(4deg) rotateY(-2deg) scale(1.012);
+  box-shadow: 0 16px 34px rgba(88,60,180,.24);
+  border-color: rgba(124,58,237,.55);
+}
+html[data-app-theme] body .home-apps-grid .app-card:active { transform: translateY(-1px) scale(.995); }
+html[data-app-theme] .app-card-preview {
+  flex: 0 0 108px; width: 108px; height: 62px; border-radius: 12px;
+}
+html[data-app-theme] .acp-icon { left: 9px; font-size: 27px; }
+html[data-app-theme] .acp-bars { right: 8px; gap: 4px; }
+html[data-app-theme] .acp-bars i { height: 5px; }
+html[data-app-theme] .acp-bars i:nth-child(1) { width: 36px; }
+html[data-app-theme] .acp-bars i:nth-child(2) { width: 27px; }
+html[data-app-theme] .acp-bars i:nth-child(3) { width: 31px; }
+html[data-app-theme] .acp-play {
+  position: absolute; right: 6px; bottom: 6px; z-index: 2;
+  width: 17px; height: 17px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.92); color: #4c1d95;
+  font-size: 8px; line-height: 1; padding-left: 1px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  animation: acpPlay 2.2s ease-in-out infinite;
+}
+@keyframes acpPlay { 0%,100% { transform: scale(1); } 50% { transform: scale(1.16); } }
+html[data-app-theme] .app-card-text {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+}
+html[data-app-theme] .app-card b {
+  font-size: 15px; line-height: 1.3; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-app-theme] .app-card-desc {
+  font-size: 13px; line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+html[data-app-theme] .app-card-go {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, rgba(124,58,237,.16), rgba(20,184,166,.16));
+  border: 1px solid rgba(124,58,237,.35); color: var(--mt-violet, #7c3aed);
+  font-size: 20px; font-weight: 800; line-height: 1;
+  transition: transform .18s ease, background .18s ease, color .18s ease;
+}
+html[data-app-theme] .app-card:hover .app-card-go {
+  transform: translateX(3px);
+  background: linear-gradient(135deg, #7c3aed, #0f766e); color: #fff;
+}
+/* scroll-reveal: js/home.js adds .bar-in as each bar enters view;
+   fill backwards only, so the 3D hover transform works afterwards. */
+html[data-app-theme] .home-apps-grid .app-card.bar-in {
+  animation: appBarIn .5s cubic-bezier(.22,.61,.36,1) backwards;
+  animation-delay: var(--bar-delay, 0ms);
+}
+@keyframes appBarIn {
+  from { opacity: 0; transform: translateY(16px) rotateX(7deg); }
+  to { opacity: 1; transform: translateY(0) rotateX(0); }
+}
+html[data-app-theme="dark"] .app-card-go { color: #c4b5fd; border-color: rgba(167,139,250,.45); }
+html[data-app-theme="dark"] .app-card:hover {
+  box-shadow: 0 16px 34px rgba(0,0,0,.5); border-color: rgba(167,139,250,.6);
+}
+@media (max-width: 960px) {
+  /* Phone/tablet: sidebar stacks on top — cap its height (it scrolls
+     inside itself) so Home with the app bars is reachable at once
+     instead of after a full screen of menu. */
+  html[data-app-theme] .app-sidebar { max-height: 46vh; overflow-y: auto; }
+  html[data-app-theme] .app-main-content { padding: 16px 14px 48px !important; }
+}
+@media (max-width: 640px) {
+  html[data-app-theme] .home-apps-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  html[data-app-theme] .app-card { min-height: 72px; gap: 10px; padding: 7px 10px 7px 7px; }
+  html[data-app-theme] .app-card-preview { flex-basis: 92px; width: 92px; height: 58px; }
+  html[data-app-theme] .acp-icon { font-size: 24px; left: 7px; }
+  html[data-app-theme] .app-card b { font-size: 14.5px; white-space: normal; }
+  html[data-app-theme] .app-card-go { width: 27px; height: 27px; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-app-theme] .app-card, html[data-app-theme] .app-card-go { transition: none; }
+  html[data-app-theme] .app-card:hover { transform: none; }
+  html[data-app-theme] .home-apps-grid .app-card.bar-in,
+  html[data-app-theme] .acp-play { animation: none; }
+}
+
+/* Phase 42: unique per-app icons in home bars */
+.app-card .acp-icon .app-ico{width:40px;height:40px;border-radius:11px;display:block;box-shadow:0 4px 12px rgba(30,16,80,.35)}
