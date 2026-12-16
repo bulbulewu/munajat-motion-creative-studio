@@ -129,7 +129,7 @@ body[data-theme="sunrise"] textarea{background:#fff!important;color:#3a2503!impo
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid"><div>Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে</div><div id="connBox" class="connline"></div></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -241,7 +241,7 @@ $('bvs-speed').oninput=function(){$('speedOut').textContent=Number($('bvs-speed'
 function notConnected(){
   var b=$('connBadge');b.textContent='● PC অ্যাপ বন্ধ';b.className='badge off';
   var box=$('connBox');box.className='connline warn';
-  box.innerHTML='⚠️ PC-তে অ্যাপ চালু করুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat) <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
+  box.innerHTML='⚠️ PC অ্যাপ বন্ধ <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
   if($('bvs-mode').value!=='web'){$('bvs-mode').value='web';applyMode();}
   setStatus('PC অ্যাপ পাওয়া যাচ্ছে না — ফ্রি ওয়েব ভয়েস চালু করা হয়েছে, বাংলা ও English তৈরি করতে পারবেন।','busy','idle');
 }
@@ -251,7 +251,7 @@ function checkConn(){
     if(!r.ok)throw 0;
     b.textContent='● Connected';b.className='badge on';
     var box=$('connBox');box.className='connline';
-    box.innerHTML='✅ PC অ্যাপ সংযুক্ত — এখন ভয়েস তৈরি করতে পারবেন';
+    box.innerHTML='✅ PC অ্যাপ সংযুক্ত';
     loadVoices();loadHistory();
   }).catch(notConnected);
 }
