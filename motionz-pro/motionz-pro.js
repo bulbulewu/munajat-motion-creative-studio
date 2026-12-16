@@ -71,7 +71,11 @@
     { id: 'chalk', label: 'চকবোর্ড', desc: 'সবুজ বোর্ড, ক্লাসরুমের ভাব', bg: ['#123524', '#1d4a32'], accent: '#fef08a', accent2: '#a7f3d0', text: '#f8fafc', sub: '#d1fae5', card: 'rgba(255,255,255,.10)', deco: 'dots' },
     { id: 'sunset', label: 'গোধূলি', desc: 'সূর্যাস্তের নরম রঙ', bg: ['#431407', '#9a3412'], accent: '#fdba74', accent2: '#f9a8d4', text: '#fff7ed', sub: '#ffedd5', card: 'rgba(255,255,255,.14)', deco: 'waves' },
     { id: 'ocean', label: 'সমুদ্র', desc: 'গভীর নীল, ঢেউয়ের ছন্দ', bg: ['#082f49', '#0369a1'], accent: '#7dd3fc', accent2: '#5eead4', text: '#f0f9ff', sub: '#bae6fd', card: 'rgba(125,211,252,.15)', deco: 'waves' },
-    { id: 'mono', label: 'সাদা–কালো', desc: 'সাদামাটা, লেখাই আসল', bg: ['#111111', '#262626'], accent: '#ffffff', accent2: '#a3a3a3', text: '#fafafa', sub: '#d4d4d4', card: 'rgba(255,255,255,.10)', deco: 'plain' }
+    { id: 'mono', label: 'সাদা–কালো', desc: 'সাদামাটা, লেখাই আসল', bg: ['#111111', '#262626'], accent: '#ffffff', accent2: '#a3a3a3', text: '#fafafa', sub: '#d4d4d4', card: 'rgba(255,255,255,.10)', deco: 'plain' },
+    { id: 'bijoy', label: 'বিজয়ের রঙ', desc: 'সবুজে লাল সূর্য — জাতীয় দিবসের ভাব', bg: ['#064e2b', '#0a7a3d'], accent: '#f42a41', accent2: '#ffd166', text: '#ffffff', sub: '#d9f5e3', card: 'rgba(255,255,255,.13)', deco: 'circles' },
+    { id: 'tech-launch', label: 'টেক লঞ্চ', desc: 'গাঢ় নীলে সায়ান গ্রিড, পণ্য উন্মোচন', bg: ['#020617', '#0b2a4a'], accent: '#22d3ee', accent2: '#818cf8', text: '#f0f9ff', sub: '#bae6fd', card: 'rgba(34,211,238,.12)', deco: 'stars' },
+    { id: 'cinematic', label: 'সিনেমাটিক গাঢ়', desc: 'কালো-সোনালি, সিনেমার পোস্টার ভাব', bg: ['#0c0a09', '#292524'], accent: '#eab308', accent2: '#f97316', text: '#fffbeb', sub: '#e7e5e4', card: 'rgba(234,179,8,.10)', deco: 'plain' },
+    { id: 'clean-explain', label: 'পরিষ্কার এক্সপ্লেইনার', desc: 'সাদা পটভূমি, নীল-সবুজ — শিক্ষামূলক', bg: ['#ffffff', '#eef6ff'], accent: '#2563eb', accent2: '#059669', text: '#0f2a4a', sub: '#475569', card: 'rgba(37,99,235,.08)', deco: 'dots' }
   ];
   function styleById(id) { return STYLES.filter(function (s) { return s.id === id; })[0] || STYLES[0]; }
 
@@ -127,8 +131,53 @@
     { id: 'gramer-bashi', label: '🎋 গ্রাম্য বাঁশি-ভাব', desc: 'গ্রামের গল্পে মানানসই' },
     { id: 'bachchader', label: '🧒 বাচ্চাদের মজা', desc: 'শিশুদের ভিডিওর জন্য' },
     { id: 'rohosso', label: '🌙 রহস্য', desc: 'গভীর, রহস্যময় আবহ' },
+    { id: 'corporate', label: '💼 কর্পোরেট', desc: 'ব্যবসা, প্রেজেন্টেশন' },
+    { id: 'piano-soft', label: '🎹 নরম পিয়ানো-ভাব', desc: 'আবেগী গল্প, কবিতা' },
+    { id: 'lofi', label: '☕ লোফাই আরাম', desc: 'ধীর, আরামদায়ক আবহ' },
+    { id: 'epic', label: '🏔️ মহাকাব্যিক', desc: 'বড় ঘোষণা, ইতিহাস' },
+    { id: 'happy-pop', label: '🎉 খুশির পপ', desc: 'অফার, উদ্‌যাপন' },
+    { id: 'sad-soft', label: '🌧️ দুঃখের সুর', desc: 'বিদায়, স্মৃতিচারণ' },
+    { id: 'nasheed-pad', label: '🕌 শান্ত নাশিদ-ভাব', desc: 'কণ্ঠহীন নরম প্যাড — ইসলামিক ভিডিও' },
+    { id: 'news-bed', label: '📰 সংবাদ আবহ', desc: 'খবর, তথ্যচিত্র' },
+    { id: 'wedding', label: '💐 বিয়ে/অনুষ্ঠান', desc: 'আনন্দঘন অনুষ্ঠান' },
+    { id: 'travel', label: '✈️ ভ্রমণ', desc: 'ট্রাভেল ভ্লগ, প্রকৃতি' },
     { id: 'custom', label: '⬆ নিজের মিউজিক', desc: 'আপলোড করা ফাইল লুপ হবে' }
   ];
+  /* extra own synthesized BGM loops (merged with shared DATA.BGM at render) */
+  var EXTRA_BGM = [
+    { id: 'corporate', notes: [261.6, 392, 329.6, 440], tempo: 0.42, wave: 'triangle', mood: 'pluck' },
+    { id: 'piano-soft', notes: [523.3, 493.9, 440, 392, 440], tempo: 0.65, wave: 'sine', mood: 'pad' },
+    { id: 'lofi', notes: [220, 261.6, 329.6, 261.6], tempo: 0.6, wave: 'sine', mood: 'pad' },
+    { id: 'epic', notes: [130.8, 196, 261.6, 392], tempo: 0.55, wave: 'sawtooth', mood: 'beat' },
+    { id: 'happy-pop', notes: [523.3, 659.3, 784, 659.3], tempo: 0.26, wave: 'square', mood: 'beat' },
+    { id: 'sad-soft', notes: [440, 415.3, 349.2, 329.6], tempo: 0.8, wave: 'sine', mood: 'dark' },
+    { id: 'nasheed-pad', notes: [293.7, 349.2, 440, 523.3, 440], tempo: 0.85, wave: 'sine', mood: 'pad' },
+    { id: 'news-bed', notes: [196, 196, 246.9, 293.7], tempo: 0.34, wave: 'triangle', mood: 'beat' },
+    { id: 'wedding', notes: [392, 523.3, 659.3, 523.3, 587.3], tempo: 0.4, wave: 'triangle', mood: 'pluck' },
+    { id: 'travel', notes: [329.6, 440, 523.3, 440, 587.3], tempo: 0.38, wave: 'triangle', mood: 'pluck' }
+  ];
+
+  /* own synthesized SFX library (per-scene selectable) */
+  var SFX_KINDS = [
+    { id: 'auto', label: '🤖 অটো (অ্যানিমেশন অনুযায়ী)' },
+    { id: 'none', label: '🔇 শব্দ নেই' },
+    { id: 'pop', label: '🫧 পপ' }, { id: 'ding', label: '🔔 ডিং' },
+    { id: 'whoosh', label: '💨 হুশ' }, { id: 'boing', label: '🌀 বয়িং' },
+    { id: 'tick', label: '⌨️ টিক' }, { id: 'bell', label: '🛎️ ঘণ্টা' },
+    { id: 'success', label: '✅ সফল সুর' }, { id: 'error', label: '❌ ভুল বাজনা' },
+    { id: 'click', label: '🖱️ ক্লিক' }, { id: 'sparkle', label: '✨ ঝলক' },
+    { id: 'drum', label: '🥁 ঢোল' }, { id: 'riser', label: '📈 ওঠা সুর' },
+    { id: 'drop', label: '📉 নামা সুর' }, { id: 'heartbeat', label: '💓 হৃদস্পন্দন' },
+    { id: 'camera', label: '📸 ক্যামেরা ক্লিক' }, { id: 'coin', label: '🪙 কয়েন' },
+    { id: 'thunder', label: '⛈️ বজ্র' }, { id: 'applause', label: '👏 হাততালি-ভাব' },
+    { id: 'whistle', label: '🎵 শিস' }, { id: 'alarm', label: '⏰ অ্যালার্ম' }
+  ];
+  function sfxForScene(sc) {
+    if (!sc) return 'pop';
+    if (sc.sfx === 'none') return '';
+    if (sc.sfx && sc.sfx !== 'auto') return sc.sfx;
+    return sceneStyleById(sc.style).sfx;
+  }
 
   /* ================= state + storage ================= */
   var LS_KEY = 'munajat-motionz-projects-v1';
@@ -1462,7 +1511,7 @@
     return audioCtxShared;
   }
   function renderMusicBuffer(trackId, seconds) {
-    var track = DATA.BGM.filter(function (b) { return b.id === trackId; })[0];
+    var track = DATA.BGM.concat(EXTRA_BGM).filter(function (b) { return b.id === trackId; })[0];
     if (!track || trackId === 'none' || trackId === 'custom') return Promise.resolve(null);
     var sr = 44100;
     var off = new OfflineAudioContext(2, Math.ceil(sr * seconds), sr);
@@ -1540,6 +1589,31 @@
       src.connect(filt); filt.connect(ng); ng.connect(g);
       src.start(when);
     }
+    else if (kind === 'bell') { tone('sine', 1568, 1568, 0.9, 0.3); tone('sine', 2093, 2093, 0.6, 0.16); }
+    else if (kind === 'success') { tone('sine', 523, 523, 0.18, 0.3); tone('sine', 659, 659, 0.18, 0.3); tone('sine', 784, 784, 0.35, 0.32); }
+    else if (kind === 'error') tone('sawtooth', 220, 160, 0.35, 0.22);
+    else if (kind === 'click') tone('square', 2400, 1800, 0.04, 0.16);
+    else if (kind === 'sparkle') { tone('sine', 1760, 2637, 0.4, 0.2); tone('sine', 2349, 3136, 0.35, 0.12); }
+    else if (kind === 'drum') { tone('sine', 160, 55, 0.28, 0.6); tone('sine', 160, 55, 0.28, 0.45); }
+    else if (kind === 'riser') tone('sawtooth', 220, 880, 0.6, 0.16);
+    else if (kind === 'drop') tone('sawtooth', 880, 220, 0.6, 0.16);
+    else if (kind === 'heartbeat') { tone('sine', 90, 50, 0.16, 0.65); tone('sine', 85, 50, 0.14, 0.5); }
+    else if (kind === 'camera') { tone('square', 3000, 2200, 0.03, 0.2); tone('square', 2000, 1400, 0.05, 0.18); }
+    else if (kind === 'coin') { tone('square', 988, 988, 0.09, 0.16); tone('square', 1319, 1319, 0.3, 0.16); }
+    else if (kind === 'whistle') tone('sine', 1200, 1900, 0.45, 0.2);
+    else if (kind === 'alarm') { tone('square', 1046, 1046, 0.16, 0.18); tone('square', 1046, 1046, 0.16, 0.18); }
+    else if (kind === 'thunder' || kind === 'applause') {
+      var len2 = Math.floor(ctx.sampleRate * (kind === 'thunder' ? 1.1 : 0.8));
+      var buf2 = ctx.createBuffer(1, len2, ctx.sampleRate);
+      var ch2 = buf2.getChannelData(0);
+      for (var j = 0; j < len2; j++) ch2[j] = (Math.random() * 2 - 1) * (1 - j / len2) * (kind === 'applause' ? (0.4 + 0.6 * Math.abs(Math.sin(j / 900))) : 1);
+      var src2 = ctx.createBufferSource(); src2.buffer = buf2;
+      var filt2 = ctx.createBiquadFilter(); filt2.type = kind === 'thunder' ? 'lowpass' : 'bandpass';
+      filt2.frequency.value = kind === 'thunder' ? 220 : 1600;
+      var ng2 = ctx.createGain(); ng2.gain.value = kind === 'thunder' ? 0.7 : 0.35;
+      src2.connect(filt2); filt2.connect(ng2); ng2.connect(g);
+      src2.start(when);
+    }
   }
   function playSfxNow(kind) {
     if (!P || !P.sfx.on) return;
@@ -1582,7 +1656,7 @@
     if (cur.index >= 0 && cur.index !== preview.lastSceneIdx) {
       preview.lastSceneIdx = cur.index;
       highlightSceneCard(cur.index);
-      if (preview.playing) playSfxNow(sceneStyleById(cur.scene.style).sfx);
+      if (preview.playing) playSfxNow(sfxForScene(cur.scene));
     }
   }
   function highlightSceneCard(idx) {
@@ -1733,6 +1807,7 @@
     $('sceneBody').value = sc.body || '';
     $('sceneCaption').value = sc.caption || '';
     $('sceneIconSel').value = sc.icon || 'none';
+    if ($('sceneSfxSel')) $('sceneSfxSel').value = sc.sfx || 'auto';
     $('sceneDurInput').value = (sc.duration || 0).toFixed(1);
     $('sceneTimeText').textContent = 'সময়: ' + fmtTime(sceneStartTime(selectedScene)) + ' – '
       + fmtTime(sceneStartTime(selectedScene) + (sc.duration || 0))
@@ -2048,9 +2123,9 @@
       if (P.sfx.on) {
         var acc = 0;
         P.scenes.forEach(function (sc) {
-          scheduleSfx(audioCtx, dest, sceneStyleById(sc.style).sfx,
+          scheduleSfx(audioCtx, dest, sfxForScene(sc),
             t0 + introDur() + acc + 0.03,
-            ((P37B ? P37B.sfxVolumeFor(P, sceneStyleById(sc.style).sfx, P.sfx.vol) : P.sfx.vol) / 100) * 0.8);
+            ((P37B ? P37B.sfxVolumeFor(P, sfxForScene(sc), P.sfx.vol) : P.sfx.vol) / 100) * 0.8);
           acc += sc.duration || 0;
         });
       }
@@ -2318,6 +2393,9 @@
         setStatus('bonusStatus', '✅ .' + pair[1] + ' সাবটাইটেল ডাউনলোড হয়েছে (' + bnNum(cues.length) + 'টি লাইন)।', 'ok');
       });
     });
+    if ($('sceneSfxSel')) $('sceneSfxSel').innerHTML = SFX_KINDS.map(function (k) {
+      return '<option value="' + k.id + '">' + k.label + '</option>';
+    }).join('');
     $('sceneIconSel').innerHTML = Object.keys(ICON_LABELS).map(function (k) {
       return '<option value="' + k + '">' + esc(ICON_LABELS[k]) + '</option>';
     }).join('');
@@ -2531,6 +2609,12 @@
       var sc = currentScene(); if (!sc) return;
       sc.icon = $('sceneIconSel').value;
       refreshEditorAfterSceneEdit();
+    });
+    if ($('sceneSfxSel')) $('sceneSfxSel').addEventListener('change', function () {
+      var sc = currentScene(); if (!sc) return;
+      sc.sfx = $('sceneSfxSel').value;
+      autosaveSoon();
+      if (sc.sfx !== 'none') playSfxNow(sfxForScene(sc));
     });
     $('sceneDurInput').addEventListener('change', function () {
       var sc = currentScene(); if (!sc) return;

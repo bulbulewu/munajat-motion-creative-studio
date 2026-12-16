@@ -527,6 +527,10 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
                 <select id="sceneIconSel"></select>
               </div>
               <div>
+                <label for="sceneSfxSel">দৃশ্যের সাউন্ড (SFX)</label>
+                <select id="sceneSfxSel"></select>
+              </div>
+              <div>
                 <label for="sceneDurInput">দৈর্ঘ্য (সেকেন্ড)</label>
                 <input type="number" id="sceneDurInput" min="0.8" max="120" step="0.1">
               </div>
@@ -605,7 +609,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
             <label for="musicVol">মিউজিকের আওয়াজ: <span id="musicVolLabel"></span></label>
             <input type="range" id="musicVol" min="0" max="100" value="22" style="width:100%">
             <label class="check-label"><input type="checkbox" id="sfxOn"> 🔊 দৃশ্য অনুযায়ী সাউন্ড এফেক্ট (SFX)</label>
-            <p class="muted" style="margin-top:0">প্রতিটি দৃশ্যের অ্যানিমেশন অনুযায়ী নিজে থেকে শব্দ বসবে (পপ, ডিং, সুইশ…)।</p>
+            <p class="muted" style="margin-top:0">প্রতিটি দৃশ্যের অ্যানিমেশন অনুযায়ী নিজে থেকে শব্দ বসবে — চাইলে দৃশ্য সম্পাদনায় ২০ ধরনের SFX থেকে নিজে বেছে নিন (ঘণ্টা, কয়েন, বজ্র, হাততালি…)।</p>
             <label for="sfxVol">SFX-এর আওয়াজ: <span id="sfxVolLabel"></span></label>
             <input type="range" id="sfxVol" min="0" max="100" value="50" style="width:100%">
             <div class="status" id="musicStatus"></div>
