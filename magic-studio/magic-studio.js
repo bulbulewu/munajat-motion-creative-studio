@@ -21,6 +21,7 @@
   var P36 = window.MunajatP36; /* Phase 36 shared story/UI tools */
   var P37 = window.MunajatP37; /* Phase 37 series/cast/episode */
   var P37B = window.MunajatP37B; /* Phase 37B features 3-10 */
+  var P40 = window.MunajatP40; /* Phase 40 character art + visual styles */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -149,6 +150,7 @@
       created: Date.now(), updated: Date.now(),
       template: tpl.id, title: '', topic: '',
       format: tpl.format, length: tpl.length, dialect: tpl.dialect, style: tpl.style,
+      visualStyle: '',
       script: '', splitMode: 'auto',
       cast: castFromNames(tpl.cast),
       scenes: [],
@@ -383,9 +385,13 @@
     if (c.ageStage != null) out.ageStage = c.ageStage;
     if (c.position) out.position = c.position;
     if (c.handItem) out.handItem = c.handItem;
-    out.accessories = Object.assign({}, out.accessories || {}, c.accessories || {});
+    out.accessories = Object.assign({}, out.accessories || {},
+      Array.isArray(c.accessories) ? {} : (c.accessories || {}));
     /* Phase 37 series character extras (species/build/walk/dialect/...) */
     if (P37) Object.assign(out, P37.charExtras(c));
+    /* Phase 40 character-art fields — applied last (Phase 35/37 validate
+       against smaller legacy lists and would drop the new values). */
+    if (P40) Object.assign(out, P40.charExtras(c));
     return out;
   }
   function myCharacters() {
@@ -1316,7 +1322,11 @@
     }
     var at = sceneAtTime(Math.min(t, scenesTotal() - 0.01));
     var raw = P.scenes[at.idx];
-    var sc = ENGINE.normalizeScene(raw, at.idx);
+    /* Phase 40: per-scene visualStyle wins; project style is the default.
+       '' = legacy look, unchanged for old projects. */
+    var vs40 = raw.visualStyle || P.visualStyle || '';
+    var sc = ENGINE.normalizeScene(
+      Object.assign({}, raw, { visualStyle: vs40 }), at.idx);
     var img = raw.bgImage ? bgImageFor(raw) : null;
     if (P37B && opts.mode !== false) {
       ctx.save();
@@ -1341,16 +1351,17 @@
       sc.characters.forEach(function (ch) {
         ENGINE.drawCharacterAt(ctx, W, H, H * 0.88, ch, at.local, {
           progress: sc.duration ? at.local / sc.duration : 0,
-          speaking: ch.action === 'talk' || (speaker && ch.name === speaker)
+          speaking: ch.action === 'talk' || (speaker && ch.name === speaker),
+          visualStyle: vs40 || undefined
         });
       });
-      ENGINE.applyLook(ctx, W, H, P.style);
+      if (!vs40) ENGINE.applyLook(ctx, W, H, P.style);
     } else {
       /* caption:false — we draw the caption ourselves below so the
          global caption style applies identically on both paths */
       ENGINE.drawScene(ctx, W, H, sc, at.local,
         { subtitles: false, caption: false, look: P.style });
-      ENGINE.applyLook(ctx, W, H, P.style);
+      if (!vs40) ENGINE.applyLook(ctx, W, H, P.style);
     }
     if (P37B && opts.mode !== false) {
       ctx.restore();
@@ -1383,6 +1394,14 @@
       var wc = P.wordCaption || {};
       if (P34 && wc.on !== false) {
         var cs = captionStyleOf();
+        /* Phase 40: style caption defaults only while the user keeps the
+           default caption preset (their own preset always wins). */
+        var vsCap = ENGINE.visualStyleById(vs40);
+        if (vsCap && (!P.captionStyle || !P.captionStyle.preset
+            || P.captionStyle.preset === 'default')) {
+          cs = Object.assign({}, cs, { bgStyle: vsCap.captionBgStyle,
+            color: vsCap.captionColor });
+        }
         var capOpts = {
           preset: wc.preset || 'karaoke', progress: line.progress,
           font: kit ? P34.fontStack(kit) : undefined,
@@ -1591,6 +1610,9 @@
         + selectOptions(Object.keys(CAM_LABELS), sc.camera || 'static', function (e) { return CAM_LABELS[e]; }) + '</select></div>'
         + '<div><label>দৈর্ঘ্য (সেকেন্ড)</label><input type="number" min="1" max="30" step="0.5" value="'
         + (sc.duration || 4) + '" data-sc="' + i + '" data-field="duration"></div>'
+        + '<div><label>ভিজ্যুয়াল স্টাইল (এই দৃশ্য)</label><select data-sc="' + i
+        + '" data-field="visualStyle">'
+        + (P40 ? P40.sceneStyleOptions(sc.visualStyle || '') : '') + '</select></div>'
         + '</div>'
         + charRows
         + '<div class="btnrow"><button type="button" class="btn ghost sm" data-scene-char-add="' + i + '">➕ এই দৃশ্যে চরিত্র যোগ করুন</button></div>'
@@ -2574,7 +2596,8 @@
       var ch = clone(item.char);
       ch.x = item.x;
       ch.scale = (item.char.scale || 1) * (item.scale || 1);
-      ENGINE.drawCharacterAt(ctx, W, H, H * item.y, ch, 0.6);
+      ENGINE.drawCharacterAt(ctx, W, H, H * item.y, ch, 0.6,
+        { visualStyle: P.visualStyle || undefined });
       if (i === thumbSelChar) {
         ctx.strokeStyle = 'rgba(167,139,250,0.9)';
         ctx.lineWidth = 4;
@@ -2702,12 +2725,11 @@
     }).join('');
     paintCharCells(row, P.cast);
   }
-  function setCustChar(ch) {
-    if (!ch) return;
-    custChar = normalizeCastChar(clone(ch));
+  function syncCustControls() {
+    if (!custChar) return;
     $('custName').value = custChar.name;
     $('custOutfit').value = custChar.outfit;
-    $('custHair').value = custChar.hair;
+    $('custHair').value = custChar.hairStyle || custChar.hair;
     $('custAge').value = custChar.age;
     if ($('custAgeStage')) $('custAgeStage').value = custChar.ageStage != null
       ? custChar.ageStage
@@ -2716,15 +2738,21 @@
     $('custBeard').checked = custChar.beard;
     $('custCap').checked = custChar.cap;
     renderCustSwatches();
+  }
+  function setCustChar(ch) {
+    if (!ch) return;
+    custChar = normalizeCastChar(clone(ch));
+    syncCustControls();
     if (builderExtrasUI) builderExtrasUI.refresh();
     drawCustPreview();
   }
   function renderCustSwatches() {
     if (!custChar) return;
-    $('custSkin').innerHTML = SKIN_ORDER.map(function (k) {
-      return '<button type="button" class="swatch' + (custChar.skinKey === k ? ' selected' : '')
-        + '" data-skin="' + k + '" title="' + SKIN_LABELS[k] + '" aria-label="গায়ের রঙ ' + SKIN_LABELS[k]
-        + '" style="background:' + ENGINE.SKIN_TONES[k] + '"></button>';
+    $('custSkin').innerHTML = ENGINE.SKIN_TONE_OPTIONS.map(function (o) {
+      return '<button type="button" class="swatch' + (custChar.skinKey === o.id ? ' selected' : '')
+        + '" data-skin="' + o.id + '" title="' + esc(o.label)
+        + '" aria-label="গায়ের রঙ ' + esc(o.label)
+        + '" style="background:' + o.hex + '"></button>';
     }).join('');
     $('custColor').innerHTML = ENGINE.PALETTE.map(function (c) {
       return '<button type="button" class="swatch' + (custChar.color === c ? ' selected' : '')
@@ -2736,6 +2764,7 @@
     custChar.name = $('custName').value.trim() || 'চরিত্র';
     custChar.outfit = $('custOutfit').value;
     custChar.hair = $('custHair').value;
+    custChar.hairStyle = custChar.hair;
     custChar.age = $('custAge').value;
     custChar.glasses = $('custGlasses').checked;
     if (custChar.accessories) custChar.accessories.glasses = custChar.glasses;
@@ -2894,6 +2923,7 @@
     if (currentStep === 'export') { drawThumb(); renderThumbCharGrid(); }
     refreshP34UIs();
     refreshP36UIs();
+    stylePickerUIs.forEach(function (ui) { ui.refresh(); });
     if (p37bUI) p37bUI.refresh();
     updateStorageUsage();
   }
@@ -2930,6 +2960,9 @@
       return '<option value="' + i + '">' + esc(c.cat) + ' — ' + esc(c.name) + '</option>';
     }).join('');
     $('custBase').value = '1'; /* মা শিউলি (হিজাব) */
+    if ($('custHair')) $('custHair').innerHTML = ENGINE.HAIR_STYLE_OPTIONS.map(function (o) {
+      return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
+    }).join('');
   }
   function applyTemplate(tplId, createNew) {
     var tpl = templateById(tplId);
@@ -2979,18 +3012,35 @@
     }
     mountP35Worker2UIs();
     if (!builderExtrasUI && $('custExtras')) {
-      builderExtrasUI = P35.mountBuilderExtras($('custExtras'), {
+      /* Phase 40 full builder (falls back to Phase 35 panel if absent) */
+      var mountBuilder = P40 ? P40.mountBuilder : P35.mountBuilderExtras;
+      builderExtrasUI = mountBuilder($('custExtras'), {
         getChar: function () { return custChar; },
         onChange: function () {
-          if (custChar) {
-            $('custHair').value = custChar.hair;
-            $('custGlasses').checked = !!custChar.glasses;
-            renderCustSwatches();
-          }
+          syncCustControls();
           drawCustPreview();
         }
       });
     }
+    mountP40StylePickers();
+  }
+  var stylePickerUIs = [];
+  function mountP40StylePickers() {
+    if (!P40 || stylePickerUIs.length) return;
+    ['p40StylePicker', 'p40StylePickerEdit'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      stylePickerUIs.push(P40.mountStylePicker(el, {
+        get: function () { return P ? (P.visualStyle || '') : ''; },
+        set: function (v) { if (P) P.visualStyle = P40.validStyle(v); },
+        onChange: function () {
+          stylePickerUIs.forEach(function (ui) { ui.refresh(); });
+          autosave();
+          if (currentStep === 'scenes') drawPreviewFrame(player.t);
+          if (currentStep === 'export') drawThumb();
+        }
+      }));
+    });
   }
   /* ================= Phase 35 worker 2: elements / bg / ad ================= */
   var selectedElementId = '';
@@ -3702,7 +3752,7 @@
         if (field === 'archetype') {
           var keep = { expression: ch.expression, pose: ch.pose, action: ch.action,
             x: ch.x, flip: ch.flip, position: ch.position, ageStage: ch.ageStage,
-            handItem: ch.handItem, accessories: ch.accessories };
+            handItem: ch.handItem };
           if (String(el.value).indexOf('my:') === 0) {
             var mine = myCharacters()[parseInt(String(el.value).slice(3), 10)];
             if (mine) sc.characters[parseInt(ci, 10)] = Object.assign(clone(mine), keep);
@@ -3898,7 +3948,7 @@
       var b = e.target.closest('[data-skin]');
       if (!b || !custChar) return;
       custChar.skinKey = b.getAttribute('data-skin');
-      if (P35) custChar.skin = P35.skinHex(custChar.skinKey);
+      custChar.skin = ENGINE.SKIN_TONES[custChar.skinKey] || custChar.skin;
       if (builderExtrasUI) builderExtrasUI.refresh();
       renderCustSwatches(); drawCustPreview();
     });
@@ -3906,7 +3956,22 @@
       var b = e.target.closest('[data-color]');
       if (!b || !custChar) return;
       custChar.color = b.getAttribute('data-color');
+      if (custChar.outfitColors) custChar.outfitColors.top = custChar.color;
+      if (builderExtrasUI) builderExtrasUI.refresh();
       renderCustSwatches(); drawCustPreview();
+    });
+    /* Phase 40: legacy দাড়ি/চশমা/ক্যাপ checkboxes keep style fields in sync */
+    [['custBeard', 'beard'], ['custGlasses', 'glasses'], ['custCap', 'cap']]
+      .forEach(function (pair) {
+        $(pair[0]).addEventListener('change', function () {
+          if (P40 && custChar) P40.legacyChanged(custChar, pair[1], $(pair[0]).checked);
+          syncCustControls();
+          if (builderExtrasUI) builderExtrasUI.refresh();
+          drawCustPreview();
+        });
+      });
+    $('custAgeStage').addEventListener('change', function () {
+      if (builderExtrasUI) builderExtrasUI.refresh();
     });
     $('btnSaveMyChar').addEventListener('click', function () {
       var ch = normalizeCastChar(clone(readCustChar()));

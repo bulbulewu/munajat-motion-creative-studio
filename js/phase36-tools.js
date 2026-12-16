@@ -892,6 +892,13 @@
       if (base.accessories) out.accessories = clone(base.accessories);
       if (base.color2) out.color2 = base.color2;
       if (base.hairColor) out.hairColor = base.hairColor;
+      /* Phase 40: keep the archetype's character-art fields */
+      ['faceShape', 'eyeStyle', 'noseStyle', 'mouthStyle', 'browStyle',
+        'hairStyle', 'beardStyle', 'headwear', 'headwearColor', 'outfitColors',
+        'pattern', 'glassesStyle', 'accessoriesList', 'build', 'height',
+        'heightScale', 'proportion'].forEach(function (k) {
+        if (base[k] != null) out[k] = clone(base[k]);
+      });
       if (fallback.ageStage != null) out.ageStage = fallback.ageStage;
       else if (base.ageStage != null) out.ageStage = base.ageStage;
       if (fallback.bagType) {
@@ -3605,12 +3612,14 @@
   }
 
   /* ================= flow: next glow, help, changelog (K) =============== */
-  var CHANGELOG_VERSION = 'phase39';
-  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — Phase 39 (v1.1.11)</h3>'
+  var CHANGELOG_VERSION = 'phase40';
+  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — Phase 40 (v1.2.0)</h3>'
     + '<ul>'
-    + '<li>🎬 সাইডবারের Munajat Motion Video Studio লোগো-নাম এখন মোশন স্টুডিও গ্রুপের ভিতরে — Munajat Magic Studio-র ঠিক নিচে, Munajat MotionZ Pro-র উপরে। চাপ দিলে হোমে যাবে।</li>'
-    + '<li>📈 সাইডবারে Adobe Stock-এ চাপ দিলে ডানদিকে শুধু তার ৩টি অ্যাপই দেখাবে; মোশন স্টুডিওতে চাপ দিলে ৮টি, হোমে চাপ দিলে আবার সব অ্যাপ।</li>'
-    + '</ul><p class="muted">সব ফ্রি, ব্রাউজারেই চলে। পুরনো প্রজেক্ট আগের মতোই খুলবে।</p>';
+    + '<li>🎨 চরিত্র এখন আরও সুন্দর ও প্রাণবন্ত — বিস্তারিত মুখ, চোখ, চুল, দাড়ি, পোশাকের ভাঁজ, ছায়া ও আলো।</li>'
+    + '<li>🧑‍🎨 চরিত্র বানানোতে অনেক নতুন অপশন: মুখের গড়ন ৫, চোখ ৮, চুল ২৪, দাড়ি ১২, মাথার পোশাক ২০ (হিজাব/বোরকা/নিকাব/টুপি/পাগড়ি…), পোশাক ৪৩, রঙ ও নকশা, চশমা, আনুষঙ্গিক, গড়ন/উচ্চতা/বয়সের ধাপ — আর 🎲 এলোমেলো সাজান বোতাম।</li>'
+    + '<li>👥 তৈরি চরিত্রের লাইব্রেরি এখন ২৩৭টি (২১টি ফোল্ডার)।</li>'
+    + '<li>🖼️ ১২টি ভিজ্যুয়াল স্টাইল (গল্পের বই, প্যাস্টেল, হোয়াইটবোর্ড, সিনেমাটিক, কমিক, সফট-3D…) — কার্ডে লাইভ প্রিভিউ দেখে পুরো প্রজেক্টে বা আলাদা দৃশ্যে বসানো যাবে।</li>'
+    + '</ul><p class="muted">সব ফ্রি/BYOK, ব্রাউজারেই চলে। এগুলো আমাদের নিজস্ব 2D কার্টুন আর্ট — ফটো-রিয়েলিস্টিক ছবির জন্য Google Flow / Artistly / Gemini ব্যবহার করুন। পুরনো প্রজেক্ট ও চরিত্র আগের মতোই খুলবে।</p>';
   function showChangelog() {
     injectCss();
     var back = document.createElement('div');
@@ -3760,7 +3769,7 @@
       + 'কার্টুন স্টুডিও ২ বা ম্যাজিক স্টুডিওতে টপিক লিখুন। AI প্রম্পট কপি করে ফ্রি AI-তে দিলে দৃশ্য-প্রথম পরিকল্পনাসহ স্ক্রিপ্ট আসবে। '
       + '<a href="cartoon-studio-2/cartoon-studio-2.html?action=own-story">নিজের গল্প শুরু করুন</a></div>'
       + '<div class="p36-guide"><b>🧑 ২. চরিত্র বাছুন</b>'
-      + '২১টি ফোল্ডারে ১৫৪টি চরিত্র — বিয়ে, হাসপাতাল, ভূত, পশুপাখি। প্রিভিউতে দোয়া/প্রণাম/হাঁটা দেখে যোগ করুন। '
+      + '২১টি ফোল্ডারে ২৩৭টি চরিত্র — বিয়ে, হাসপাতাল, ভূত, পশুপাখি। চরিত্র বিল্ডারে মুখ-চুল-পোশাক নিজের মতো সাজান, ১২টি ভিজ্যুয়াল স্টাইল থেকে বাছুন। '
       + '<a href="cartoon-studio-2/cartoon-studio-2.html?action=characters">চরিত্র দেখুন</a></div>'
       + '<div class="p36-guide"><b>🎙 ৩. ভয়েস দিন</b>'
       + 'নিজের গলায় রেকর্ড করুন, ফ্রি AI ভয়েস বানান, বা Google AI Studio থেকে এনে ভাগ জুড়ুন। সাবটাইটেল নিজে মিলে যায়। '

@@ -14,6 +14,7 @@
   var P34 = window.MunajatP34;
   var P35 = window.MunajatP35;
   var P37B = window.MunajatP37B; /* Phase 37B features 3-10 */
+  var P40 = window.MunajatP40; /* Phase 40 visual styles (corner character) */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -142,7 +143,7 @@
     return {
       id: uid('mz'), name: '', createdAt: Date.now(), updatedAt: Date.now(),
       step: 'voice', script: '', format: '9:16', animType: 'normal',
-      styleId: 'sunrise', character: 'off',
+      styleId: 'sunrise', character: 'off', visualStyle: '',
       audioName: '', audioDur: 0, scenes: [],
       theme: { font: 'Hind Siliguri', colorTheme: 'style', bg: 'gradient' },
       music: { track: 'shanto-pad', vol: 22, customName: '' },
@@ -763,7 +764,10 @@
     var ch = P.character === 'hijab'
       ? { outfit: 'hijab', color: '#db2777', x: 0.86, scale: 0.62, pose: 'wave' }
       : { outfit: 'panjabi', color: '#0f766e', cap: true, x: 0.86, scale: 0.62, pose: 'wave' };
-    try { ENGINE.drawCharacterAt(ctx, W, H, H * 0.985, ch, t); } catch (e) { /* character is decorative */ }
+    try {
+      ENGINE.drawCharacterAt(ctx, W, H, H * 0.985, ch, t,
+        { visualStyle: (P && P.visualStyle) || undefined });
+    } catch (e) { /* character is decorative */ }
   }
   function drawFrame(ctx, W, H, t, opts) {
     opts = opts || {};
@@ -969,6 +973,7 @@
     syncChips('animChips', 'data-anim', P.animType);
     syncChips('formatChips', 'data-format', P.format);
     syncChips('charChips', 'data-char', P.character);
+    if (stylePickerUI) stylePickerUI.refresh();
     renderStyleGrid();
     if (voiceBlob) {
       $('audioInfo').hidden = false;
@@ -2237,7 +2242,17 @@
     if (voiceCleanupUI) voiceCleanupUI.refresh();
     if (frameToolsUI) frameToolsUI.refresh();
   }
+  var stylePickerUI = null;
+  function mountP40StylePicker() {
+    if (!P40 || stylePickerUI || !$('p40StylePicker')) return;
+    stylePickerUI = P40.mountStylePicker($('p40StylePicker'), {
+      get: function () { return P ? (P.visualStyle || '') : ''; },
+      set: function (v) { if (P) P.visualStyle = P40.validStyle(v); },
+      onChange: function () { autosaveSoon(); drawPreviewAt(previewTime()); }
+    });
+  }
   function mountP35UIs() {
+    mountP40StylePicker();
     if (!P35 || frameToolsUI || !$('p35FrameTools')) return;
     frameToolsUI = P35.mountFrameTools($('p35FrameTools'), {
       getState: function () {

@@ -16,6 +16,7 @@
   var P36 = window.MunajatP36; /* Phase 36 shared story/UI tools */
   var P37 = window.MunajatP37; /* Phase 37 series/cast/episode */
   var P37B = window.MunajatP37B; /* Phase 37B features 3-10 */
+  var P40 = window.MunajatP40; /* Phase 40 character art + visual styles */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -77,7 +78,7 @@
     return {
       id: uid(), name: name || 'নতুন কার্টুন ভিডিও',
       created: Date.now(), updated: Date.now(),
-      title: '', style: 'gram-bangla-2d', format: '9:16', length: 45,
+      title: '', style: 'gram-bangla-2d', visualStyle: '', format: '9:16', length: 45,
       dialect: 'sohoj-bangla', idea: '', script: '',
       cast: [
         { name: 'রফিক', outfit: 'panjabi-topi', age: 'adult', skinKey: 'medium', hair: 'short', beard: false, glasses: false, cap: false, kind: 'human', color: '#0d9488', scale: 1 },
@@ -577,9 +578,13 @@
     if (c.ageStage != null) out.ageStage = c.ageStage;
     if (c.position) out.position = c.position;
     if (c.handItem) out.handItem = c.handItem;
-    out.accessories = Object.assign({}, out.accessories || {}, c.accessories || {});
+    out.accessories = Object.assign({}, out.accessories || {},
+      Array.isArray(c.accessories) ? {} : (c.accessories || {}));
     /* Phase 37 series character extras (species/build/walk/dialect/...) */
     if (P37) Object.assign(out, P37.charExtras(c));
+    /* Phase 40 character-art fields — applied last because Phase 35/37
+       validate against smaller legacy lists (hair 10, builds 3, ...). */
+    if (P40) Object.assign(out, P40.charExtras(c));
     return out;
   }
 
@@ -590,14 +595,24 @@
   var SKIN_LABELS = { light: 'ফর্সা', medium: 'মাঝারি', warm: 'শ্যামলা', deep: 'গাঢ়' };
 
   function combinationCount() {
-    /* honest count of what the customize panel can actually produce */
-    var skins = P35 ? P35.SKIN_TONES.length : SKIN_ORDER.length;
-    var hairs = P35 ? P35.HAIRSTYLES.length : 5;
-    var perChar = skins * ENGINE.OUTFITS.length * hairs
-      * 2 /* glasses */ * 2 /* beard */ * 2 /* cap */
-      * 16 /* topi/tasbih/watch/bag */ * 9 /* outfit accent colour + auto */
-      * ENGINE.PALETTE.length;
-    return { archetypes: DATA.CHARACTERS.length, perChar: perChar, total: DATA.CHARACTERS.length * perChar };
+    /* honest factors of what the customize panel can actually produce
+       (Phase 40 catalogues straight from the engine) */
+    return {
+      archetypes: DATA.CHARACTERS.length,
+      folders: DATA.CATEGORIES.length,
+      skins: ENGINE.SKIN_TONE_OPTIONS.length,
+      outfits: ENGINE.OUTFITS.length,
+      hairs: ENGINE.HAIR_STYLE_OPTIONS.length,
+      faces: ENGINE.FACE_SHAPES.length, eyes: ENGINE.EYE_STYLES.length,
+      noses: ENGINE.NOSE_STYLES.length, mouths: ENGINE.MOUTH_STYLES.length,
+      brows: ENGINE.BROW_STYLES.length, beards: ENGINE.BEARD_STYLES.length,
+      headwear: ENGINE.HEADWEAR_STYLES.length,
+      patterns: ENGINE.PATTERNS.length, glasses: ENGINE.GLASSES_STYLES.length,
+      builds: ENGINE.BUILDS.length, heights: ENGINE.HEIGHTS.length,
+      proportions: ENGINE.PROPORTIONS.length,
+      accessories: ENGINE.ACCESSORY_OPTIONS.length,
+      styles: ENGINE.VISUAL_STYLES.length
+    };
   }
   function charCellHtml(ch, attr, idx) {
     return '<button type="button" class="charcell" ' + attr + '="' + idx + '">'
@@ -657,11 +672,11 @@
     }).join('');
     paintCharCells(row, P.cast);
   }
-  function setCustChar(ch) {
-    custChar = normalizeCastChar(clone(ch));
+  function syncCustControls() {
+    if (!custChar) return;
     $('custName').value = custChar.name;
     $('custOutfit').value = custChar.outfit;
-    $('custHair').value = custChar.hair;
+    $('custHair').value = custChar.hairStyle || custChar.hair;
     $('custAge').value = custChar.age;
     if ($('custAgeStage')) $('custAgeStage').value = custChar.ageStage != null
       ? custChar.ageStage
@@ -670,14 +685,18 @@
     $('custBeard').checked = custChar.beard;
     $('custCap').checked = custChar.cap;
     renderCustSwatches();
+  }
+  function setCustChar(ch) {
+    custChar = normalizeCastChar(clone(ch));
+    syncCustControls();
     if (builderExtrasUI) builderExtrasUI.refresh();
     drawCustPreview();
   }
   function renderCustSwatches() {
-    $('custSkin').innerHTML = SKIN_ORDER.map(function (k) {
-      return '<button type="button" class="swatch' + (custChar.skinKey === k ? ' selected' : '')
-        + '" data-skin="' + k + '" title="' + SKIN_LABELS[k] + '" style="background:'
-        + ENGINE.SKIN_TONES[k] + '"></button>';
+    $('custSkin').innerHTML = ENGINE.SKIN_TONE_OPTIONS.map(function (o) {
+      return '<button type="button" class="swatch' + (custChar.skinKey === o.id ? ' selected' : '')
+        + '" data-skin="' + o.id + '" title="' + esc(o.label) + '" aria-label="'
+        + esc(o.label) + '" style="background:' + o.hex + '"></button>';
     }).join('');
     $('custColor').innerHTML = ENGINE.PALETTE.map(function (c) {
       return '<button type="button" class="swatch' + (custChar.color === c ? ' selected' : '')
@@ -689,6 +708,7 @@
     custChar.name = $('custName').value.trim() || 'চরিত্র';
     custChar.outfit = $('custOutfit').value;
     custChar.hair = $('custHair').value;
+    custChar.hairStyle = custChar.hair;
     custChar.age = $('custAge').value;
     custChar.glasses = $('custGlasses').checked;
     if (custChar.accessories) custChar.accessories.glasses = custChar.glasses;
@@ -1192,7 +1212,14 @@
   /* ================= edit: scenes + player ================= */
   var player = { playing: false, t: 0, raf: 0, lastTs: 0 };
   function normScenes() {
-    return (P.scenes || []).map(function (sc, i) { return ENGINE.normalizeScene(sc, i); });
+    /* Phase 40: per-scene visualStyle wins; project style is the default.
+       Injected into the normalized copy so preview/render/thumbnail and
+       the cross-dissolve all agree. '' = legacy look, unchanged. */
+    return (P.scenes || []).map(function (sc, i) {
+      var raw = sc.visualStyle ? sc
+        : Object.assign({}, sc, { visualStyle: P.visualStyle || '' });
+      return ENGINE.normalizeScene(raw, i);
+    });
   }
   function scenesTotal() {
     return (P.scenes || []).reduce(function (s, sc) { return s + (sc.duration || 4); }, 0);
@@ -1309,6 +1336,12 @@
           bgStyle: scenes[idx].captionBgStyle || (scenes[idx].captionBg === false ? 'none' : 'dark'),
           localT: st - acc, dur: scenes[idx].duration
         };
+        /* Phase 40: visual-style caption defaults unless scene set its own */
+        var vs40 = ENGINE.visualStyleById(scenes[idx].visualStyle);
+        if (vs40 && !scenes[idx].captionExplicit) {
+          capOpts.bgStyle = vs40.captionBgStyle;
+          capOpts.color = vs40.captionColor;
+        }
         if (P37B) P37B.drawSubtitle(ctx, W, H, line.text, capOpts, P, raw);
         else P34.drawWordCaption(ctx, W, H, line.text, capOpts);
       }
@@ -1468,6 +1501,9 @@
         + (sc.duration || 4) + '" data-sc="' + i + '" data-field="duration"></div>'
         + '<div><label>শব্দ (SFX)</label><select data-sc="' + i + '" data-field="sfx">'
         + selectOptions(DATA.SFX, sc.sfx || '') + '</select></div>'
+        + '<div><label>ভিজ্যুয়াল স্টাইল (এই দৃশ্য)</label><select data-sc="' + i
+        + '" data-field="visualStyle">'
+        + (P40 ? P40.sceneStyleOptions(sc.visualStyle || '') : '') + '</select></div>'
         + '</div>'
         + charRows
         + '<div class="btnrow"><button type="button" class="btn ghost sm" data-scene-char-add="' + i + '">➕ এই দৃশ্যে চরিত্র যোগ করুন</button></div>'
@@ -1929,13 +1965,14 @@
       var idx = Math.min(th.sceneIdx || 0, scenes.length - 1);
       var sc = scenes[idx];
       ENGINE.drawScene(ctx, W, H, sc, Math.min(1.2, sc.duration / 2), { subtitles: false });
-      ENGINE.applyLook(ctx, W, H, P.style);
+      if (!sc.visualStyle) ENGINE.applyLook(ctx, W, H, P.style);
     }
     (th.chars || []).forEach(function (item, i) {
       var ch = clone(item.char);
       ch.x = item.x;
       ch.scale = (item.char.scale || 1) * (item.scale || 1);
-      ENGINE.drawCharacterAt(ctx, W, H, H * item.y, ch, 0.6);
+      ENGINE.drawCharacterAt(ctx, W, H, H * item.y, ch, 0.6,
+        { visualStyle: P.visualStyle || undefined });
       if (i === thumbSelChar) {
         ctx.strokeStyle = 'rgba(167,139,250,0.9)';
         ctx.lineWidth = 4;
@@ -2390,6 +2427,7 @@
     if ($('wordCaptionPreset')) $('wordCaptionPreset').value = wc.preset || 'karaoke';
     refreshP34UIs();
     refreshP36UIs();
+    stylePickerUIs.forEach(function (ui) { ui.refresh(); });
     player.t = 0;
     if (currentStep === 'edit') { renderSceneList(); drawEditFrame(0); }
     if (currentStep === 'thumbseo') { drawThumb(); renderThumbCharGrid(); }
@@ -2417,6 +2455,9 @@
     $('custOutfit').innerHTML = ENGINE.OUTFITS.map(function (o) {
       return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
     }).join('');
+    if ($('custHair')) $('custHair').innerHTML = ENGINE.HAIR_STYLE_OPTIONS.map(function (o) {
+      return '<option value="' + o.id + '">' + esc(o.label) + '</option>';
+    }).join('');
     var bgmOpts = DATA.BGM.map(function (b) {
       return '<option value="' + b.id + '">' + esc(b.label) + '</option>';
     }).join('');
@@ -2438,11 +2479,16 @@
       return '<option value="' + v.id + '">' + esc(v.label) + '</option>';
     }).join('');
     var cc = combinationCount();
-    $('charCountText').textContent = bnNum(cc.archetypes) + 'টি তৈরি চরিত্র · কাস্টমাইজ করে '
-      + bnNum(cc.total.toLocaleString('en-IN')) + 'টি কম্বিনেশন (গায়ের রঙ '
-      + bnNum(P35 ? P35.SKIN_TONES.length : SKIN_ORDER.length) + ' × পোশাক ' + bnNum(ENGINE.OUTFITS.length)
-      + ' × চুল ' + bnNum(P35 ? P35.HAIRSTYLES.length : 5)
-      + ' × টুপি/তসবি/চশমা/ঘড়ি/ব্যাগ × রঙ ' + bnNum(ENGINE.PALETTE.length) + ' × দ্বিতীয় রঙ ৯)।';
+    $('charCountText').textContent = bnNum(cc.archetypes) + 'টি তৈরি চরিত্র ('
+      + bnNum(cc.folders) + 'টি ফোল্ডার) · কাস্টমাইজ করে কোটি কোটি কম্বিনেশন — গায়ের রঙ '
+      + bnNum(cc.skins) + ' × পোশাক ' + bnNum(cc.outfits) + ' × চুল ' + bnNum(cc.hairs)
+      + ' × মুখ ' + bnNum(cc.faces) + ' × চোখ ' + bnNum(cc.eyes) + ' × নাক ' + bnNum(cc.noses)
+      + ' × ঠোঁট ' + bnNum(cc.mouths) + ' × ভ্রু ' + bnNum(cc.brows) + ' × দাড়ি ' + bnNum(cc.beards)
+      + ' × মাথার পোশাক ' + bnNum(cc.headwear) + ' × নকশা ' + bnNum(cc.patterns)
+      + ' × চশমা ' + bnNum(cc.glasses) + ' × গড়ন ' + bnNum(cc.builds)
+      + ' × উচ্চতা ' + bnNum(cc.heights) + ' × অনুপাত ' + bnNum(cc.proportions)
+      + ' × আনুষঙ্গিক ' + bnNum(cc.accessories) + 'টি (একাধিক) × ৩-জোন পোশাকের রঙ'
+      + ' · ভিজ্যুয়াল স্টাইল ' + bnNum(cc.styles) + 'টি।';
   }
 
   var voiceCleanupUI = null;
@@ -2469,18 +2515,35 @@
       });
     }
     if (!builderExtrasUI && $('custExtras')) {
-      builderExtrasUI = P35.mountBuilderExtras($('custExtras'), {
+      /* Phase 40 full builder (falls back to Phase 35 panel if absent) */
+      var mountBuilder = P40 ? P40.mountBuilder : P35.mountBuilderExtras;
+      builderExtrasUI = mountBuilder($('custExtras'), {
         getChar: function () { return custChar; },
         onChange: function () {
-          if (custChar) {
-            $('custHair').value = custChar.hair;
-            $('custGlasses').checked = !!custChar.glasses;
-            renderCustSwatches();
-          }
+          syncCustControls();
           drawCustPreview();
         }
       });
     }
+    mountP40StylePickers();
+  }
+  var stylePickerUIs = [];
+  function mountP40StylePickers() {
+    if (!P40 || stylePickerUIs.length) return;
+    ['p40StylePicker', 'p40StylePickerEdit'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      stylePickerUIs.push(P40.mountStylePicker(el, {
+        get: function () { return P ? (P.visualStyle || '') : ''; },
+        set: function (v) { if (P) P.visualStyle = P40.validStyle(v); },
+        onChange: function () {
+          stylePickerUIs.forEach(function (ui) { ui.refresh(); });
+          autosave();
+          if (currentStep === 'edit') drawEditFrame(player.t);
+          if (currentStep === 'thumbseo') drawThumb();
+        }
+      }));
+    });
   }
   function mountP34UIs() {
     if (!P34) return;
@@ -2740,7 +2803,7 @@
       var b = e.target.closest('[data-skin]');
       if (!b) return;
       custChar.skinKey = b.getAttribute('data-skin');
-      if (P35) custChar.skin = P35.skinHex(custChar.skinKey);
+      custChar.skin = ENGINE.SKIN_TONES[custChar.skinKey] || custChar.skin;
       if (builderExtrasUI) builderExtrasUI.refresh();
       renderCustSwatches(); drawCustPreview();
     });
@@ -2748,7 +2811,22 @@
       var b = e.target.closest('[data-color]');
       if (!b) return;
       custChar.color = b.getAttribute('data-color');
+      if (custChar.outfitColors) custChar.outfitColors.top = custChar.color;
+      if (builderExtrasUI) builderExtrasUI.refresh();
       renderCustSwatches(); drawCustPreview();
+    });
+    /* Phase 40: legacy দাড়ি/চশমা/ক্যাপ checkboxes keep style fields in sync */
+    [['custBeard', 'beard'], ['custGlasses', 'glasses'], ['custCap', 'cap']]
+      .forEach(function (pair) {
+        $(pair[0]).addEventListener('change', function () {
+          if (P40 && custChar) P40.legacyChanged(custChar, pair[1], $(pair[0]).checked);
+          syncCustControls();
+          if (builderExtrasUI) builderExtrasUI.refresh();
+          drawCustPreview();
+        });
+      });
+    $('custAgeStage').addEventListener('change', function () {
+      if (builderExtrasUI) builderExtrasUI.refresh();
     });
     $('btnAddToCast').addEventListener('click', function () {
       var ch = clone(readCustChar());
