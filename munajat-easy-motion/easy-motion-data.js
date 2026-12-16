@@ -15,7 +15,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "sunrise",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "গ্রামের সকালের হালকা হাসি আর রঙিন পরিবেশের জন্য।"
     },
     {
@@ -49,7 +49,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "paper",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "ছোট্ট পাখির চঞ্চল দুষ্টুমি ফুটিয়ে তোলার মজার লুক।"
     },
     {
@@ -83,7 +83,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "coral-pop",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "নরম রঙে ছোটদের মিষ্টি গল্প বলার উপযোগী।"
     },
     {
@@ -117,7 +117,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "chalk",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "সবুজ বাঁশবাগান আর ঠান্ডা হাওয়ার সতেজ অনুভূতি।"
     },
     {
@@ -151,7 +151,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "ocean",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "শৈশবের কাগজের নৌকা ভাসানোর স্মৃতিময় স্টাইল।"
     },
     {
@@ -185,7 +185,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "sunrise",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "স্কুলের বন্ধুদের হাসি-খেলার প্রাণবন্ত পরিবেশ।"
     },
     {
@@ -219,7 +219,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "paper",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "অফারের কথা ঝলমলে রঙে চোখে পড়ার মতো করে তুলুন।"
     },
     {
@@ -253,7 +253,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "coral-pop",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "ছাড়ের আনন্দ বড় করে দেখানোর উজ্জ্বল লুক।"
     },
     {
@@ -287,7 +287,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "chalk",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "আধুনিক ও পরিপাটি কেনাকাটার বিজ্ঞাপনের জন্য।"
     },
     {
@@ -321,7 +321,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "ocean",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "পণ্যের ভালো দিকগুলো সহজে বোঝানোর স্টাইল।"
     },
     {
@@ -355,7 +355,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "sunrise",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "দিনের সেরা সুযোগটি সবার আগে চোখে পড়ুক।"
     },
     {
@@ -389,7 +389,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "paper",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "ঘরে বসে অর্ডার করার সহজ পদ্ধতি দেখান।"
     },
     {
@@ -423,7 +423,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "coral-pop",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "ঈদের চাঁদ দেখার আনন্দ আর শুভেচ্ছার স্টাইল।"
     },
     {
@@ -457,7 +457,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "chalk",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "ইফতারের আগের শান্ত ও পবিত্র আবহের জন্য।"
     },
     {
@@ -491,7 +491,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "ocean",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "লাল-সবুজে বিজয়ের গর্ব প্রকাশের লুক।"
     },
     {
@@ -525,7 +525,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "sunrise",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "শীতের সকালে গরম পিঠার ধোঁয়ার মতো উষ্ণতা।"
     },
     {
@@ -559,7 +559,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "paper",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "জন্মদিনের শুভেচ্ছা রঙিন বেলুনের মতো আনন্দে ভরুক।"
     },
     {
@@ -593,7 +593,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "coral-pop",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "নতুন হিসাবের খাতা খোলার শুভ সূচনার স্টাইল।"
     },
     {
@@ -627,7 +627,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "chalk",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "ছোটদের বর্ণমালা শেখার রঙিন ও সহজ স্টাইল।"
     },
     {
@@ -661,7 +661,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "ocean",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "প্রতিদিনের ইংরেজি শব্দ সহজে মনে রাখার লুক।"
     },
     {
@@ -695,7 +695,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "sunrise",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "বইয়ের পাতায় ডুবে যাওয়ার শান্ত ও মনোযোগী আবহ।"
     },
     {
@@ -729,7 +729,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "paper",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "দেশের মানচিত্র আর জেলা পরিচিতির শিক্ষামূলক লুক।"
     },
     {
@@ -763,7 +763,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "coral-pop",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "হাতের লেখা সুন্দর করার অনুশীলনের শান্ত স্টাইল।"
     },
     {
@@ -797,7 +797,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "chalk",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "গল্পের মাধ্যমে ভালো অভ্যাস শেখানোর উষ্ণ লুক।"
     },
     {
@@ -831,7 +831,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "ocean",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "দিনের প্রধান খবর পরিষ্কার শিরোনামে তুলুন।"
     },
     {
@@ -865,7 +865,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "sunrise",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "বৃষ্টি-রোদের খবর আকাশের রঙে বোঝান।"
     },
     {
@@ -899,7 +899,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "paper",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "গভীর তথ্য ধীরে ধীরে বোঝানোর গম্ভীর লুক।"
     },
     {
@@ -933,7 +933,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "coral-pop",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "সতর্কতার কথা স্পষ্ট ও দায়িত্বশীলভাবে জানান।"
     },
     {
@@ -967,7 +967,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "chalk",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "রাস্তার অবস্থা জেনে বের হওয়ার উপকারী বার্তা।"
     },
     {
@@ -1001,7 +1001,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "ocean",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "নতুন প্রযুক্তির খবর আধুনিক ঝলকে তুলুন।"
     },
     {
@@ -1035,7 +1035,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "sunrise",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "নতুন দোকান খোলার আনন্দ সবাইকে জানান।"
     },
     {
@@ -1069,7 +1069,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "paper",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "ভর্তির তথ্য পরিষ্কার ও আকর্ষণীয়ভাবে তুলুন।"
     },
     {
@@ -1103,7 +1103,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "kinetic",
       "baseMotionz": "coral-pop",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "নতুন সাজের ঝলক আত্মবিশ্বাসের সঙ্গে দেখান।"
     },
     {
@@ -1137,7 +1137,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "pop",
       "baseMotionz": "chalk",
-      "magicVisual": "flat",
+      "magicVisual": "flat-explainer",
       "desc": "মাঠের তাজা ফসল সরাসরি ক্রেতার কাছে পৌঁছান।"
     },
     {
@@ -1171,7 +1171,7 @@ window.MunajatEasyMotionData = {
       "font": "Hind Siliguri",
       "motion": "zoom",
       "baseMotionz": "ocean",
-      "magicVisual": "paper",
+      "magicVisual": "paper-cut",
       "desc": "ছোট উদ্যোগের বড় হয়ে ওঠার প্রেরণাদায়ী গল্প।"
     },
     {
@@ -1205,7 +1205,7 @@ window.MunajatEasyMotionData = {
       "font": "Noto Serif Bengali",
       "motion": "bounce",
       "baseMotionz": "sunrise",
-      "magicVisual": "vintage",
+      "magicVisual": "vintage-poster",
       "desc": "দক্ষতা বাড়ানোর প্রশিক্ষণের খবর ছড়িয়ে দিন।"
     },
     {
