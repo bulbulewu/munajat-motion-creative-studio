@@ -2744,6 +2744,39 @@
     syncStep1UI(); syncWholeUI(); syncMusicUI();
     renderLibrary();
     showStep('home');
+    /* Munajat Easy Motion handoff (?easy=1) + project deep link
+       (?project=<id> from the combined shell's projects hub). */
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var projId = params.get('project');
+      if (projId) {
+        var found = readProjects().filter(function (x) { return x.id === projId; })[0];
+        if (found) {
+          P = Object.assign(newProject(), found);
+          syncStep1UI(); syncWholeUI(); syncMusicUI(); renderStyleGrid();
+          showStep('voice');
+          setStatus('globalStatus', '✅ প্রজেক্ট খোলা হয়েছে: ' + (P.name || ''), 'ok');
+        }
+      } else if (params.get('easy') === '1') {
+        var rawH = localStorage.getItem('munajat-easy-motion-handoff');
+        var h = rawH ? JSON.parse(rawH) : null;
+        if (h && h.type === 'ad' && h.prompt && (Date.now() - (h.ts || 0)) < 600000) {
+          localStorage.removeItem('munajat-easy-motion-handoff');
+          P = newProject();
+          P.name = String(h.prompt).split('\n')[0].slice(0, 60);
+          P.script = String(h.prompt);
+          if (['9:16', '16:9', '1:1', '4:5'].indexOf(h.format) >= 0) P.format = h.format;
+          if (h.style && h.style.baseMotionz) P.styleId = styleById(h.style.baseMotionz).id;
+          if (h.style && h.style.font) P.theme.font = h.style.font;
+          if (h.style && h.style.motion) P.easyMotion = h.style.motion;
+          P.easyStyle = h.style || null;
+          autosave(false);
+          syncStep1UI(); syncWholeUI(); syncMusicUI(); renderStyleGrid();
+          showStep('voice');
+          setStatus('globalStatus', '✅ Munajat Easy Motion থেকে লেখা, মাপ ও স্টাইল বসেছে — এবার ভয়েস দিন।', 'ok');
+        }
+      }
+    } catch (e) {}
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { renderStyleGrid(); drawPreviewAt(0); });
     }

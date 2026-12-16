@@ -4632,6 +4632,34 @@
     try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
     var templateId = params.get('template');
     var projectId = params.get('project');
+    /* Munajat Easy Motion handoff (?easy=1): consume the one-time
+       localStorage handoff from the combined shell and open a new
+       cartoon project with prompt + format + style already filled. */
+    if (params.get('easy') === '1') {
+      try {
+        var rawH = localStorage.getItem('munajat-easy-motion-handoff');
+        var h = rawH ? JSON.parse(rawH) : null;
+        if (h && h.type === 'cartoon' && h.prompt && (Date.now() - (h.ts || 0)) < 600000) {
+          localStorage.removeItem('munajat-easy-motion-handoff');
+          var title = String(h.prompt).split('\n')[0].slice(0, 60);
+          createProject(title || 'নতুন কার্টুন গল্প', 'family-fun');
+          if (P) {
+            P.title = title;
+            P.topic = String(h.prompt);
+            if (['9:16', '16:9', '1:1', '4:5'].indexOf(h.format) >= 0) P.format = h.format;
+            P.easyStyle = h.style || null;
+            if (h.style && h.style.magicVisual && P40 && P40.validStyle) {
+              P.visualStyle = P40.validStyle(h.style.magicVisual);
+            }
+            saveProject(true);
+            refreshAll();
+          }
+          gotoStep('topic');
+          setStatus('globalStatus', '✅ Munajat Easy Motion থেকে গল্প, মাপ ও স্টাইল বসেছে — এবার স্ক্রিপ্ট বানান।', 'ok');
+          return;
+        }
+      } catch (e) {}
+    }
     if (!templateId && !projectId) return;
     try {
       var u = new URL(window.location.href);
