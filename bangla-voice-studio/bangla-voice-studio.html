@@ -8,83 +8,219 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
-*{box-sizing:border-box}body{margin:0;background:#0b1120;color:#e2e8f0;font:16px/1.6 'Hind Siliguri',system-ui,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:14px 14px 60px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.topbar a{color:#38bdf8;text-decoration:none;font-weight:700}
-h1{font-size:22px;margin:4px 0;color:#f8fafc;display:inline}
-.card{background:#111a2e;border:1px solid #1e293b;border-radius:14px;padding:16px;margin:12px 0}
-label{display:block;font-weight:700;margin:12px 0 4px;color:#cbd5e1}
-textarea,select{width:100%;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:12px;font-size:17px;font-family:inherit}
-textarea{min-height:130px}
-.btn{background:#059669;color:#fff;border:none;border-radius:8px;padding:12px 22px;font-size:17px;font-weight:700;cursor:pointer}
-.btn:disabled{opacity:.55;cursor:wait}
-.btn.ghost{background:#1e293b;color:#38bdf8;border:1px solid #334155;padding:8px 14px;font-size:15px}
-.status{margin-top:10px;min-height:24px}.ok{color:#34d399}.err{color:#f87171}.busy{color:#fbbf24}
-.note{background:#451a03;border:1px solid #92400e;color:#fed7aa;border-radius:10px;padding:12px}
-.hist{display:flex;align-items:center;gap:10px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:8px 10px;margin-top:8px}
-.hist .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.play{background:#059669;color:#fff;border:none;border-radius:50%;width:38px;height:38px;font-size:16px;cursor:pointer}
-.del{background:none;border:none;color:#f87171;font-size:20px;cursor:pointer}
-audio{width:100%;margin-top:10px}.muted{color:#94a3b8;font-size:14px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+*{box-sizing:border-box}
+body{margin:0;color:#f0f0f4;font:17px/1.55 'Hind Siliguri',system-ui,sans-serif;
+ background:radial-gradient(900px 420px at 85% -60px,rgba(34,197,94,.20),transparent 60%),
+            radial-gradient(800px 400px at 0% -40px,rgba(242,182,61,.16),transparent 60%),#141417;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:14px 14px 40px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:27px;
+ background:linear-gradient(180deg,#ffe9a8,#f2b63d 55%,#e9a91f);box-shadow:0 4px 16px rgba(242,182,61,.35)}
+h1{font-size:27px;margin:0;color:#fff;line-height:1.15}
+.sub{color:#b8b8c2;font-size:14px}
+.head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{border:1.5px solid #52525c;color:#d8d8e0;border-radius:999px;padding:6px 16px;font-weight:700;font-size:15px;background:#1a1a1f}
+.badge.on{border-color:#22c55e;color:#6ff59a}
+.badge.off{border-color:#e9a91f;color:#ffd873}
+.home{color:#ffd873;text-decoration:none;font-weight:700;font-size:16px}
+.ownerbar{background:#1a1a1f;border:1px solid #33333a;border-radius:10px;padding:7px 14px;margin:12px 0;color:#d8d8e0;font-size:15px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tab{border:1px solid #45454f;background:linear-gradient(180deg,#33333a,#27272d);color:#d8d8e0;border-radius:14px;
+ padding:15px;font-size:19px;font-weight:700;cursor:pointer;font-family:inherit}
+.tab.active{background:linear-gradient(180deg,#fff2cf,#ffd873 45%,#f2b63d);color:#3a2503;border-color:#e9a91f;
+ box-shadow:0 4px 18px rgba(242,182,61,.35)}
+.panel{background:rgba(26,26,31,.88);border:1px solid #33333a;border-radius:18px;padding:16px;margin:12px 0}
+.lbl{font-weight:700;color:#ffd873;font-size:15px;letter-spacing:.04em;margin:4px 0 10px}
+.lbl span{color:#9a9aa6;font-weight:600}
+.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lang{border:1px solid #45454f;background:linear-gradient(180deg,#2e2e35,#1f1f24);color:#f0f0f4;border-radius:14px;
+ padding:13px 8px;font-size:21px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.2}
+.lang small{display:block;font-size:11px;letter-spacing:.18em;color:#9a9aa6;font-weight:600}
+.lang.active{background:linear-gradient(180deg,#fff6d8,#ffd873 50%,#f2b63d);color:#3a2503;border-color:#e9a91f;
+ box-shadow:0 4px 18px rgba(242,182,61,.35)}
+.lang.active small{color:#8a5a00}
+.lang.active::before{content:'✅ '}
+.more-row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.more-row label{color:#b8b8c2;font-weight:600}
+select{background:#1a1a1f;color:#f0f0f4;border:1px solid #45454f;border-radius:10px;padding:10px 12px;
+ font-size:17px;font-family:inherit;min-width:220px}
+.voices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.voice{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid #45454f;border-radius:16px;
+ background:linear-gradient(180deg,#2e2e35,#1c1c21);color:#f0f0f4;padding:12px 14px;cursor:pointer;font-family:inherit;width:100%}
+.voice.active{border-color:#f2b63d;box-shadow:0 0 0 1px #f2b63d,0 4px 16px rgba(242,182,61,.25)}
+.avatar{width:48px;height:48px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;
+ background:radial-gradient(circle at 35% 30%,#fff2cf,#f2b63d 70%)}
+.vname{flex:1;font-size:19px;font-weight:700;line-height:1.2}
+.vname small{display:block;color:#9a9aa6;font-size:14px;font-weight:600}
+.vplay{width:44px;height:44px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 35% 30%,#6ff59a,#22c55e 65%,#0b5c28);color:#06351a;font-size:17px}
+.addvoice{float:right;background:linear-gradient(180deg,#ffe9a8,#f2b63d);color:#3a2503;border:none;border-radius:999px;
+ padding:8px 18px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;margin-top:10px}
+textarea{width:100%;background:#1c1c21;color:#f0f0f4;border:1px solid #45454f;border-radius:14px;padding:14px;
+ font-size:19px;font-family:inherit;min-height:110px;resize:vertical}
+textarea:focus,select:focus{outline:2px solid #f2b63d;border-color:#f2b63d}
+.count{text-align:right;color:#9a9aa6;font-size:14px;margin-top:4px}
+.check{display:flex;gap:9px;align-items:flex-start;margin:10px 0;color:#d8d8e0;cursor:pointer}
+.check input{width:21px;height:21px;accent-color:#22c55e;flex:none;margin-top:2px}
+.genrow{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;align-items:stretch;margin-top:8px}
+.speedbox{background:#1c1c21;border:1px solid #33333a;border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+.speedbox b{color:#d8d8e0;letter-spacing:.12em;font-size:14px}
+.speedbox output{color:#ffd873;font-weight:700;min-width:52px;text-align:right}
+input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
+.generate{border:none;border-radius:14px;cursor:pointer;font-family:inherit;font-size:21px;font-weight:700;letter-spacing:.05em;
+ color:#06351a;background:linear-gradient(180deg,#baffd2,#43d977 45%,#22c55e);box-shadow:0 5px 20px rgba(34,197,94,.35);padding:16px}
+.generate:disabled{opacity:.55;cursor:wait}
+.playerbar{display:flex;align-items:center;gap:12px;background:#1c1c21;border:1px solid #33333a;border-radius:14px;padding:10px 14px;margin-top:12px;flex-wrap:wrap}
+.playerbar audio{flex:1;min-width:220px;height:40px}
+.save{background:#2e2e35;color:#d8d8e0;border:1px solid #45454f;border-radius:10px;padding:9px 16px;
+ font-weight:700;font-size:15px;text-decoration:none;font-family:inherit;cursor:pointer}
+.status{margin-top:10px;min-height:26px;font-size:17px}.ok{color:#6ff59a}.err{color:#ff8a8a}.busy{color:#ffd873}
+.note{background:#3a2503;border:1px solid #8a5a00;color:#ffe9a8;border-radius:12px;padding:12px 14px;margin:12px 0}
+.note .save{margin-left:8px;color:#ffd873;border-color:#8a5a00}
+.hist{display:flex;align-items:center;gap:12px;background:#1c1c21;border:1px solid #33333a;border-radius:12px;padding:9px 12px;margin-top:9px}
+.hist .lbl2{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.play{background:radial-gradient(circle at 35% 30%,#6ff59a,#22c55e 65%,#0b5c28);color:#06351a;border:none;
+ border-radius:50%;width:42px;height:42px;font-size:16px;cursor:pointer;flex:none}
+.del{background:none;border:none;color:#ff8a8a;font-size:22px;cursor:pointer;flex:none}
+.muted{color:#9a9aa6;font-size:15px}
+.footer{text-align:center;color:#b8b8c2;margin-top:18px;font-size:15px}
+.footer b{color:#f0f0f4}
+@media(max-width:680px){.langs{grid-template-columns:1fr 1fr 1fr}.voices,.genrow,.tabs{grid-template-columns:1fr}
+ h1{font-size:22px}.lang{font-size:18px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar"><span><h1>🎙️ Munajat Bangla Voice Studio</h1></span><a href="../index.html">🏠 হোম</a></div>
-  <div id="connBox" class="note">PC-র অ্যাপ খুঁজছি…</div>
+  <div class="topbar">
+    <div class="brand"><div class="logo">🎙️</div>
+      <div><h1>Munajat Bangla Voice Studio</h1>
+      <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
+    </div>
+    <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><a class="home" href="../index.html">🏠 হোম</a></div>
+  </div>
+  <div class="ownerbar">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে</div>
+  <div id="connBox" class="note" style="display:none"></div>
 
-  <div class="card">
-    <label for="bvs-script">লেখা (যেকোনো ভাষায় লিখুন)</label>
-    <textarea id="bvs-script" placeholder="এখানে লেখা লিখুন বা পেস্ট করুন…"></textarea>
-    <div class="row">
-      <div><label for="bvs-language">ভয়েসের ভাষা</label>
-      <select id="bvs-language">
-        <option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>
-        <option value="ar">العربية (Arabic)</option><option value="es">Español</option><option value="fr">Français</option>
-        <option value="de">Deutsch</option><option value="pt">Português</option><option value="ru">Русский</option>
-        <option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option>
-        <option value="tr">Türkçe</option><option value="it">Italiano</option><option value="ms">Bahasa Melayu</option>
-        <option value="as">অসমীয়া</option><option value="mr">मराठी</option><option value="pa">ਪੰਜਾਬੀ</option>
-        <option value="gu">ગુજરાતી</option><option value="or">ଓଡ଼ିଆ</option><option value="ta">தமிழ்</option>
-        <option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option>
-        <option value="nl">Nederlands</option><option value="pl">Polski</option>
-      </select></div>
-      <div><label for="bvs-voice">ভয়েস</label>
-      <select id="bvs-voice"><option value="male">Male Voice</option><option value="female">Female Voice</option></select></div>
-    </div>
-    <label style="font-weight:400"><input type="checkbox" id="bvs-autotranslate" checked> যেকোনো ভাষার লেখা দিলে নির্বাচিত ভাষায় অনুবাদ করে ভয়েস বানাও</label>
-    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <button class="btn" id="bvs-generate">🎙️ ভয়েস তৈরি করুন</button>
-      <a class="btn ghost" id="bvs-download" style="display:none;text-decoration:none" download="munajat-voice.mp3">⬇️ MP3 ডাউনলোড</a>
-    </div>
-    <div class="status" id="bvs-status" data-state="idle"></div>
-    <audio id="bvs-player" controls style="display:none"></audio>
+  <div class="tabs">
+    <button class="tab active" id="tab-generate">🎙️ Voice Generate</button>
+    <button class="tab" id="tab-clean">✨ Studio Clean AI</button>
+  </div>
+  <div class="panel" id="cleanPanel" style="display:none">
+    <p style="margin:4px 0">✨ <b>Studio Clean AI</b> ডেস্কটপ অ্যাপে আছে — PC-র Bangla Voice Studio অ্যাপ খুলে উপরের “Studio Clean AI” ট্যাবে গিয়ে রেকর্ডিং পরিষ্কার করতে পারবেন। ওয়েব পেজ থেকে ভয়েস তৈরি করতে “Voice Generate” ট্যাবে ফিরুন।</p>
   </div>
 
-  <div class="card">
-    <b>🎧 আগের তৈরি ভয়েস</b>
-    <div id="bvs-history"><p class="muted">এখনো কিছু নেই।</p></div>
+  <div id="genPanel">
+    <div class="panel">
+      <div class="lbl">🌐 ভাষা নির্বাচন করুন <span>· SELECT LANGUAGE</span></div>
+      <div class="langs">
+        <button class="lang active" data-lang="bn">বাংলা<small>BANGLA</small></button>
+        <button class="lang" data-lang="en">English<small>ENGLISH</small></button>
+        <button class="lang" data-lang="hi">हिन्दी<small>HINDI</small></button>
+      </div>
+      <div class="more-row">
+        <label for="bvs-language">আরও ভাষা:</label>
+        <select id="bvs-language">
+          <option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>
+          <option value="ar">العربية (Arabic)</option><option value="es">Español</option><option value="fr">Français</option>
+          <option value="de">Deutsch</option><option value="pt">Português</option><option value="ru">Русский</option>
+          <option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option>
+          <option value="tr">Türkçe</option><option value="it">Italiano</option><option value="ms">Bahasa Melayu</option>
+          <option value="as">অসমীয়া</option><option value="mr">मराठी</option><option value="pa">ਪੰਜਾਬੀ</option>
+          <option value="gu">ગુજરાતી</option><option value="or">ଓଡ଼ିଆ</option><option value="ta">தமிழ்</option>
+          <option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option>
+          <option value="nl">Nederlands</option><option value="pl">Polski</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="lbl">🎤 ভয়েস নির্বাচন করুন <span>· SELECT VOICE</span></div>
+      <div class="voices" id="voiceCards"></div>
+      <button class="addvoice" id="addVoiceBtn">+ Add Voice</button>
+      <div style="clear:both"></div>
+      <select id="bvs-voice" style="display:none"><option value="male">Male Voice</option><option value="female">Female Voice</option></select>
+    </div>
+
+    <div class="panel">
+      <textarea id="bvs-script" placeholder="এখানে আপনার লেখা পেস্ট করুন বা লিখুন… (যেকোনো ভাষায় লিখতে পারবেন)"></textarea>
+      <div class="count"><span id="charCount">0</span> অক্ষর</div>
+      <label class="check"><input type="checkbox" id="bvs-autotranslate" checked>
+        <span>যেকোনো ভাষার লেখা দিলে নির্বাচিত ভাষায় অনুবাদ করে ভয়েস বানাও</span></label>
+      <div class="genrow">
+        <div class="speedbox"><b>SPEED</b>
+          <input type="range" id="bvs-speed" min="0.5" max="1.5" step="0.05" value="1">
+          <output id="speedOut">1.00×</output></div>
+        <button class="generate" id="bvs-generate">🎙️ GENERATE VOICE</button>
+      </div>
+      <div class="status" id="bvs-status" data-state="idle"></div>
+      <div class="playerbar" id="playerBar" style="display:none">
+        <audio id="bvs-player" controls></audio>
+        <a class="save" id="bvs-download" download="munajat-voice.mp3">⬇️ Save As (MP3)</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="lbl" style="color:#f0f0f4;font-size:18px">🎧 আগের তৈরি ভয়েস</div>
+      <div id="bvs-history"><p class="muted">এখনো কিছু নেই।</p></div>
+    </div>
   </div>
 
   <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইস থেকে ভয়েস তৈরি হবে না।</p>
+  <div class="footer">Developer by <b>Munajat International</b></div>
 </div>
 <script>
 var BASE='http://127.0.0.1:8777';
 var $=function(id){return document.getElementById(id)};
 function setStatus(t,cls,state){var s=$('bvs-status');s.textContent=t;s.className='status '+(cls||'');s.dataset.state=state||'idle';}
 function api(path,opts){return fetch(BASE+path,Object.assign({headers:{'Content-Type':'application/json'}},opts||{})).then(function(r){return r.json()});}
+/* tabs */
+$('tab-generate').onclick=function(){$('tab-generate').classList.add('active');$('tab-clean').classList.remove('active');
+  $('genPanel').style.display='';$('cleanPanel').style.display='none';};
+$('tab-clean').onclick=function(){$('tab-clean').classList.add('active');$('tab-generate').classList.remove('active');
+  $('genPanel').style.display='none';$('cleanPanel').style.display='';};
+/* language buttons <-> select */
+function syncLangButtons(){var v=$('bvs-language').value;
+  document.querySelectorAll('.lang').forEach(function(b){b.classList.toggle('active',b.dataset.lang===v);});}
+document.querySelectorAll('.lang').forEach(function(b){b.onclick=function(){$('bvs-language').value=b.dataset.lang;syncLangButtons();};});
+$('bvs-language').onchange=syncLangButtons;
+/* voice cards <-> hidden select */
+var VOICE_META={male:{icon:'👨',sub:'পুরুষের ভয়েস'},female:{icon:'👩',sub:'মহিলার ভয়েস'}};
+function renderVoiceCards(){
+  var sel=$('bvs-voice'),box=$('voiceCards');box.innerHTML='';
+  Array.prototype.forEach.call(sel.options,function(o){
+    var meta=VOICE_META[o.value]||{icon:'🎙️',sub:'আমার ক্লোন ভয়েস'};
+    var card=document.createElement('button');card.type='button';
+    card.className='voice'+(sel.value===o.value?' active':'');
+    card.innerHTML='<span class="avatar">'+meta.icon+'</span><span class="vname"></span><span class="vplay">▶</span>';
+    card.querySelector('.vname').textContent=o.textContent;
+    var small=document.createElement('small');small.textContent=meta.sub;
+    card.querySelector('.vname').appendChild(small);
+    card.onclick=function(){sel.value=o.value;renderVoiceCards();};
+    box.appendChild(card);
+  });
+}
+$('addVoiceBtn').onclick=function(){
+  setStatus('নতুন ভয়েস (ক্লোন) যোগ করতে PC-র Bangla Voice Studio অ্যাপে “+ Add Voice” ব্যবহার করুন — যোগ করা ভয়েস এখানেও দেখা যাবে।','busy','idle');};
+renderVoiceCards();
+/* char count + speed */
+$('bvs-script').oninput=function(){$('charCount').textContent=$('bvs-script').value.length;};
+$('bvs-speed').oninput=function(){$('speedOut').textContent=Number($('bvs-speed').value).toFixed(2)+'×';};
+/* connection */
 function notConnected(){
-  $('connBox').innerHTML='⚠️ <b>PC-তে অ্যাপ চালু করুন।</b> এই PC-তে Bangla Voice Studio অ্যাপটা খুলুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat), মিনিমাইজ করে রাখলেই চলবে। তারপর <button class="btn ghost" onclick="checkConn()">আবার চেষ্টা করুন</button>';
+  var b=$('connBadge');b.textContent='● PC অ্যাপ বন্ধ';b.className='badge off';
+  var box=$('connBox');box.style.display='';
+  box.innerHTML='⚠️ <b>PC-তে অ্যাপ চালু করুন।</b> এই PC-তে Bangla Voice Studio অ্যাপটা খুলুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat), মিনিমাইজ করে রাখলেই চলবে। তারপর <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
   setStatus('PC অ্যাপ পাওয়া যাচ্ছে না।','err','error');
 }
 function checkConn(){
-  $('connBox').textContent='PC-র অ্যাপ খুঁজছি…';
+  var b=$('connBadge');b.textContent='● খুঁজছি…';b.className='badge';
   api('/api/status').then(function(r){
     if(!r.ok)throw 0;
-    $('connBox').innerHTML='✅ <b>PC অ্যাপ সংযুক্ত</b> — এখন ভয়েস তৈরি করতে পারবেন।';
-    $('connBox').style.background='#052e16';$('connBox').style.borderColor='#166534';$('connBox').style.color='#bbf7d0';
+    b.textContent='● Connected';b.className='badge on';
+    var box=$('connBox');box.style.display='';
+    box.style.background='#052e16';box.style.borderColor='#166534';box.style.color='#bbf7d0';
+    box.innerHTML='✅ <b>PC অ্যাপ সংযুক্ত</b> — এখন ভয়েস তৈরি করতে পারবেন।';
     loadVoices();loadHistory();
   }).catch(notConnected);
 }
@@ -93,12 +229,12 @@ function loadVoices(){
     if(!r.ok)return;
     var sel=$('bvs-voice'),cur=sel.value;sel.innerHTML='';
     r.voices.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=v.name;sel.appendChild(o);});
-    sel.value=cur;
+    sel.value=cur;renderVoiceCards();
   }).catch(function(){});
 }
 function playB64(b64){
-  var p=$('bvs-player');p.src='data:audio/mpeg;base64,'+b64;p.style.display='block';p.play();
-  var d=$('bvs-download');d.href=p.src;d.style.display='inline-block';
+  var p=$('bvs-player');p.src='data:audio/mpeg;base64,'+b64;$('playerBar').style.display='flex';p.play();
+  $('bvs-download').href=p.src;
 }
 function loadHistory(){
   api('/api/history').then(function(r){renderHistory(r.history||[])}).catch(function(){});
@@ -111,7 +247,7 @@ function renderHistory(items){
     var row=document.createElement('div');row.className='hist';
     var play=document.createElement('button');play.className='play';play.textContent='▶';
     play.onclick=function(){api('/api/history/play',{method:'POST',body:JSON.stringify({path:it.path})}).then(function(r){if(r.ok)playB64(r.audio_b64);else setStatus(r.error||'চালানো যায়নি','err','error');});};
-    var lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=(it.language||'')+' · '+(it.text||'');
+    var lbl=document.createElement('span');lbl.className='lbl2';lbl.textContent=(it.language||'')+' · '+(it.text||'');
     var del=document.createElement('button');del.className='del';del.textContent='✕';del.title='মুছে ফেলুন';
     del.onclick=function(){if(!confirm('এই ভয়েসটা মুছে ফেলবেন?'))return;
       api('/api/history/delete',{method:'POST',body:JSON.stringify({path:it.path})}).then(function(r){renderHistory(r.history||[]);});};
@@ -124,12 +260,13 @@ $('bvs-generate').onclick=function(){
   var btn=$('bvs-generate');btn.disabled=true;
   setStatus('ভয়েস তৈরি হচ্ছে… একটু অপেক্ষা করুন।','busy','busy');
   api('/api/generate',{method:'POST',body:JSON.stringify({
-    voice:$('bvs-voice').value,language:$('bvs-language').value,text:text,speed:1.0,
+    voice:$('bvs-voice').value,language:$('bvs-language').value,text:text,
+    speed:Number($('bvs-speed').value),
     auto_translate:$('bvs-autotranslate').checked})})
   .then(function(r){
     btn.disabled=false;
     if(!r.ok){setStatus(r.error||'ভয়েস তৈরি হয়নি।','err','error');return;}
-    if(r.translated_text){$('bvs-script').value=r.translated_text;}
+    if(r.translated_text){$('bvs-script').value=r.translated_text;$('bvs-script').oninput();}
     if(r.audio_b64)playB64(r.audio_b64);
     setStatus('✅ ভয়েস তৈরি হয়েছে।','ok','done');
     if(r.history)renderHistory(r.history);else loadHistory();
