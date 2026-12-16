@@ -453,7 +453,11 @@ function setUiLang(lang){try{localStorage.setItem('bvs-lang',lang);}catch(e){}
 <script>
 (function(){var blob=null,ext='webm',rec=null,chunks=[];
 var M=document.getElementById('addVoiceModal');
-document.getElementById('addVoiceBtn').addEventListener('click',function(){M.style.display='flex';});
+document.getElementById('addVoiceBtn').addEventListener('click',function(){M.style.display='flex';
+ var st=document.getElementById('avStatus');st.textContent='⏳ PC অ্যাপ আছে কিনা দেখছি…';
+ fetch(BASE+'/api/status').then(function(x){return x.json()}).then(function(){st.textContent='✅ PC অ্যাপ সংযুক্ত — ক্লোন তৈরি করতে পারবেন';})
+ .catch(function(){st.innerHTML='ℹ️ আপনার PC-তে ডেস্কটপ অ্যাপ চালু নেই, তাই এখন ক্লোন তৈরি হবে না। ক্লোন ভয়েসের জন্য Munajat Bangla Voice Studio ডেস্কটপ অ্যাপ লাগবে — <a href="https://shop.bulbulhub.com" target="_blank" style="color:#ffd873">shop.bulbulhub.com</a> থেকে নিন। ততক্ষণ ফ্রি ওয়েব ভয়েস দিয়ে বাংলা + English ভয়েস তৈরি করতে পারবেন।';});
+});
 document.getElementById('avFile').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;blob=f;ext=(f.name.split('.').pop()||'wav');document.getElementById('avChosen').textContent='📁 '+f.name;});
 document.getElementById('avRec').addEventListener('click',async function(){
  if(rec&&rec.state==='recording'){rec.stop();this.textContent='🔴 রেকর্ড শুরু';return;}
