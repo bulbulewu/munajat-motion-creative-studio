@@ -124,6 +124,11 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
 
   <div id="genPanel">
     <div class="panel">
+      <div class="lbl">⚙️ ভয়েস তৈরির মাধ্যম</div>
+      <select id="bvs-mode" style="width:100%;background:linear-gradient(180deg,#d9fbe4,#6ff59a 55%,#22c55e);color:#06351a;border:1.5px solid #16a34a;border-radius:14px;padding:13px 16px;font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:12px">
+        <option value="pc">🖥️ PC অ্যাপ — ক্লোনসহ সব ভয়েস (PC-তে অ্যাপ চালু থাকতে হবে)</option>
+        <option value="web">🌐 ফ্রি ওয়েব ভয়েস — বাংলা + English (মডেল/অ্যাপ ডাউনলোড লাগবে না)</option>
+      </select>
       <div class="langvoice-head">
         <div class="langbox">
           <div class="lbl">🌐 ভাষা নির্বাচন করুন</div>
@@ -172,9 +177,10 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
     </div>
   </div>
 
-  <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইস থেকে ভয়েস তৈরি হবে না।</p>
+  <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইসে ক্লোন ভয়েস হবে না — তবে উপরে “ফ্রি ওয়েব ভয়েস” বেছে নিলে যেকোনো ডিভাইস থেকে বাংলা ও English ভয়েস তৈরি করা যাবে, কোনো মডেল ডাউনলোড ছাড়াই।</p>
   <div class="footer">Developer by <b>Munajat International</b></div>
 </div>
+<script src="../js/tts.js"></script>
 <script>
 var BASE='http://127.0.0.1:8777';
 var $=function(id){return document.getElementById(id)};
@@ -198,7 +204,8 @@ function notConnected(){
   var b=$('connBadge');b.textContent='● PC অ্যাপ বন্ধ';b.className='badge off';
   var box=$('connBox');box.className='connline warn';
   box.innerHTML='⚠️ PC-তে অ্যাপ চালু করুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat) <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
-  setStatus('PC অ্যাপ পাওয়া যাচ্ছে না।','err','error');
+  if($('bvs-mode').value!=='web'){$('bvs-mode').value='web';applyMode();}
+  setStatus('PC অ্যাপ পাওয়া যাচ্ছে না — ফ্রি ওয়েব ভয়েস চালু করা হয়েছে, বাংলা ও English তৈরি করতে পারবেন।','busy','idle');
 }
 function checkConn(){
   var b=$('connBadge');b.textContent='● খুঁজছি…';b.className='badge';
@@ -268,11 +275,47 @@ function renderHistory(items){
     row.appendChild(play);row.appendChild(lbl);row.appendChild(del);box.appendChild(row);
   });
 }
+var WEB_VOICES=[
+ ['bn-BD-PradeepNeural|+0Hz','🇧🇩 বাংলাদেশি পুরুষ (ওয়েব)'],
+ ['bn-BD-NabanitaNeural|+0Hz','🇧🇩 বাংলাদেশি মহিলা (ওয়েব)'],
+ ['bn-BD-NabanitaNeural|+90Hz','🧒 বাচ্চা ছেলে (ওয়েব)'],
+ ['bn-BD-NabanitaNeural|+120Hz','👧 বাচ্চা মেয়ে (ওয়েব)'],
+ ['bn-BD-PradeepNeural|-45Hz','👴 মুরুব্বি পুরুষ (ওয়েব)'],
+ ['bn-BD-NabanitaNeural|-35Hz','👵 মুরুব্বি মহিলা (ওয়েব)'],
+ ['en-US-GuyNeural|+0Hz','English পুরুষ (ওয়েব)'],
+ ['en-US-AriaNeural|+0Hz','English মহিলা (ওয়েব)']];
+var pcVoicesHTML='';
+function applyMode(){
+  var web=$('bvs-mode').value==='web',sel=$('bvs-voice');
+  if(web){ if(!pcVoicesHTML)pcVoicesHTML=sel.innerHTML;
+    sel.innerHTML=WEB_VOICES.map(function(v){return '<option value="'+v[0]+'">'+v[1]+'</option>'}).join('');
+    setStatus('🌐 ফ্রি ওয়েব ভয়েস: বাংলা ও English চলবে, মডেল ডাউনলোড লাগবে না। ক্লোন ভয়েসের জন্য PC অ্যাপ মাধ্যম বাছুন।','busy','idle');
+  } else if(pcVoicesHTML){ sel.innerHTML=pcVoicesHTML; loadVoices(); }
+}
+$('bvs-mode').onchange=applyMode;
+function blobToB64(blob){return new Promise(function(res,rej){var r=new FileReader();
+  r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=rej;r.readAsDataURL(blob);});}
+function generateWeb(text,btn){
+  var lang=$('bvs-language').value;
+  if(lang!=='bn'&&lang!=='en'){btn.disabled=false;
+    setStatus('ফ্রি ওয়েব ভয়েসে শুধু বাংলা ও English চলবে — ভাষা বদলে আবার চেষ্টা করুন, অথবা PC অ্যাপ মাধ্যম বাছুন।','err','error');return;}
+  var parts=$('bvs-voice').value.split('|');
+  if(lang==='en'&&parts[0].indexOf('en-')!==0)parts=['en-US-GuyNeural','+0Hz'];
+  if(lang==='bn'&&parts[0].indexOf('bn-')!==0)parts=['bn-BD-PradeepNeural','+0Hz'];
+  MunajatTTS.speakTextWithFallback({text:text,voice:parts[0],pitch:parts[1],
+    browserRate:Number($('bvs-speed').value)})
+  .then(function(r){btn.disabled=false;
+    if(r.blob){blobToB64(r.blob).then(function(b64){playB64(b64);
+      setStatus('✅ ফ্রি ওয়েব ভয়েস তৈরি হয়েছে — MP3/WAV সেভ করতে পারবেন।','ok','done');});}
+    else setStatus(r.message||'ওয়েব ভয়েস চলল না।',r.ok?'busy':'err',r.ok?'done':'error');
+  }).catch(function(e){btn.disabled=false;setStatus('ওয়েব ভয়েস চলল না: '+e.message,'err','error');});
+}
 $('bvs-generate').onclick=function(){
   var text=$('bvs-script').value.trim();
   if(!text){setStatus('আগে লেখা লিখুন।','err','error');return;}
   var btn=$('bvs-generate');btn.disabled=true;
   setStatus('ভয়েস তৈরি হচ্ছে… একটু অপেক্ষা করুন।','busy','busy');
+  if($('bvs-mode').value==='web'){generateWeb(text,btn);return;}
   api('/api/generate',{method:'POST',body:JSON.stringify({
     voice:$('bvs-voice').value,language:$('bvs-language').value,text:text,
     speed:Number($('bvs-speed').value),
