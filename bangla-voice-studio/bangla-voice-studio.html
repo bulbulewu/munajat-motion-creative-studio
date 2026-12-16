@@ -295,6 +295,19 @@ function applyMode(){
 $('bvs-mode').onchange=applyMode;
 function blobToB64(blob){return new Promise(function(res,rej){var r=new FileReader();
   r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=rej;r.readAsDataURL(blob);});}
+function googleTtsPlay(text,lang){
+  var chunks=text.match(/[^।.!?\n]+[।.!?]?/g)||[text],urls=[];
+  chunks.forEach(function(c){c=c.trim();while(c.length>180){urls.push(c.slice(0,180));c=c.slice(180);}if(c)urls.push(c);});
+  urls=urls.map(function(c){return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+lang+'&q='+encodeURIComponent(c);});
+  return new Promise(function(res,rej){
+    var i=0,p=$('bvs-player');$('playerBar').style.display='flex';
+    $('bvs-download').href=urls[0];
+    function next(){ if(i>=urls.length){res();return;}
+      p.src=urls[i++];p.onended=next;p.onerror=function(){rej(new Error('google tts'));};
+      p.play().catch(rej); }
+    next();
+  });
+}
 function generateWeb(text,btn){
   var lang=$('bvs-language').value;
   if(lang!=='bn'&&lang!=='en'){btn.disabled=false;
@@ -302,13 +315,24 @@ function generateWeb(text,btn){
   var parts=$('bvs-voice').value.split('|');
   if(lang==='en'&&parts[0].indexOf('en-')!==0)parts=['en-US-GuyNeural','+0Hz'];
   if(lang==='bn'&&parts[0].indexOf('bn-')!==0)parts=['bn-BD-PradeepNeural','+0Hz'];
-  MunajatTTS.speakTextWithFallback({text:text,voice:parts[0],pitch:parts[1],
-    browserRate:Number($('bvs-speed').value)})
-  .then(function(r){btn.disabled=false;
-    if(r.blob){blobToB64(r.blob).then(function(b64){playB64(b64);
-      setStatus('✅ ফ্রি ওয়েব ভয়েস তৈরি হয়েছে — MP3/WAV সেভ করতে পারবেন।','ok','done');});}
-    else setStatus(r.message||'ওয়েব ভয়েস চলল না।',r.ok?'busy':'err',r.ok?'done':'error');
-  }).catch(function(e){btn.disabled=false;setStatus('ওয়েব ভয়েস চলল না: '+e.message,'err','error');});
+  /* fallback chain: 1 Edge (MP3 file) -> 2 Google Translate voice -> 3 browser voice */
+  MunajatTTS.edgeTtsMp3({text:text,voice:parts[0],pitch:parts[1],speed:Number($('bvs-speed').value)})
+  .then(function(blob){btn.disabled=false;
+    return blobToB64(blob).then(function(b64){playB64(b64);
+      setStatus('✅ ফ্রি ওয়েব ভয়েস তৈরি হয়েছে (১ম সার্ভিস) — MP3/WAV সেভ করতে পারবেন।','ok','done');});})
+  .catch(function(){
+    setStatus('১ম সার্ভিসে সংযোগ হয়নি — ২য় সার্ভিসে চেষ্টা হচ্ছে…','busy','busy');
+    return googleTtsPlay(text,lang).then(function(){btn.disabled=false;
+      setStatus('✅ ২য় সার্ভিসে ভয়েস শোনা গেছে। MP3 লিংক থেকে সেভ করা যাবে, WAV হবে না।','ok','done');});
+  })
+  .catch(function(){
+    setStatus('২য় সার্ভিসও চলল না — ব্রাউজারের নিজের ভয়েসে শোনাচ্ছি…','busy','busy');
+    return MunajatTTS.speakWithBestBrowserVoice(text,Number($('bvs-speed').value),1)
+      .then(function(info){btn.disabled=false;
+        setStatus('🔊 ব্রাউজার ভয়েসে শোনা গেছে ('+info.voiceName+') — এতে ফাইল সেভ হয় না।','busy','done');});
+  })
+  .catch(function(e){btn.disabled=false;
+    setStatus('কোনো ফ্রি সার্ভিসই এখন সংযোগ দিচ্ছে না — একটু পরে আবার চেষ্টা করুন, অথবা PC অ্যাপ মাধ্যম ব্যবহার করুন।','err','error');});
 }
 $('bvs-generate').onclick=function(){
   var text=$('bvs-script').value.trim();
