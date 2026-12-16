@@ -13,17 +13,28 @@
      counts the real product and shows it honestly. */
   function C(name, cat, o) {
     o = o || {};
-    return {
+    var out = {
       name: name, cat: cat,
       outfit: o.outfit || 'panjabi-topi', age: o.age || 'adult',
       skinKey: o.skin || 'medium', hair: o.hair || 'short',
       beard: !!o.beard, glasses: !!o.glasses, cap: !!o.cap,
       kind: o.kind || 'human', color: o.color || '#0d9488',
-      scale: o.age === 'child' ? 0.68 : (o.kind && o.kind !== 'human' ? 0.9 : 1)
+      scale: o.scale != null ? o.scale
+        : o.age === 'child' ? 0.68 : (o.kind && o.kind !== 'human' ? 0.9 : 1)
     };
+    /* Phase 36 optional fields (only present when set) */
+    if (o.ageStage != null) out.ageStage = o.ageStage;
+    if (o.accessories) out.accessories = o.accessories;
+    if (o.position) out.position = o.position;
+    if (o.handItem) out.handItem = o.handItem;
+    if (o.color2) out.color2 = o.color2;
+    if (o.hairColor) out.hairColor = o.hairColor;
+    return out;
   }
   var CATEGORIES = ['পরিবার', 'বাচ্চা', 'বয়স্ক', 'গ্রামের মানুষ', 'পেশা', 'স্কুল',
-    'হাসপাতাল', 'শহর', 'ইতিহাস', 'ধর্মীয়', 'রূপকথা', 'বিজ্ঞান', 'ভৌতিক', 'পশুপাখি', 'English'];
+    'হাসপাতাল', 'শহর', 'ইতিহাস', 'ধর্মীয়', 'রূপকথা', 'বিজ্ঞান', 'ভৌতিক', 'পশুপাখি', 'English',
+    /* Phase 36 folders */
+    'বোরকা ও নিকাব', 'রূপকথা ও ভূত', 'ইতিহাস ও মুক্তিযুদ্ধ', 'খেলোয়াড়', 'বিয়ে', 'পেশা-২'];
   var CHARACTERS = [
     /* পরিবার */
     C('বাবা রফিক', 'পরিবার', { outfit: 'panjabi-topi', color: '#0d9488' }),
@@ -120,7 +131,90 @@
     C('Mrs. Rahman', 'English', { outfit: 'hijab', color: '#7c3aed' }),
     C('Teacher Emma', 'English', { outfit: 'salwar-kameez', hair: 'long', skin: 'light', color: '#2563eb' }),
     C('Student Sam', 'English', { outfit: 'school-uniform', age: 'child', color: '#f8fafc' }),
-    C('Doctor John', 'English', { outfit: 'doctor-coat', skin: 'light', color: '#334155' })
+    C('Doctor John', 'English', { outfit: 'doctor-coat', skin: 'light', color: '#334155' }),
+    /* ===== Phase 36 archetypes (all ids draw in the shared engine) ===== */
+    /* হাসপাতাল (আরও) */
+    C('সার্জন ডাক্তার', 'হাসপাতাল', { outfit: 'surgeon', color: '#0d9488' }),
+    C('নার্স সিস্টার', 'হাসপাতাল', { outfit: 'nurse', hair: 'bun', color: '#f8fafc' }),
+    C('হিজাবি নার্স', 'হাসপাতাল', { outfit: 'hijab', color: '#f8fafc', accessories: { bagType: 'doctor' } }),
+    C('রোগী (বিছানায়)', 'হাসপাতাল', { outfit: 'patient', skin: 'light', color: '#dbeafe', position: 'lie-bed' }),
+    C('রোগী (বসা)', 'হাসপাতাল', { outfit: 'patient', color: '#dbeafe', position: 'sit-bed' }),
+    C('বয়স্ক রোগী', 'হাসপাতাল', { outfit: 'patient', age: 'elder', ageStage: 6, hair: 'grey', color: '#e0e7ff', position: 'lie-bed' }),
+    C('শিশু রোগী', 'হাসপাতাল', { outfit: 'patient', age: 'child', ageStage: 1, color: '#fce7f3', position: 'lie-bed' }),
+    C('অ্যাম্বুলেন্স ড্রাইভার', 'হাসপাতাল', { outfit: 'shirt-pants', cap: true, color: '#dc2626' }),
+    C('ফার্মাসিস্ট', 'হাসপাতাল', { outfit: 'doctor-coat', glasses: true, color: '#16a34a' }),
+    /* বোরকা ও নিকাব */
+    C('নিকাব পরা মহিলা', 'বোরকা ও নিকাব', { outfit: 'burqa-niqab', color: '#1e293b' }),
+    C('নিকাব পরা ছাত্রী', 'বোরকা ও নিকাব', { outfit: 'burqa-niqab', color: '#334155', accessories: { bagType: 'college' } }),
+    C('কালো বোরকা', 'বোরকা ও নিকাব', { outfit: 'burqa', color: '#111827' }),
+    C('নীল বোরকা', 'বোরকা ও নিকাব', { outfit: 'burqa', color: '#1e3a5f' }),
+    C('বোরকা পরা মা', 'বোরকা ও নিকাব', { outfit: 'burqa', color: '#4c1d95', accessories: { bagType: 'hand', bangles: true } }),
+    C('বয়স্কা নিকাবি', 'বোরকা ও নিকাব', { outfit: 'burqa-niqab', age: 'elder', ageStage: 6, color: '#374151' }),
+    /* রূপকথা ও ভূত */
+    C('রাজা মশাই', 'রূপকথা ও ভূত', { outfit: 'king', beard: true, color: '#b91c1c' }),
+    C('রানী মা', 'রূপকথা ও ভূত', { outfit: 'queen', hair: 'bun', color: '#db2777' }),
+    C('রাজকন্যা ফুল', 'রূপকথা ও ভূত', { outfit: 'princess', hair: 'long', color: '#f472b6' }),
+    C('পরী রানী', 'রূপকথা ও ভূত', { outfit: 'fairy', hair: 'long', skin: 'light', color: '#bae6fd' }),
+    C('জাদুকর দাদু', 'রূপকথা ও ভূত', { outfit: 'wizard', age: 'elder', ageStage: 6, beard: true, color: '#4c1d95' }),
+    C('পেতনি', 'রূপকথা ও ভূত', { kind: 'petni', color: '#f8fafc', scale: 1 }),
+    C('মেছো ভূত', 'রূপকথা ও ভূত', { kind: 'mecho-ghost', color: '#e0f2fe', scale: 1 }),
+    C('পুকুরের ভূত', 'রূপকথা ও ভূত', { kind: 'pukur-ghost', color: '#cffafe', scale: 1 }),
+    C('গেছো ভূত', 'রূপকথা ও ভূত', { kind: 'gecho-ghost', color: '#dcfce7', scale: 1 }),
+    C('বাড়ির ভূত', 'রূপকথা ও ভূত', { kind: 'bari-ghost', color: '#e2e8f0', scale: 1 }),
+    C('বাচ্চা ভূত', 'রূপকথা ও ভূত', { kind: 'bachcha-ghost', color: '#fdf2f8', scale: 1 }),
+    C('শ্মশানের ভূত', 'রূপকথা ও ভূত', { kind: 'shoshan-ghost', color: '#e7e5e4', scale: 1 }),
+    C('কঙ্কাল', 'রূপকথা ও ভূত', { kind: 'kankal', color: '#f5f5f4', scale: 1 }),
+    C('ব্রহ্মদৈত্য', 'রূপকথা ও ভূত', { kind: 'brahmaditya', color: '#fef3c7', scale: 1.05 }),
+    /* ইতিহাস ও মুক্তিযুদ্ধ */
+    C('মুক্তিযোদ্ধা', 'ইতিহাস ও মুক্তিযুদ্ধ', { outfit: 'freedom-fighter', skin: 'warm', color: '#365314' }),
+    C('তরুণ মুক্তিযোদ্ধা', 'ইতিহাস ও মুক্তিযুদ্ধ', { outfit: 'freedom-fighter', ageStage: 3, color: '#f8fafc' }),
+    C('গোয়েন্দা', 'ইতিহাস ও মুক্তিযুদ্ধ', { outfit: 'detective', color: '#57534e' }),
+    C('নবাবজাদা', 'ইতিহাস ও মুক্তিযুদ্ধ', { outfit: 'king', color: '#7c2d12' }),
+    /* খেলোয়াড় */
+    C('ক্রিকেটার', 'খেলোয়াড়', { outfit: 'player', color: '#16a34a' }),
+    C('ফুটবলার', 'খেলোয়াড়', { outfit: 'player', color: '#dc2626' }),
+    C('ছোট খেলোয়াড়', 'খেলোয়াড়', { outfit: 'player', age: 'child', ageStage: 2, color: '#2563eb' }),
+    C('মহিলা খেলোয়াড়', 'খেলোয়াড়', { outfit: 'player', hair: 'ponytail', color: '#db2777' }),
+    /* বিয়ে */
+    C('বর', 'বিয়ে', { outfit: 'bor-pagri', color: '#fef3c7' }),
+    C('কনে', 'বিয়ে', { outfit: 'kone-lal-shari', hair: 'bun', color: '#dc2626', accessories: { bangles: true } }),
+    C('বরের বন্ধু', 'বিয়ে', { outfit: 'panjabi', color: '#2563eb' }),
+    C('কনের বান্ধবী', 'বিয়ে', { outfit: 'sari', hair: 'long', color: '#f59e0b', accessories: { bangles: true } }),
+    C('কাজী সাহেব', 'বিয়ে', { outfit: 'panjabi-topi', beard: true, glasses: true, color: '#f8fafc' }),
+    C('ঘটক', 'বিয়ে', { outfit: 'panjabi', age: 'elder', ageStage: 5, glasses: true, color: '#92400e' }),
+    /* পেশা-২ */
+    C('পাইলট', 'পেশা-২', { outfit: 'pilot', color: '#f8fafc' }),
+    C('ফায়ার সার্ভিস কর্মী', 'পেশা-২', { outfit: 'firefighter', color: '#292524' }),
+    C('ট্রাফিক পুলিশ', 'পেশা-২', { outfit: 'traffic-police', color: '#f8fafc' }),
+    C('পুলিশ কনস্টেবল', 'পেশা-২', { outfit: 'police', color: '#1e3a5f' }),
+    C('ডাকপিয়ন', 'পেশা-২', { outfit: 'postman', color: '#0e7490', accessories: { bagType: 'postman' } }),
+    C('রাখাল ছেলে', 'পেশা-২', { outfit: 'rakhal', age: 'child', ageStage: 2, skin: 'warm', color: '#f8fafc' }),
+    C('গাছি', 'পেশা-২', { outfit: 'gachi', skin: 'warm', color: '#e7e5e4' }),
+    C('মুয়াজ্জিন সাহেব', 'পেশা-২', { outfit: 'muazzin', beard: true, color: '#ecfdf5' }),
+    C('হাফেজ সাহেব', 'পেশা-২', { outfit: 'hafez', color: '#ffffff' }),
+    C('ছোট হাফেজ', 'পেশা-২', { outfit: 'hafez', age: 'child', ageStage: 2, color: '#ffffff' }),
+    C('অফিস কর্মী', 'পেশা-২', { outfit: 'shirt-pants', color: '#334155', accessories: { bagType: 'office' }, position: 'desk' }),
+    C('স্কুলের ছাত্র (ব্যাগসহ)', 'পেশা-২', { outfit: 'school-uniform', age: 'child', ageStage: 2, color: '#f8fafc', accessories: { bagType: 'school' } }),
+    C('কলেজ ছাত্রী (ব্যাগসহ)', 'পেশা-২', { outfit: 'salwar-kameez', hair: 'long', color: '#7c3aed', accessories: { bagType: 'college' } }),
+    C('বাজারের ক্রেতা', 'পেশা-২', { outfit: 'panjabi', color: '#0f766e', accessories: { bagType: 'bazar' } }),
+    /* বয়সের ধাপ (একই মুখ, বয়স বদলায়) */
+    C('শিশু (০ ধাপ)', 'বাচ্চা', { outfit: 'tshirt-pants', age: 'child', ageStage: 0, color: '#38bdf8' }),
+    C('কিশোর (২ ধাপ)', 'বাচ্চা', { outfit: 'tshirt-pants', ageStage: 2, color: '#22c55e' }),
+    C('তরুণ (৩ ধাপ)', 'শহর', { outfit: 'shirt-pants', ageStage: 3, color: '#2563eb' }),
+    C('মধ্যবয়সী (৫ ধাপ)', 'পরিবার', { outfit: 'panjabi-topi', ageStage: 5, beard: true, color: '#0d9488' }),
+    C('অনেক বয়স্ক (৭ ধাপ)', 'বয়স্ক', { outfit: 'panjabi-topi', age: 'elder', ageStage: 7, beard: true, glasses: true, color: '#f1f5f9' }),
+    /* পশুপাখি (আরও) */
+    C('শিয়াল', 'পশুপাখি', { kind: 'shiyal', color: '#ea580c', scale: 0.95 }),
+    C('সিংহ', 'পশুপাখি', { kind: 'singho', color: '#f59e0b', scale: 1.05 }),
+    C('খরগোশ', 'পশুপাখি', { kind: 'khorgosh', color: '#f8fafc', scale: 0.85 }),
+    C('বানর', 'পশুপাখি', { kind: 'banr', color: '#92400e', scale: 0.95 }),
+    C('কচ্ছপ', 'পশুপাখি', { kind: 'kochchop', color: '#65a30d', scale: 0.95 }),
+    C('কুমির', 'পশুপাখি', { kind: 'kumir', color: '#16a34a', scale: 1 }),
+    C('ভালুক', 'পশুপাখি', { kind: 'valluk', color: '#78350f', scale: 1.05 }),
+    C('ইঁদুর', 'পশুপাখি', { kind: 'idur', color: '#94a3b8', scale: 0.75 }),
+    C('বাঘ', 'পশুপাখি', { kind: 'bagh', color: '#f59e0b', scale: 1.05 }),
+    C('কাক', 'পশুপাখি', { kind: 'kak', color: '#1f2937', scale: 0.85 }),
+    C('হাতি', 'পশুপাখি', { kind: 'hati', color: '#94a3b8', scale: 1.15 })
   ];
 
   /* ---------- script languages / dialects ---------- */
@@ -455,9 +549,36 @@
     }
   ];
 
+  /* Phase 36: honest counts computed from the real data */
+  var COUNTS = (function () {
+    var byCategory = {};
+    CATEGORIES.forEach(function (c) { byCategory[c] = 0; });
+    CHARACTERS.forEach(function (c) {
+      byCategory[c.cat] = (byCategory[c.cat] || 0) + 1;
+    });
+    return {
+      characters: CHARACTERS.length,
+      categories: CATEGORIES.length,
+      byCategory: byCategory,
+      humans: CHARACTERS.filter(function (c) { return c.kind === 'human'; }).length,
+      animals: CHARACTERS.filter(function (c) {
+        return ['cat', 'dog', 'bird', 'cow', 'goat', 'fish', 'shiyal', 'singho',
+          'khorgosh', 'banr', 'kochchop', 'kumir', 'valluk', 'idur', 'bagh',
+          'kak', 'hati'].indexOf(c.kind) >= 0;
+      }).length,
+      ghosts: CHARACTERS.filter(function (c) {
+        return ['petni', 'mecho-ghost', 'pukur-ghost', 'gecho-ghost', 'bari-ghost',
+          'bachcha-ghost', 'shoshan-ghost', 'kankal', 'brahmaditya']
+          .indexOf(c.kind) >= 0;
+      }).length,
+      stories: STORIES.length
+    };
+  })();
+
   global.CS2Data = {
     CATEGORIES: CATEGORIES,
     CHARACTERS: CHARACTERS,
+    COUNTS: COUNTS,
     DIALECTS: DIALECTS,
     BGM: BGM,
     SFX: SFX,

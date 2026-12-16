@@ -1,10 +1,10 @@
-/* Munajat Motion Video Studio — service worker (Phase 35).
+/* Munajat Motion Video Studio — service worker (Phase 36).
    Offline shell for the Home dashboard only: precaches the small core
    assets, network-first for pages, cache-first + background refresh for
    static assets. Never caches API calls, non-GET requests, cross-origin
    responses, or video files. Bump CACHE on every release. */
 'use strict';
-var CACHE = 'munajat-pwa-v1.1.7-phase35';
+var CACHE = 'munajat-pwa-v1.1.8-phase36';
 var CORE = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ var CORE = [
   './js/home.js',
   './js/phase34-tools.js',
   './js/phase35-tools.js',
+  './js/phase36-tools.js',
   './cartoon-studio-2/cs2-data.js',
   './motionz-pro/motionz-pro.html',
   './motionz-pro/motionz-pro.js',

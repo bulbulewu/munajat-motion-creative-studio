@@ -13,6 +13,7 @@
   var DATA = window.CS2Data;
   var P34 = window.MunajatP34;
   var P35 = window.MunajatP35;
+  var P36 = window.MunajatP36; /* Phase 36 shared story/UI tools */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -89,6 +90,8 @@
       /* Phase 35: cinema overlays (preview+render) + safe-zone (preview only) */
       cinema: { letterbox: false, grain: false, vignette: false, leak: false, intensity: 60 },
       safeZone: { on: false, platform: 'reels' },
+      /* Phase 36: layers/alignment/split/audio state (old projects gain defaults on load) */
+      p36: P36 ? P36.defaultP36() : {},
       render: { format: '9:16', res: '1080', fps: '30' },
       thumb: { size: '1280x720', bgMode: 'scene', bgColor: '#7c3aed', sceneIdx: 0,
         text1: '', text2: '', highlight: '', template: 'bold-bottom',
@@ -136,6 +139,7 @@
       var base = defaultProject(data.name);
       Object.keys(base).forEach(function (k) { if (data[k] === undefined) data[k] = base[k]; });
       if (!data.wordCaption || typeof data.wordCaption !== 'object') data.wordCaption = base.wordCaption;
+      if (P36) P36.normalizeProject(data);
       ['cinema', 'safeZone'].forEach(function (k) {
         if (!data[k] || typeof data[k] !== 'object') data[k] = base[k];
         else Object.keys(base[k]).forEach(function (sub) {
@@ -266,6 +270,124 @@
     });
   }
 
+
+  /* ================= Phase 36 adapter + mounts ================= */
+  var P36_STEP_ORDER = ['home', 'characters', 'story', 'voice', 'edit', 'render', 'thumbseo', 'motion'];
+  var p36UIs = {};
+  var p36AdapterObj = null;
+  function p36Status(msg, kind) {
+    var ids = { home: 'globalStatus', characters: 'charStatus', story: 'scriptStatus',
+      voice: 'voiceStatus', edit: 'editStatus', render: 'renderStatus',
+      thumbseo: 'thumbStatus', motion: 'motionStatus' };
+    setStatus(ids[currentStep] || 'globalStatus', msg, kind);
+  }
+  function p36CurrentSceneIdx() {
+    if (!P || !P.scenes.length) return 0;
+    var t = Math.max(0, player.t - introDur()), acc = 0;
+    for (var i = 0; i < P.scenes.length; i++) {
+      acc += P.scenes[i].duration || 4;
+      if (t < acc) return i;
+    }
+    return P.scenes.length - 1;
+  }
+  function p36Adapter() {
+    if (p36AdapterObj) return p36AdapterObj;
+    p36AdapterObj = {
+      app: 'cs2',
+      getProject: function () { return P; },
+      save: function () { autosave(); },
+      rerenderScenes: function () { renderSceneList(); drawEditFrame(player.t); refreshP36UIs(); },
+      draw: function () { drawEditFrame(player.t); },
+      status: p36Status,
+      getScript: function () { return P ? P.script : ''; },
+      setScript: function (text) {
+        P.script = text;
+        $('scriptText').value = text;
+        autosave(); refreshP36UIs();
+      },
+      getVoiceBlob: function () { return voiceBlob; },
+      setVoiceBlob: function (blob, label) { setVoiceBlob(blob, label); refreshP36UIs(); },
+      voiceAudioEl: function () { return $('voiceAudio'); },
+      gotoStep: gotoStep,
+      currentSceneIdx: p36CurrentSceneIdx,
+      addToCast: function (ch) {
+        var c = normalizeCastChar(clone(ch));
+        var i = P.cast.findIndex(function (x) { return x.name === c.name; });
+        if (i >= 0) P.cast[i] = c; else P.cast.push(c);
+        autosave(); renderCast();
+        setStatus('charStatus', '✅ “' + c.name + '” কাস্টে যোগ হয়েছে।', 'ok');
+        return true;
+      },
+      addToScene: function (ch) {
+        if (!P.scenes.length) {
+          setStatus('charStatus', 'আগে দৃশ্য বানান, তারপর চরিত্র দৃশ্যে যোগ করুন।', 'err');
+          return false;
+        }
+        var sc = P.scenes[p36CurrentSceneIdx()];
+        if ((sc.characters || []).length >= 5) {
+          setStatus('charStatus', 'এক দৃশ্যে সর্বোচ্চ ৫টি চরিত্র।', 'err');
+          return false;
+        }
+        var c = normalizeCastChar(clone(ch));
+        c.expression = 'neutral'; c.action = 'idle'; c.pose = 'stand';
+        c.position = c.position || 'stand';
+        c.x = 0.2 + sc.characters.length * 0.16;
+        sc.characters.push(c);
+        autosave(); renderSceneList(); drawEditFrame(player.t);
+        setStatus('charStatus', '✅ “' + c.name + '” বর্তমান দৃশ্যে যোগ হয়েছে।', 'ok');
+        return true;
+      },
+      setCustChar: function (ch) {
+        setCustChar(ch);
+        $('custName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      canvasEl: function () { return $('editCanvas'); },
+      listEl: function () { return $('sceneList'); },
+      cardEl: function () { return $('sceneList').closest('.card'); },
+      renderAnchorEl: function () { return $('btnRender'); },
+      gotoPreview: function () { gotoStep('edit'); },
+      doRender: function () { renderMainVideo(); },
+      onVoiceReady: function () {
+        refreshP36UIs();
+        gotoStep('edit');
+        setStatus('editStatus', '✅ ভয়েস তৈরি — প্রিভিউ চালিয়ে দেখুন, তারপর Render ধাপে যান।', 'ok');
+      }
+    };
+    return p36AdapterObj;
+  }
+  function refreshP36UIs() {
+    if (!P36 || !P) return;
+    P36.normalizeProject(P);
+    Object.keys(p36UIs).forEach(function (k) {
+      if (p36UIs[k] && p36UIs[k].refresh) p36UIs[k].refresh();
+    });
+    var eff = P36.effectiveMusicId(P);
+    var bgm = $('bgmSelect');
+    if (bgm && eff && bgm.value !== eff
+        && bgm.querySelector('option[value="' + eff + '"]')) bgm.value = eff;
+    var done = {
+      characters: P.cast.length > 0,
+      story: P.scenes.length > 0,
+      voice: !!voiceBlob,
+      edit: !!(P.p36 && P.p36.previewed)
+    };
+    P36.highlightNext(P36_STEP_ORDER, currentStep, done);
+  }
+  function mountP36UIs() {
+    if (!P36) return;
+    var ad = p36Adapter();
+    if (!p36UIs.flow && $('p36FlowBar')) p36UIs.flow = P36.mountFlowBar($('p36FlowBar'), ad);
+    if (!p36UIs.story && $('p36StoryTools')) p36UIs.story = P36.mountStoryTools($('p36StoryTools'), ad);
+    if (!p36UIs.voice && $('p36VoiceTools')) p36UIs.voice = P36.mountVoiceTools($('p36VoiceTools'), ad);
+    if (!p36UIs.edit && $('p36EditTools')) p36UIs.edit = P36.mountEditTools($('p36EditTools'), ad);
+    if (!p36UIs.folders && $('p36CharFolders')) p36UIs.folders = P36.mountCharacterFolders($('p36CharFolders'), ad);
+    if ($('scriptText')) P36.attachDrop($('scriptText'), function (text) {
+      $('scriptText').value = P36.cleanAiAnswer(text);
+      readStoryForm(); autosave(); refreshP36UIs();
+      setStatus('scriptStatus', '✅ ফাইল থেকে স্ক্রিপ্ট নেওয়া হয়েছে — যাচাই করে দৃশ্য বানান।', 'ok');
+    });
+  }
+
   /* ================= navigation ================= */
   var currentStep = 'home';
   function gotoStep(step) {
@@ -283,6 +405,7 @@
     if (step === 'home') { renderProjectList(); updateStorageUsage(); refreshP34UIs(); }
     if (step === 'voice' && voiceCleanupUI) voiceCleanupUI.refresh();
     if (step === 'render') refreshP34UIs();
+    refreshP36UIs();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -430,6 +553,11 @@
     };
     /* Phase 35 builder depth; old saved characters gain safe defaults */
     if (P35) Object.assign(out, P35.charExtras(c));
+    /* Phase 36: age stage / position / hand item / role accessories */
+    if (c.ageStage != null) out.ageStage = c.ageStage;
+    if (c.position) out.position = c.position;
+    if (c.handItem) out.handItem = c.handItem;
+    out.accessories = Object.assign({}, out.accessories || {}, c.accessories || {});
     return out;
   }
 
@@ -461,8 +589,9 @@
   }
   function renderCharCats() {
     $('charCatChips').innerHTML = DATA.CATEGORIES.map(function (cat) {
+      var n = DATA.CHARACTERS.filter(function (c) { return c.cat === cat; }).length;
       return '<button type="button" class="catchip' + (cat === selectedCat ? ' active' : '')
-        + '" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>';
+        + '" data-cat="' + esc(cat) + '">' + esc(cat) + ' (' + bnNum(n) + ')</button>';
     }).join('');
   }
   function renderCharGrid() {
@@ -512,6 +641,9 @@
     $('custOutfit').value = custChar.outfit;
     $('custHair').value = custChar.hair;
     $('custAge').value = custChar.age;
+    if ($('custAgeStage')) $('custAgeStage').value = custChar.ageStage != null
+      ? custChar.ageStage
+      : (custChar.age === 'child' ? 1 : custChar.age === 'elder' ? 6 : 4);
     $('custGlasses').checked = custChar.glasses;
     $('custBeard').checked = custChar.beard;
     $('custCap').checked = custChar.cap;
@@ -542,6 +674,13 @@
     custChar.cap = $('custCap').checked;
     custChar.scale = custChar.age === 'child' ? 0.68 : 1;
     if (custChar.kind && custChar.kind !== 'human') custChar.scale = 0.9;
+    /* Phase 36: explicit age stage carries its own scale in the engine */
+    if ($('custAgeStage')) {
+      custChar.ageStage = parseInt($('custAgeStage').value, 10);
+      custChar.age = custChar.ageStage <= 2 ? 'child'
+        : custChar.ageStage >= 6 ? 'elder' : 'adult';
+      if (!custChar.kind || custChar.kind === 'human') custChar.scale = 1;
+    }
     return custChar;
   }
   function drawCustPreview() {
@@ -593,6 +732,20 @@
       errors.push('স্ক্রিপ্ট খালি — আগে গল্প লিখুন বা AI দিয়ে বানান।');
       return { errors: errors, warnings: warnings, items: items };
     }
+    /* Phase 36: scene-first plan / plain "রাফি বলল" / JSON plan are valid */
+    if (P36) {
+      try {
+        var parsed = P36.parseStory(script, {
+          cast: proj ? proj.cast : [], myChars: myCharacters(),
+          length: proj ? proj.length : 0
+        });
+        var pDlg = parsed.reduce(function (n, sc) { return n + (sc.dialogue || []).length; }, 0);
+        if (!pDlg) warnings.push('কোনো সংলাপ পাওয়া যায়নি — "রাফি বলল, ..." বা "রাফি: ..." বা [চরিত্র: নাম] সংলাপ এভাবে লিখলে ভিডিও জীবন্ত হবে।');
+        if (parsed.length > 40) warnings.push('দৃশ্য অনেক বেশি (' + bnNum(parsed.length) + 'টি) — রেন্ডারে সময় বেশি লাগবে।');
+        return { errors: errors, warnings: warnings, items: items,
+          sceneCount: parsed.length, dlgCount: pDlg };
+      } catch (e) { /* fall through to the classic checker */ }
+    }
     var sceneCount = items.filter(function (i) { return i.type === 'scene'; }).length;
     var dlgCount = items.filter(function (i) { return i.type === 'dialogue'; }).length;
     if (!sceneCount) errors.push('কোনো [দৃশ্য: ...] লাইন নেই — প্রতিটি দৃশ্য এভাবে শুরু করুন: [দৃশ্য: গ্রামের ঘরের ভেতর, সকাল]');
@@ -643,6 +796,19 @@
     return 'talk';
   }
   function scriptToScenes(script, proj) {
+    /* Phase 36 story logic: scene-first consistency, speaker/addressed,
+       phone/memory/device modes, negation, give-take, age swaps... */
+    if (P36) {
+      var p36Scenes = P36.parseStory(script, {
+        cast: proj.cast || [], myChars: myCharacters(),
+        defaultSet: 'village-home-interior', length: proj.length || 0
+      });
+      p36Scenes.forEach(function (sc) {
+        if (sc.sfx == null) sc.sfx = '';
+        if (sc.captionSize == null) sc.captionSize = 1;
+      });
+      return p36Scenes;
+    }
     var items = parseScriptLines(script);
     var castByName = {};
     (proj.cast || []).forEach(function (c) { castByName[c.name] = c; });
@@ -702,6 +868,11 @@
     return scenes;
   }
   function scriptLinesForVoice(script) {
+    if (P36) {
+      return P36.voiceScriptText(script,
+        P && P.scenes && P.scenes.length ? P.scenes : null)
+        .split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    }
     return parseScriptLines(script)
       .filter(function (i) { return i.type === 'dialogue' || i.type === 'narration'; })
       .map(function (i) { return i.text; })
@@ -759,6 +930,15 @@
   }
   function buildScriptPrompt() {
     readStoryForm();
+    if (P36) {
+      return P36.buildAiPrompt({
+        title: P.title, idea: P.idea, style: styleLabel(P.style),
+        format: P.format, length: P.length,
+        dialectLabel: dialectLabel(P.dialect),
+        castNames: P.cast.map(function (c) { return c.name; }).join(', '),
+        partsExpected: (P.p36 && P.p36.split && P.p36.split.partsExpected) || 1
+      });
+    }
     var castNames = P.cast.map(function (c) { return c.name; }).join(', ') || 'রফিক, শিউলি, টুনটুন';
     return [
       'তুমি বাংলা কার্টুন গল্পের স্ক্রিপ্ট লেখক। নিচের তথ্য দিয়ে একটি সম্পূর্ণ কার্টুন ভিডিওর স্ক্রিপ্ট লেখো।',
@@ -782,6 +962,7 @@
     ].join('\n');
   }
   function cleanAiScript(text) {
+    if (P36) return P36.cleanAiAnswer(text);
     return String(text || '').replace(/```(?:\w+)?/g, '').trim();
   }
   function readStoryForm() {
@@ -813,6 +994,10 @@
     return audioCtxShared;
   }
   function renderMusicBuffer(trackId, seconds) {
+    /* Phase 36 music moods: track id "mood:<id>" */
+    if (P36 && trackId && trackId.indexOf('mood:') === 0) {
+      return P36.renderMusicMoodBuffer(trackId.slice(5), seconds);
+    }
     var track = DATA.BGM.filter(function (b) { return b.id === trackId; })[0];
     if (!track || trackId === 'none') return Promise.resolve(null);
     var sr = 44100;
@@ -1030,6 +1215,14 @@
     return { text: lines[0], progress: 0 };
   }
   function subtitleCues() {
+    /* Phase 36: cached alignment timings win (SRT/tap edits included) */
+    if (P36 && P && P.p36 && P.p36.alignment && P.p36.alignment.lines
+        && P.p36.alignment.lines.length) {
+      return P.p36.alignment.lines.map(function (l) {
+        return { start: introDur() + l.start, end: introDur() + l.end,
+          text: (l.speaker && l.speaker !== 'কথক' ? l.speaker + ': ' : '') + l.text };
+      });
+    }
     if (!P34) return [];
     return P34.cuesFromScenes(P.scenes, sceneCaptionLines,
       function (sc) { return sc.duration || 4; }, introDur());
@@ -1048,9 +1241,13 @@
     }
     var st = Math.max(0, t - introDur());
     var wc = P.wordCaption || {};
-    var wordOn = !!(P34 && wc.on !== false && opts.subtitles !== false);
+    /* Phase 36 layer eye: subtitle layer off hides engine + word captions */
+    var p36Layers = (P.p36 && P.p36.layers) || {};
+    var subsOn = P.subtitles !== false && p36Layers.subtitle !== false
+      && opts.subtitles !== false;
+    var wordOn = !!(P34 && wc.on !== false && subsOn);
     ENGINE.drawFrame(ctx, W, H, scenes, st,
-      { look: P.style, subtitles: P.subtitles, watermark: P.watermark,
+      { look: P.style, subtitles: subsOn, watermark: P.watermark,
         caption: wordOn ? false : undefined });
     if (wordOn && scenes.length) {
       var acc = 0, idx = 0;
@@ -1058,7 +1255,10 @@
         acc += scenes[idx].duration || 4; idx++;
       }
       var raw = P.scenes[idx] || scenes[idx];
-      var line = captionLineAt(scenes[idx], st - acc);
+      /* Phase 36 alignment timing when the user aligned lines */
+      var line = (P36 && P.p36 && P.p36.alignment)
+        ? P36.alignmentLineAt(P, st) : null;
+      if (!line) line = captionLineAt(scenes[idx], st - acc);
       if (line && (raw.captionText || P.subtitles !== false)) {
         P34.drawWordCaption(ctx, W, H, line.text, {
           preset: wc.preset || 'karaoke', progress: line.progress,
@@ -1107,11 +1307,19 @@
     $('playTime').textContent = bnNum(t.toFixed(1)) + ' / ' + bnNum(total.toFixed(1)) + ' সেকেন্ড';
     if (total > 0) $('scrub').value = Math.round(t / total * 1000);
   }
+  var previewVoiceOn = false;
   function stopPlayer() {
     player.playing = false;
     cancelAnimationFrame(player.raf);
     var b = $('btnPlayPause');
     if (b) b.textContent = '▶ চালান';
+    /* Phase 36: stop preview ambience + synced voice */
+    if (P36) P36.stopPreviewAudio();
+    if (previewVoiceOn) {
+      previewVoiceOn = false;
+      var va = $('voiceAudio');
+      if (va && !va.paused) va.pause();
+    }
   }
   function togglePlayer() {
     if (player.playing) { stopPlayer(); return; }
@@ -1121,12 +1329,40 @@
     player.lastTs = performance.now();
     var total = totalWithBrand();
     if (player.t >= total - 0.05) player.t = 0;
+    /* Phase 36: previewed flag, ambience loop (ducked), voice sync, SFX */
+    if (P36) {
+      P36.markPreviewed(p36Adapter());
+      P36.startPreviewAudio(p36Adapter());
+      var layers = (P.p36 && P.p36.layers) || {};
+      if (voiceBlob && layers.voice !== false) {
+        var va = $('voiceAudio');
+        try {
+          va.currentTime = Math.max(0, player.t - introDur());
+          va.play();
+          previewVoiceOn = true;
+        } catch (e) { /* preview continues silently */ }
+      }
+    }
+    var lastSfxScene = -1;
     (function frame(now) {
       if (!player.playing) return;
       player.t += (now - player.lastTs) / 1000;
       player.lastTs = now;
       if (player.t >= total) { player.t = total - 0.01; drawEditFrame(player.t); stopPlayer(); return; }
       drawEditFrame(player.t);
+      if (P36) {
+        var sIdx = p36CurrentSceneIdx();
+        if (sIdx !== lastSfxScene) {
+          lastSfxScene = sIdx;
+          var scNow = P.scenes[sIdx];
+          var layersNow = (P.p36 && P.p36.layers) || {};
+          var mutedNow = (P.p36 && P.p36.audioMuted) || {};
+          if (scNow && scNow.sfx && layersNow.sfx !== false
+              && !mutedNow['sfx:' + scNow.sfx]) {
+            renderSfxBuffer(scNow.sfx).then(function (buf) { playBuffer(buf, 0.7); });
+          }
+        }
+      }
       player.raf = requestAnimationFrame(frame);
     })(player.lastTs);
   }
@@ -1139,7 +1375,8 @@
   }
   var EXPR_LABELS = { happy: 'হাসি', sad: 'দুঃখী', angry: 'রাগী', surprised: 'অবাক', neutral: 'স্বাভাবিক' };
   var POSE_LABELS = { stand: 'দাঁড়ানো', sit: 'বসা', walk: 'হাঁটা', wave: 'হাত নাড়া', point: 'ইশারা' };
-  var CAM_LABELS = { static: 'স্থির', 'zoom-in': 'জুম ইন', 'zoom-out': 'জুম আউট', 'pan-left': 'বামে প্যান', 'pan-right': 'ডানে প্যান' };
+  var CAM_LABELS = P36 ? P36.CAM_LABELS
+    : { static: 'স্থির', 'zoom-in': 'জুম ইন', 'zoom-out': 'জুম আউট', 'pan-left': 'বামে প্যান', 'pan-right': 'ডানে প্যান' };
   var TOD_LABELS = { day: 'দিন', evening: 'সন্ধ্যা', night: 'রাত' };
 
   function renderSceneList() {
@@ -1161,7 +1398,9 @@
           + '<div><label>মুখের ভাব</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="expression">'
           + selectOptions(ENGINE.EXPRESSIONS, ch.expression || 'neutral', function (e) { return EXPR_LABELS[e]; }) + '</select></div>'
           + '<div><label>অ্যাকশন</label><select data-sc="' + i + '" data-ci="' + ci + '" data-field="action">'
-          + (P35 ? P35.actionOptions(ch.action || ch.pose) : selectOptions(ENGINE.POSES, ch.pose || 'stand', function (e) { return POSE_LABELS[e]; }))
+          + (P36 ? P36.actionOptions(ch.action || 'idle')
+            : P35 ? P35.actionOptions(ch.action || ch.pose)
+            : selectOptions(ENGINE.POSES, ch.pose || 'stand', function (e) { return POSE_LABELS[e]; }))
           + '</select></div>'
           + '<div><label>অবস্থান (বাম↔ডান)</label><input type="range" min="5" max="95" value="'
           + Math.round((ch.x == null ? 0.5 : ch.x) * 100) + '" data-sc="' + i + '" data-ci="' + ci + '" data-field="x"></div>'
@@ -1182,7 +1421,7 @@
         + '<div><label>সময়</label><select data-sc="' + i + '" data-field="timeOfDay">'
         + selectOptions(['day', 'evening', 'night'], sc.timeOfDay || 'day', function (e) { return TOD_LABELS[e]; }) + '</select></div>'
         + '<div><label>ক্যামেরা</label><select data-sc="' + i + '" data-field="camera">'
-        + selectOptions(Object.keys(CAM_LABELS), sc.camera || 'zoom-in', function (e) { return CAM_LABELS[e]; }) + '</select></div>'
+        + selectOptions(Object.keys(CAM_LABELS), sc.camera || 'static', function (e) { return CAM_LABELS[e]; }) + '</select></div>'
         + '<div><label>দৈর্ঘ্য (সেকেন্ড)</label><input type="number" min="1" max="30" step="0.5" value="'
         + (sc.duration || 4) + '" data-sc="' + i + '" data-field="duration"></div>'
         + '<div><label>শব্দ (SFX)</label><select data-sc="' + i + '" data-field="sfx">'
@@ -1201,7 +1440,10 @@
         + Math.round((sc.captionSize || 1) * 100) + '" data-sc="' + i + '" data-field="captionSize"></div>'
         + '<div><label class="check-label" style="margin-top:34px"><input type="checkbox" '
         + (sc.captionBg === false ? '' : 'checked') + ' data-sc="' + i + '" data-field="captionBg"> ক্যাপশনের পেছনে বাক্স</label></div>'
-        + '</div></div>';
+        + '</div>'
+        /* Phase 36 per-shot tools: fix box, contents, room, props, duration */
+        + (P36 ? P36.sceneCardExtras(sc, i) : '')
+        + '</div>';
     }).join('');
   }
   function sceneStartTime(idx) {
@@ -1280,7 +1522,8 @@
     var prep = Promise.resolve();
 
     var wantAudio = opts.voiceBlob || (opts.musicId && opts.musicId !== 'none')
-      || (opts.sfxEvents && opts.sfxEvents.length);
+      || (opts.sfxEvents && opts.sfxEvents.length)
+      || (opts.ambienceEvents && opts.ambienceEvents.length);
     if (wantAudio) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       var dest = audioCtx.createMediaStreamDestination();
@@ -1323,6 +1566,30 @@
           });
         }));
       }
+      /* Phase 36 ambience loops per scene, ducked under the voice */
+      (opts.ambienceEvents || []).forEach(function (ev) {
+        if (!P36) return;
+        jobs.push(P36.renderAmbienceBuffer(ev.id, Math.min(16, ev.dur + 1)).then(function (buf) {
+          if (!buf) return;
+          startFns.push(function () {
+            var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+            var g = audioCtx.createGain();
+            var t0 = audioCtx.currentTime + Math.max(0, ev.t);
+            var voiceEnd = audioCtx.currentTime + (opts.voiceDelay || 0)
+              + (opts.voiceDur || voiceDur || 0);
+            if (opts.duck && (opts.voiceDur || voiceDur) > 0 && t0 < voiceEnd) {
+              g.gain.setValueAtTime(0.07, t0);
+              g.gain.setValueAtTime(0.07, Math.max(t0, voiceEnd - 0.4));
+              g.gain.linearRampToValueAtTime(0.16, voiceEnd + 0.6);
+            } else {
+              g.gain.value = 0.16;
+            }
+            src.connect(g); g.connect(dest);
+            src.start(t0);
+            src.stop(t0 + ev.dur + 0.3);
+          });
+        }));
+      });
       (opts.sfxEvents || []).forEach(function (ev) {
         jobs.push(renderSfxBuffer(ev.id).then(function (buf) {
           if (!buf) return;
@@ -1401,7 +1668,11 @@
     P.format = P.render.format;
     saveProject(true);
     var scenes = normScenes();
-    var prep = voiceBlob ? audioDurationOf(voiceBlob) : Promise.resolve(0);
+    /* Phase 36 layers + whole-video mute/replace */
+    var p36 = P36 ? P36.normalizeProject(P) : null;
+    var layers = p36 ? p36.layers : {};
+    var effVoice = layers.voice === false ? null : voiceBlob;
+    var prep = effVoice ? audioDurationOf(effVoice) : Promise.resolve(0);
     prep.then(function (audioDur) {
       var total = ENGINE.totalDuration(scenes);
       if (audioDur > 1 && Math.abs(audioDur - total) > 0.5) {
@@ -1411,9 +1682,17 @@
       }
       var size = outputSize(P.render.format, P.render.res);
       var sfxEvents = [];
+      var ambienceEvents = [];
       var acc = 0;
-      scenes.forEach(function (sc) {
-        if (sc.sfx) sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx });
+      scenes.forEach(function (sc, si) {
+        if (sc.sfx && layers.sfx !== false
+            && !(p36 && p36.audioMuted['sfx:' + sc.sfx])) {
+          sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx });
+        }
+        if (P36) {
+          var ambId = P36.effectiveAmbience(P, P.scenes[si] || sc);
+          if (ambId) ambienceEvents.push({ t: introDur() + acc, dur: sc.duration, id: ambId });
+        }
         acc += sc.duration;
       });
       total = total + introDur() + outroDur();
@@ -1426,9 +1705,11 @@
         draw: function (ctx, t) {
           drawCs2Frame(ctx, size[0], size[1], t, scenes, {});
         },
-        voiceBlob: voiceBlob, voiceDelay: introDur(), musicId: P.music.track,
+        voiceBlob: effVoice, voiceDelay: introDur(),
+        voiceDur: audioDur,
+        musicId: P36 ? P36.effectiveMusicId(P) : P.music.track,
         voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
-        sfxEvents: sfxEvents,
+        sfxEvents: sfxEvents, ambienceEvents: ambienceEvents,
         onProgress: function (pc) { $('renderProgress').value = pc; }
       });
     }).then(function (result) {
@@ -2013,11 +2294,12 @@
   /* ================= refresh + events ================= */
   function refreshAll() {
     if (!P) return;
+    if (P36) P36.normalizeProject(P);
     writeStoryForm();
     renderProjectList();
     renderCast();
     /* voice */
-    $('bgmSelect').value = P.music.track || 'shanto-pad';
+    $('bgmSelect').value = (P36 ? P36.effectiveMusicId(P) : P.music.track) || 'shanto-pad';
     $('voiceVol').value = P.music.voiceVol;
     $('musicVol').value = P.music.musicVol;
     $('voiceVolVal').textContent = bnNum(P.music.voiceVol);
@@ -2061,6 +2343,7 @@
     if ($('wordCaptionOn')) $('wordCaptionOn').checked = wc.on !== false;
     if ($('wordCaptionPreset')) $('wordCaptionPreset').value = wc.preset || 'karaoke';
     refreshP34UIs();
+    refreshP36UIs();
     player.t = 0;
     if (currentStep === 'edit') { renderSceneList(); drawEditFrame(0); }
     if (currentStep === 'thumbseo') { drawThumb(); renderThumbCharGrid(); }
@@ -2091,7 +2374,12 @@
     var bgmOpts = DATA.BGM.map(function (b) {
       return '<option value="' + b.id + '">' + esc(b.label) + '</option>';
     }).join('');
-    $('bgmSelect').innerHTML = bgmOpts;
+    $('bgmSelect').innerHTML = bgmOpts + (P36
+      ? '<optgroup label="গানের মুড (Phase 36, নিজস্ব তৈরি)">'
+        + P36.MUSIC_MOODS.map(function (m) {
+            return '<option value="mood:' + m.id + '">' + esc(m.label) + '</option>';
+          }).join('') + '</optgroup>'
+      : '');
     $('motionMusic').innerHTML = bgmOpts;
     $('promoMusic').innerHTML = bgmOpts;
     $('sfxPreviewSelect').innerHTML = DATA.SFX.filter(function (s) { return s.id; }).map(function (s) {
@@ -2174,6 +2462,7 @@
   function wireEvents() {
     mountP34UIs();
     mountP35UIs();
+    mountP36UIs();
     ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
       var el = $(id);
       if (!el) return;
@@ -2306,11 +2595,19 @@
       cell.classList.add('selected');
       setCustChar(DATA.CHARACTERS[parseInt(cell.getAttribute('data-char'), 10)]);
     });
-    ['custName', 'custOutfit', 'custHair', 'custAge', 'custGlasses', 'custBeard', 'custCap']
+    ['custName', 'custOutfit', 'custHair', 'custAge', 'custAgeStage', 'custGlasses', 'custBeard', 'custCap']
       .forEach(function (id) {
         $(id).addEventListener('input', drawCustPreview);
         $(id).addEventListener('change', drawCustPreview);
       });
+    /* keep age select and age-stage select in sync */
+    $('custAge').addEventListener('change', function () {
+      if ($('custAgeStage')) {
+        $('custAgeStage').value = $('custAge').value === 'child' ? 1
+          : $('custAge').value === 'elder' ? 6 : 4;
+      }
+      drawCustPreview();
+    });
     $('custSkin').addEventListener('click', function (e) {
       var b = e.target.closest('[data-skin]');
       if (!b) return;
@@ -2418,11 +2715,16 @@
         return;
       }
       P.scenes = scriptToScenes(P.script, P);
+      if (P36) { P36.autoPlaceAmbience(P.scenes); P36.normalizeProject(P); }
       saveProject(true);
       voiceTextFromScript();
       refreshTele();
-      setStatus('scriptStatus', '✅ ' + bnNum(P.scenes.length) + 'টি দৃশ্য তৈরি, মোট প্রায় '
-        + bnNum(scenesTotal().toFixed(1)) + ' সেকেন্ড। Voice ধাপে যান অথবা Edit-এ সাজান।', 'ok');
+      var builtMsg = '✅ ' + bnNum(P.scenes.length) + 'টি দৃশ্য তৈরি, মোট প্রায় '
+        + bnNum(scenesTotal().toFixed(1)) + ' সেকেন্ড। এখন Voice ধাপ — ভয়েস দিন, তারপর Edit-এ সাজান।';
+      setStatus('scriptStatus', builtMsg, 'ok');
+      refreshP36UIs();
+      gotoStep('voice');
+      setStatus('voiceStatus', builtMsg, 'ok');
     });
 
     /* voice tabs */
@@ -2529,8 +2831,23 @@
     $('voiceFile').addEventListener('change', function (e) {
       var file = e.target.files[0];
       if (!file) return;
+      /* Phase 36: optional quiet-voice auto-loud on import */
+      if (P36 && P.p36 && P.p36.normalizeVoice) {
+        setStatus('voiceStatus', 'ভয়েসের শব্দ সমান করা হচ্ছে…', 'busy');
+        P36.normalizeBlob(file).then(function (blob) {
+          setVoiceBlob(blob, 'আপলোড (শব্দ সমান করা): ' + file.name);
+          setStatus('voiceStatus', '✅ ভয়েস ফাইল নেওয়া হয়েছে ও শব্দ সমান করা হয়েছে: ' + file.name, 'ok');
+          refreshP36UIs();
+        }).catch(function () {
+          setVoiceBlob(file, 'আপলোড করা ফাইল: ' + file.name);
+          setStatus('voiceStatus', 'শব্দ সমান করা যায়নি — আসল ফাইলটাই নেওয়া হয়েছে: ' + file.name, 'ok');
+          refreshP36UIs();
+        });
+        return;
+      }
       setVoiceBlob(file, 'আপলোড করা ফাইল: ' + file.name);
       setStatus('voiceStatus', '✅ ভয়েস ফাইল নেওয়া হয়েছে: ' + file.name, 'ok');
+      refreshP36UIs();
     });
     $('btnClearVoice').addEventListener('click', function () {
       setVoiceBlob(null, '');
@@ -2594,6 +2911,11 @@
 
     /* music */
     function readMusicForm() {
+      /* Phase 36: choosing a mood in this select drives p36.musicMood */
+      if (P36 && P.p36) {
+        var selTrack = $('bgmSelect').value;
+        P.p36.musicMood = selTrack.indexOf('mood:') === 0 ? selTrack.slice(5) : '';
+      }
       P.music = { track: $('bgmSelect').value,
         voiceVol: parseInt($('voiceVol').value, 10),
         musicVol: parseInt($('musicVol').value, 10),
@@ -2628,14 +2950,21 @@
     });
     $('btnAddScene').addEventListener('click', function () {
       P.scenes.push({
-        duration: 4, set: 'village-home-interior', timeOfDay: 'day', camera: 'zoom-in',
+        duration: 4, set: 'village-home-interior', timeOfDay: 'day',
+        /* Phase 36: new scenes start with a static camera */
+        camera: 'static', lighting: 'auto', furniture: 'auto', room: null,
+        wallDecor: 'auto', mode: 'normal', props: [],
+        ambience: P36 ? P36.ambienceForScene({ set: 'village-home-interior', narration: '', dialogue: [] }) : '',
         characters: P.cast.slice(0, 2).map(function (c, i) {
           var ch = clone(c); ch.expression = 'neutral'; ch.pose = 'stand';
+          ch.action = 'idle'; ch.position = ch.position || 'stand';
           ch.x = i === 0 ? 0.32 : 0.68; ch.flip = i === 1;
           return ch;
         }),
         dialogue: [], narration: '', subtitle: true, captionText: '',
-        captionColor: '#ffffff', captionSize: 1, captionBg: true, sfx: ''
+        captionColor: '#ffffff',
+        captionSize: P.p36 && P.p36.subtitleSize ? P.p36.subtitleSize / 100 : 1,
+        captionBg: true, sfx: ''
       });
       autosave(); renderSceneList(); drawEditFrame(player.t);
     });
@@ -2649,6 +2978,7 @@
     $('sceneList').addEventListener('input', onSceneField);
     $('sceneList').addEventListener('change', onSceneField);
     function onSceneField(e) {
+      if (P36 && P36.handleSceneCardChange(e, p36Adapter())) return;
       var el = e.target;
       var si = el.getAttribute('data-sc');
       var field = el.getAttribute('data-field');
@@ -2662,7 +2992,9 @@
         if (field === 'charname') {
           var base = P.cast.filter(function (c) { return c.name === el.value; })[0];
           if (base) {
-            var keep = { expression: ch.expression, pose: ch.pose, action: ch.action, x: ch.x, flip: ch.flip };
+            var keep = { expression: ch.expression, pose: ch.pose, action: ch.action,
+              x: ch.x, flip: ch.flip, position: ch.position, ageStage: ch.ageStage,
+              handItem: ch.handItem, accessories: ch.accessories };
             sc.characters[parseInt(ci, 10)] = Object.assign(clone(base), keep);
           } else ch.name = el.value;
         } else if (field === 'x') ch.x = parseInt(el.value, 10) / 100;
@@ -2685,6 +3017,7 @@
       drawEditFrame(player.t);
     }
     $('sceneList').addEventListener('click', function (e) {
+      if (P36 && P36.handleSceneCardClick(e, p36Adapter())) return;
       var up = e.target.closest('[data-scene-up]');
       var down = e.target.closest('[data-scene-down]');
       var del = e.target.closest('[data-scene-del]');
@@ -2727,7 +3060,11 @@
     });
 
     /* render */
-    $('btnRender').addEventListener('click', renderMainVideo);
+    $('btnRender').addEventListener('click', function () {
+      /* Phase 36 soft guard: preview first (never blocks forever) */
+      if (P36 && P36.renderGuard(p36Adapter())) return;
+      renderMainVideo();
+    });
     ['renderFormat', 'renderRes', 'renderFps', 'watermarkText', 'renderSubtitles'].forEach(function (id) {
       $(id).addEventListener('change', function () {
         P.render = { format: $('renderFormat').value, res: $('renderRes').value, fps: $('renderFps').value };
@@ -2959,6 +3296,9 @@
     totalWithBrand: totalWithBrand, gotoStep: gotoStep,
     outputSize: outputSize, snapshotFrame: snapshotFrame,
     drawEditFrame: drawEditFrame, renderSceneList: renderSceneList,
-    getVoiceBlob: function () { return voiceBlob; }
+    getVoiceBlob: function () { return voiceBlob; },
+    /* Phase 36 hooks for verification */
+    getAdapter: p36Adapter, scriptToScenes: scriptToScenes,
+    checkScript: checkScript, buildScriptPrompt: buildScriptPrompt
   };
 })();

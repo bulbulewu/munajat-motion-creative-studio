@@ -218,7 +218,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <div>
           <h2>Munajat Motion Video Studio</h2>
           <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.7</span>
+            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.8</span>
           </div>
         </div>
       </a>
@@ -300,6 +300,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     <button type="button" class="stepbtn" data-step="aiedit">৫. AI এডিট</button>
     <button type="button" class="stepbtn" data-step="export">৬. এক্সপোর্ট</button>
   </nav>
+  <div id="p36FlowBar"></div>
   <div class="status" id="globalStatus"></div>
 
   <!-- ================= হোম ================= -->
@@ -490,6 +491,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         </div>
       </div>
       <div id="scriptCheckResult"></div>
+      <div id="p36StoryTools"></div>
       <div class="status" id="scriptStatus"></div>
       <h2 style="margin-top:16px">🎞 দৃশ্যের তালিকা (সাজান)</h2>
       <p class="muted" style="margin-top:0">প্রতিটি দৃশ্যের আনুমানিক দৈর্ঘ্য লেখার পরিমাণ থেকে হিসাব করা। ⬆⬇ দিয়ে ক্রম বদলান, যোগ/বাদ দিন — বিস্তারিত সাজানো পরের ধাপে।</p>
@@ -572,6 +574,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn ghost" id="btnAddScene">➕ দৃশ্য যোগ করুন</button>
       </div>
       <div class="status" id="editStatus"></div>
+      <div id="p36EditTools"></div>
       <div id="sceneList"></div>
       <div class="btnrow">
         <button type="button" class="btn" data-goto="voice">পরের ধাপ: ভয়েস ও মিউজিক ➡</button>
@@ -625,6 +628,19 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
                 <option value="elder">বয়স্ক</option>
               </select>
             </div>
+            <div>
+              <label for="custAgeStage">বয়সের ধাপ</label>
+              <select id="custAgeStage">
+                <option value="0">০ — কোলে শিশু</option>
+                <option value="1">১ — ছোট শিশু</option>
+                <option value="2">২ — স্কুলের বাচ্চা</option>
+                <option value="3">৩ — কিশোর</option>
+                <option value="4" selected>৪ — প্রাপ্তবয়স্ক</option>
+                <option value="5">৫ — মধ্যবয়সী</option>
+                <option value="6">৬ — বয়স্ক</option>
+                <option value="7">৭ — অতি বয়স্ক</option>
+              </select>
+            </div>
           </div>
           <div class="btnrow">
             <label class="check-label"><input type="checkbox" id="custGlasses"> চশমা</label>
@@ -646,6 +662,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div class="chargrid" id="myCharGrid"></div>
       <h2 style="margin-top:16px">🎭 এই প্রজেক্টের কাস্ট</h2>
       <div class="castrow" id="castRow"></div>
+      <div id="p36CharFolders"></div>
     </div>
   </section>
 
@@ -724,6 +741,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
         <button type="button" class="btn ghost sm" id="btnClearVoice">🗑 ভয়েস মুছুন</button>
       </div>
       <div id="voiceCleanupBox" style="margin-top:14px"></div>
+      <div id="p36VoiceTools"></div>
     </div>
 
     <div class="card">
@@ -1034,6 +1052,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../cartoon-studio-2/cs2-data.js"></script>
 <script src="../js/phase34-tools.js"></script>
 <script src="../js/phase35-tools.js"></script>
+<script src="../js/phase36-tools.js"></script>
 <script src="magic-studio.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}

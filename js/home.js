@@ -591,9 +591,16 @@
       onChange: function () {}
     });
   }
+  /* Phase 36: home guide cards + tutorial + changelog (show once) */
+  var homeGuideUI = null;
+  function mountHomeGuide() {
+    if (homeGuideUI || !window.MunajatP36 || !$('p36HomeGuide')) return;
+    homeGuideUI = window.MunajatP36.mountHomeGuide($('p36HomeGuide'));
+  }
   function init() {
     if (!$('homeCard')) return;
     mountBrandKit();
+    mountHomeGuide();
     loadFolders();
     wireInstall();
     wireQuick();
