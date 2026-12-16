@@ -93,6 +93,14 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
  box-shadow:0 4px 18px rgba(242,182,61,.35)}
 .langvoice-head{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
 .langvoice-head .langbox{flex:1;min-width:240px}
+.head-mid{flex:1;text-align:center;color:#d8d8e0;font-size:14px;line-height:1.35;min-width:220px}
+.connline{color:#6ff59a;font-weight:700}
+.connline.warn{color:#ffd873}
+.langvoice-head .langbox{flex:0 1 270px;min-width:200px}
+.langvoice-head .voicebox{flex:1;min-width:240px}
+#bvs-voice{display:block!important;width:100%;background:linear-gradient(180deg,#fff6d8,#ffd873 50%,#f2b63d);color:#3a2503;
+ border:1.5px solid #e9a91f;border-radius:14px;padding:14px 16px;font-size:20px;font-weight:700;cursor:pointer;
+ font-family:inherit;box-shadow:0 4px 18px rgba(242,182,61,.35)}
 </style>
 </head>
 <body>
@@ -102,10 +110,9 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
+    <div class="head-mid"><div>Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে</div><div id="connBox" class="connline"></div></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
-  <div class="ownerbar">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে</div>
-  <div id="connBox" class="note" style="display:none"></div>
 
   <div class="tabs">
     <button class="tab active" id="tab-generate">🎙️ Voice Generate</button>
@@ -132,11 +139,12 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
           <option value="nl">Nederlands</option><option value="pl">Polski</option>
         </select>
         </div>
+        <div class="voicebox">
+          <div class="lbl">🎤 ভয়েস নির্বাচন করুন <span>· SELECT VOICE</span></div>
+          <select id="bvs-voice"><option value="male">Male Voice (ইন্ডিয়ান টান)</option><option value="female">Female Voice (ইন্ডিয়ান টান)</option></select>
+        </div>
         <button class="addvoice" id="addVoiceBtn" style="float:none;margin:0">+ Add Voice</button>
       </div>
-      <div class="lbl">🎤 ভয়েস নির্বাচন করুন <span>· SELECT VOICE</span></div>
-      <div class="voices" id="voiceCards"></div>
-      <select id="bvs-voice" style="display:none"><option value="male">Male Voice</option><option value="female">Female Voice</option></select>
     </div>
 
     <div class="panel">
@@ -182,33 +190,14 @@ function syncLangButtons(){var v=$('bvs-language').value;
   document.querySelectorAll('.lang').forEach(function(b){b.classList.toggle('active',b.dataset.lang===v);});}
 document.querySelectorAll('.lang').forEach(function(b){b.onclick=function(){$('bvs-language').value=b.dataset.lang;syncLangButtons();};});
 $('bvs-language').onchange=syncLangButtons;
-/* voice cards <-> hidden select */
-var VOICE_META={male:{icon:'👨',sub:'পুরুষের ভয়েস · ইন্ডিয়ান টান'},female:{icon:'👩',sub:'মহিলার ভয়েস · ইন্ডিয়ান টান'},bd_male:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_female:{icon:'🇧🇩',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_child_boy:{icon:'🧒',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_child_girl:{icon:'👧',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_old_male:{icon:'👴',sub:'বাংলাদেশি ন্যাচারাল টান'},bd_old_female:{icon:'👵',sub:'বাংলাদেশি ন্যাচারাল টান'}};
-function renderVoiceCards(){
-  var sel=$('bvs-voice'),box=$('voiceCards');box.innerHTML='';
-  Array.prototype.forEach.call(sel.options,function(o){
-    var meta=VOICE_META[o.value]||{icon:'🎙️',sub:'আমার ক্লোন ভয়েস'};
-    var card=document.createElement('button');card.type='button';
-    card.className='voice'+(sel.value===o.value?' active':'');
-    card.innerHTML='<span class="avatar">'+meta.icon+'</span><span class="vname"></span><span class="vplay">▶</span>';
-    card.querySelector('.vname').textContent=o.textContent;
-    var small=document.createElement('small');small.textContent=meta.sub;
-    card.querySelector('.vname').appendChild(small);
-    card.onclick=function(){sel.value=o.value;renderVoiceCards();};
-    box.appendChild(card);
-  });
-}
-$('addVoiceBtn').onclick=function(){
-  setStatus('নতুন ভয়েস (ক্লোন) যোগ করতে PC-র Bangla Voice Studio অ্যাপে “+ Add Voice” ব্যবহার করুন — যোগ করা ভয়েস এখানেও দেখা যাবে।','busy','idle');};
-renderVoiceCards();
 /* char count + speed */
 $('bvs-script').oninput=function(){$('charCount').textContent=$('bvs-script').value.length;};
 $('bvs-speed').oninput=function(){$('speedOut').textContent=Number($('bvs-speed').value).toFixed(2)+'×';};
 /* connection */
 function notConnected(){
   var b=$('connBadge');b.textContent='● PC অ্যাপ বন্ধ';b.className='badge off';
-  var box=$('connBox');box.style.display='';
-  box.innerHTML='⚠️ <b>PC-তে অ্যাপ চালু করুন।</b> এই PC-তে Bangla Voice Studio অ্যাপটা খুলুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat), মিনিমাইজ করে রাখলেই চলবে। তারপর <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
+  var box=$('connBox');box.className='connline warn';
+  box.innerHTML='⚠️ PC-তে অ্যাপ চালু করুন (D:\\BanglaVoiceStudio\\Start-BanglaVoiceStudio.bat) <button class="save" onclick="checkConn()">আবার চেষ্টা করুন</button>';
   setStatus('PC অ্যাপ পাওয়া যাচ্ছে না।','err','error');
 }
 function checkConn(){
@@ -216,9 +205,8 @@ function checkConn(){
   api('/api/status').then(function(r){
     if(!r.ok)throw 0;
     b.textContent='● Connected';b.className='badge on';
-    var box=$('connBox');box.style.display='';
-    box.style.background='#052e16';box.style.borderColor='#166534';box.style.color='#bbf7d0';
-    box.innerHTML='✅ <b>PC অ্যাপ সংযুক্ত</b> — এখন ভয়েস তৈরি করতে পারবেন।';
+    var box=$('connBox');box.className='connline';
+    box.innerHTML='✅ PC অ্যাপ সংযুক্ত — এখন ভয়েস তৈরি করতে পারবেন';
     loadVoices();loadHistory();
   }).catch(notConnected);
 }
@@ -226,8 +214,8 @@ function loadVoices(){
   api('/api/voices').then(function(r){
     if(!r.ok)return;
     var sel=$('bvs-voice'),cur=sel.value;sel.innerHTML='';
-    r.voices.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=v.name;sel.appendChild(o);});
-    sel.value=cur;renderVoiceCards();
+    r.voices.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=(v.id.indexOf('custom:')===0?'⭐ ':'')+v.name;sel.appendChild(o);});
+    if(cur)sel.value=cur;
   }).catch(function(){});
 }
 var lastB64='';
