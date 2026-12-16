@@ -93,7 +93,7 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
  box-shadow:0 4px 18px rgba(242,182,61,.35)}
 .langvoice-head{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
 .langvoice-head .langbox{flex:1;min-width:240px}
-.head-mid{flex:1;text-align:center;color:#d8d8e0;font-size:14px;line-height:1.35;min-width:220px}
+.head-mid{flex:1;text-align:center;color:#d8d8e0;font-size:13.5px;line-height:1.4;min-width:0;white-space:nowrap}
 .connline{color:#6ff59a;font-weight:700}
 .connline.warn{color:#ffd873}
 .langvoice-head .langbox{flex:0 1 270px;min-width:200px}
@@ -126,7 +126,7 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
     <div class="panel">
       <div class="langvoice-head">
         <div class="langbox">
-          <div class="lbl">🌐 ভাষা নির্বাচন করুন <span>· SELECT LANGUAGE</span></div>
+          <div class="lbl">🌐 ভাষা নির্বাচন করুন</div>
           <select id="bvs-language">
           <option value="bn">বাংলা</option><option value="en">English</option><option value="hi">हिन्दी</option>
           <option value="ar">العربية (Arabic)</option><option value="es">Español</option><option value="fr">Français</option>
@@ -140,7 +140,7 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
         </select>
         </div>
         <div class="voicebox">
-          <div class="lbl">🎤 ভয়েস নির্বাচন করুন <span>· SELECT VOICE</span></div>
+          <div class="lbl">🎤 ভয়েস নির্বাচন করুন</div>
           <select id="bvs-voice"><option value="male">Male Voice (ইন্ডিয়ান টান)</option><option value="female">Female Voice (ইন্ডিয়ান টান)</option></select>
         </div>
         <button class="addvoice" id="addVoiceBtn" style="float:none;margin:0">+ Add Voice</button>
