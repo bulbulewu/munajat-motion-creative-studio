@@ -1,8 +1,13 @@
 /* Munajat shared motion UI — scroll-reveal for all web apps (2026-12-16).
-   Blocks/cards animate in as the user scrolls down to them.
+   Blocks/cards animate in as the user scrolls to them — BOTH directions:
+   scrolling down they slide up from below, scrolling back up they slide
+   down from above, and the animation replays every time a block fully
+   leaves the screen and comes back (user request 2026-12-16 22:29).
    Safety: hidden state is added by this script only (no-JS = content visible);
-   editor stage / canvas / timeline / modal internals are never animated;
-   prefers-reduced-motion reveals instantly; focusin reveals instantly. */
+   a block is reset only after it is fully out of view (80px hysteresis),
+   never while it contains keyboard focus; editor stage / canvas / timeline /
+   modal internals are never animated; prefers-reduced-motion reveals
+   instantly with no replay hiding; focusin reveals instantly. */
 (function () {
   'use strict';
   if (window.__munajatMotionUI) return;
@@ -27,25 +32,61 @@
   var EXCLUDE_SELF = '[class*="stage"], [class*="timeline"], [class*="canvas"],' +
     '[class*="modal"], [class*="toast"], [class*="sidebar"], [data-no-reveal]';
 
-  var io = null;
+  var PENDING = 'mj-reveal-pending';       /* enters from below (scroll down) */
+  var PENDING_UP = 'mj-reveal-pending-up'; /* enters from above (scroll up)   */
+
+  /* Reveal observer: fires when a block is meaningfully in view.
+     Reset observer: root expanded by 80px, so "not intersecting" means the
+     block is FULLY out of view plus hysteresis — partially visible blocks
+     are never hidden while being read or clicked. Elements stay observed
+     by both, so the animation replays on every re-entry, either direction. */
+  var revealIO = null, resetIO = null;
   if (!reduced && 'IntersectionObserver' in window) {
-    io = new IntersectionObserver(function (entries) {
+    revealIO = new IntersectionObserver(function (entries) {
+      var n = 0;
       entries.forEach(function (e) {
-        if (e.isIntersecting) reveal(e.target);
+        if (!e.isIntersecting) return;
+        /* small stagger for blocks entering together, capped */
+        e.target.style.transitionDelay = Math.min(n, 5) * 50 + 'ms';
+        n++;
+        reveal(e.target);
       });
     }, { threshold: 0.08, rootMargin: '0px 0px -4% 0px' });
+
+    resetIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) return;
+        reset(e.target, e.boundingClientRect);
+      });
+    }, { threshold: 0, rootMargin: '80px 0px 80px 0px' });
   }
 
   function reveal(el) {
-    if (io) io.unobserve(el);
-    el.classList.remove('mj-reveal-pending');
+    el.classList.remove(PENDING);
+    el.classList.remove(PENDING_UP);
     el.classList.add('mj-revealed');
+  }
+
+  function reset(el, rect) {
+    if (!el.classList.contains('mj-revealed')) return;
+    /* Never hide a block the user is interacting with via keyboard. */
+    if (document.activeElement && el.contains(document.activeElement)) return;
+    rect = rect || el.getBoundingClientRect();
+    el.classList.remove('mj-revealed');
+    el.style.transitionDelay = '0ms';
+    /* Exited through the top -> it will re-enter from the top when the user
+       scrolls back up, so park it above. Exited through the bottom -> park
+       it below for the next scroll down. Reset happens off-screen, so the
+       snap to the parked state is never seen. */
+    if (rect.bottom <= 0) el.classList.add(PENDING_UP);
+    else el.classList.add(PENDING);
   }
 
   function eligible(el) {
     if (!el || el.nodeType !== 1) return false;
     if (el.classList.contains('mj-revealed') ||
-        el.classList.contains('mj-reveal-pending')) return false;
+        el.classList.contains(PENDING) ||
+        el.classList.contains(PENDING_UP)) return false;
     if (el.matches && el.matches(EXCLUDE_SELF)) return false;
     if (el.closest && el.closest(EXCLUDE_ANCESTOR)) return false;
     /* Never move an editor surface: skip big containers holding canvas/iframe */
@@ -57,7 +98,8 @@
     /* skip nested duplicates: ancestor already animating covers this one */
     var p = el.parentElement;
     while (p) {
-      if (p.classList && (p.classList.contains('mj-reveal-pending') ||
+      if (p.classList && (p.classList.contains(PENDING) ||
+          p.classList.contains(PENDING_UP) ||
           p.classList.contains('mj-revealed'))) return false;
       p = p.parentElement;
     }
@@ -68,16 +110,16 @@
     var list;
     try { list = (root || document).querySelectorAll(SELECTORS); }
     catch (e) { return; }
-    var i = 0;
     list.forEach(function (el) {
       if (!eligible(el)) return;
-      if (!io) { el.classList.add('mj-revealed'); return; }
-      /* small stagger for items entering together, capped */
-      el.style.transitionDelay = Math.min(i % 6, 5) * 60 + 'ms';
-      i++;
-      el.classList.add('mj-reveal-pending');
-      io.observe(el);
-      /* already in view -> IO fires immediately; safety net below */
+      if (!revealIO) { el.classList.add('mj-revealed'); return; }
+      /* Park on the side it will enter from: blocks above the viewport
+         (already scrolled past) enter from the top on scroll-up. */
+      var r = el.getBoundingClientRect();
+      el.classList.add(r.bottom <= 0 ? PENDING_UP : PENDING);
+      revealIO.observe(el);
+      resetIO.observe(el);
+      /* already in view -> revealIO fires immediately; safety net below */
     });
   }
 
@@ -95,16 +137,20 @@
     /* Accessibility: keyboard focus inside a pending block reveals it now */
     document.addEventListener('focusin', function (e) {
       var el = e.target && e.target.closest &&
-        e.target.closest('.mj-reveal-pending');
+        e.target.closest('.' + PENDING + ', .' + PENDING_UP);
       if (el) reveal(el);
     });
-    /* Safety net: nothing may stay invisible (e.g. hidden tab panels) */
-    setTimeout(function () {
-      document.querySelectorAll('.mj-reveal-pending').forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight && r.bottom > 0) reveal(el);
-      });
-    }, 2500);
+    /* Safety net: nothing in view may stay invisible (e.g. hidden tab
+       panels, observer quirks). Only touches blocks actually on screen,
+       so off-screen parked blocks still replay when scrolled to. */
+    setInterval(function () {
+      document.querySelectorAll('.' + PENDING + ', .' + PENDING_UP)
+        .forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.top < window.innerHeight && r.bottom > 0 &&
+              r.height > 0) reveal(el);
+        });
+    }, 3000);
   }
 
   if (document.readyState === 'loading') {

@@ -77,10 +77,17 @@ aside a:hover, .sidebar a:hover, nav a:hover,
   box-shadow: 0 6px 16px rgba(60,35,140,.22), inset 0 1px 0 rgba(255,255,255,.35);
 }
 
-/* ── Scroll-reveal (classes added by js/munajat-motion-ui.js only) ── */
+/* ── Scroll-reveal, repeatable both directions (classes added by
+      js/munajat-motion-ui.js only). Pending = parked below, enters sliding
+      up on scroll-down; pending-up = parked above, enters sliding down on
+      scroll-up. A block re-parks only once fully out of view. ── */
 .mj-reveal-pending {
   opacity: 0;
   transform: translateY(26px) scale(.985);
+}
+.mj-reveal-pending-up {
+  opacity: 0;
+  transform: translateY(-26px) scale(.985);
 }
 .mj-revealed {
   opacity: 1;
@@ -90,7 +97,7 @@ aside a:hover, .sidebar a:hover, nav a:hover,
 
 /* ── Reduced motion: everything instant, no lift ── */
 @media (prefers-reduced-motion: reduce) {
-  .mj-reveal-pending { opacity: 1; transform: none; }
+  .mj-reveal-pending, .mj-reveal-pending-up { opacity: 1; transform: none; }
   .mj-revealed { transition: none; }
   button, .btn, [role="button"], aside a, .sidebar a, nav a {
     transition: none !important;
