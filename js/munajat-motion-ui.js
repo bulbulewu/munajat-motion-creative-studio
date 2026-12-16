@@ -23,6 +23,11 @@
     '.block', '[class*="-block"]',
     '.tile', '[class*="-tile"]',
     '.box', '[class*="-box"]',
+    '.sec', '[class*="-sec"]', '[class*="section"]',
+    '.feat', '[class*="-feat"]', '.stat', '.step', '[class*="-step"]',
+    '.listrow', '[class*="list-row"]', '.home-quick', '.option-col',
+    '.dropzone', '.empty', '.note', '.hint-box', '.page-head',
+    'main > *', '.app-main-content > *', '.wrap > *', '.container > *',
     '[data-reveal]'
   ].join(',');
 
@@ -47,7 +52,7 @@
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         /* small stagger for blocks entering together, capped */
-        e.target.style.transitionDelay = Math.min(n, 5) * 50 + 'ms';
+        e.target.style.transitionDelay = Math.min(n, 6) * 60 + 'ms';
         n++;
         reveal(e.target);
       });
@@ -93,7 +98,7 @@
     if (el.querySelector && el.querySelector('canvas, iframe') &&
         el.getBoundingClientRect().height > 320) return false;
     var r = el.getBoundingClientRect();
-    if (r.height < 24 || r.width < 40) return false;      /* tiny chips/badges */
+    if (r.height < 18 || r.width < 32) return false;      /* tiny chips/badges */
     if (r.height > window.innerHeight * 1.6) return false; /* huge wrappers */
     /* skip nested duplicates: ancestor already animating covers this one */
     var p = el.parentElement;

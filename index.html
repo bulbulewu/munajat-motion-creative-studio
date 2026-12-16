@@ -1853,7 +1853,7 @@
   <script src="motion_creator_2_gaps16.js"></script>
   <!-- Phase 30: shared light/dark theme (css/app-theme.css + js/app-theme.js) -->
   <link rel="stylesheet" href="css/app-theme.css">
-  <link rel="stylesheet" href="css/munajat-motion-ui.css">
+  <link rel="stylesheet" href="css/munajat-motion-ui.css?v=20261216-2234">
   <!-- Phase 31: Home dashboard styles (on --mt-* theme variables) -->
   <link rel="stylesheet" href="css/home.css">
   <script src="js/app-theme.js"></script>
@@ -8043,7 +8043,7 @@ function preparePreviewHtml(rawCode) {
     // complete document. Previously the fragment was returned bare with
     // no sized html/body, so height:100% content collapsed and the
     // preview showed only white although the text was in the DOM.
-    return '<!doctype html><html><head><meta charset="utf-8">' + PREVIEW_BASE_STYLE + ctrl + '</head><body>' + rawCode + '<script src="js/munajat-motion-ui.js"></script>
+    return '<!doctype html><html><head><meta charset="utf-8">' + PREVIEW_BASE_STYLE + ctrl + '</head><body>' + rawCode + '<script src="js/munajat-motion-ui.js?v=20261216-2234"></script>
 </body></html>';
   }
 }

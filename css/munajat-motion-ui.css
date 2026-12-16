@@ -13,7 +13,8 @@ button:not(.no-3d):not([data-no-3d]),
 .btn:not(.no-3d),
 input[type="button"]:not(.no-3d),
 input[type="submit"]:not(.no-3d),
-[role="button"]:not(.no-3d) {
+[role="button"]:not(.no-3d),
+a[class*="btn"]:not(.no-3d) {
   cursor: pointer;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.38),
@@ -27,20 +28,22 @@ button:not(.no-3d):not([data-no-3d]):hover:not(:disabled),
 .btn:not(.no-3d):hover,
 input[type="button"]:not(.no-3d):hover:not(:disabled),
 input[type="submit"]:not(.no-3d):hover:not(:disabled),
-[role="button"]:not(.no-3d):hover {
-  transform: translateY(-2px);
-  filter: brightness(1.08) saturate(1.06);
+[role="button"]:not(.no-3d):hover,
+a[class*="btn"]:not(.no-3d):hover {
+  transform: translateY(-3px) scale(1.02);
+  filter: brightness(1.12) saturate(1.08);
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.45),
     inset 0 -2px 0 rgba(0,0,0,.14),
-    0 5px 0 rgba(30,16,80,.28),
-    0 14px 26px rgba(60,35,140,.28);
+    0 6px 0 rgba(30,16,80,.30),
+    0 16px 30px rgba(60,35,140,.32);
 }
 button:not(.no-3d):not([data-no-3d]):active:not(:disabled),
 .btn:not(.no-3d):active,
 input[type="button"]:not(.no-3d):active:not(:disabled),
 input[type="submit"]:not(.no-3d):active:not(:disabled),
-[role="button"]:not(.no-3d):active {
+[role="button"]:not(.no-3d):active,
+a[class*="btn"]:not(.no-3d):active {
   transform: translateY(1px);
   filter: brightness(.98);
   box-shadow:
@@ -83,16 +86,16 @@ aside a:hover, .sidebar a:hover, nav a:hover,
       scroll-up. A block re-parks only once fully out of view. ── */
 .mj-reveal-pending {
   opacity: 0;
-  transform: translateY(26px) scale(.985);
+  transform: translateY(34px) scale(.97);
 }
 .mj-reveal-pending-up {
   opacity: 0;
-  transform: translateY(-26px) scale(.985);
+  transform: translateY(-34px) scale(.97);
 }
 .mj-revealed {
   opacity: 1;
   transform: none;
-  transition: opacity .65s ease, transform .65s cubic-bezier(.22,.9,.32,1);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.22,.9,.32,1);
 }
 
 /* ── Reduced motion: everything instant, no lift ── */
