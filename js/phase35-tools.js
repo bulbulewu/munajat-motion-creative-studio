@@ -552,7 +552,8 @@
       scale: clamp(parseFloat(el.scale) || 1, 0.3, 2.6),
       text: el.text == null ? t.text : String(el.text),
       text2: el.text2 == null ? t.text2 : String(el.text2),
-      color: /^#[0-9a-fA-F]{6}$/.test(el.color || '') ? el.color : t.color
+      color: /^#[0-9a-fA-F]{6}$/.test(el.color || '') ? el.color : t.color,
+      motion: ['float', 'spin', 'bounce'].indexOf(el.motion) >= 0 ? el.motion : 'none'
     };
   }
   function normalizeElements(list) {
@@ -765,7 +766,18 @@
      callers must not pass it. */
   function drawElements(ctx, W, H, elements, t, opts) {
     var list = normalizeElements(elements);
-    list.forEach(function (el) { drawElement(ctx, el, W, H, t || 0); });
+    list.forEach(function (el) {
+      if (!el.motion || el.motion === 'none') { drawElement(ctx, el, W, H, t || 0); return; }
+      var b = elementBox(el, W, H);
+      ctx.save();
+      ctx.translate(b.cx, b.cy);
+      if (el.motion === 'float') ctx.translate(0, Math.sin((t || 0) * 2.2) * b.h * 0.12);
+      else if (el.motion === 'spin') ctx.rotate((t || 0) * 1.6);
+      else if (el.motion === 'bounce') ctx.translate(0, -Math.abs(Math.sin((t || 0) * 3.4)) * b.h * 0.22);
+      ctx.translate(-b.cx, -b.cy);
+      drawElement(ctx, el, W, H, t || 0);
+      ctx.restore();
+    });
     if (opts && opts.selectedId) {
       var sel = list.filter(function (e) { return e.id === opts.selectedId; })[0];
       if (sel) {

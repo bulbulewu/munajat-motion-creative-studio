@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<script src="../js/app-font-size.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munajat Talking Head — কথা বলা ভিডিওর অটো-এডিট</title>
+<meta name="description" content="নিজের কথা বলা ভিডিও দিন — নীরবতা ও ফিলার শব্দ অটো কাটা, জাম্প-কাট জুম, শব্দ ক্যাপশন, লোয়ার-থার্ড, ১২টি লুক, MP4 এক্সপোর্ট। সম্পূর্ণ ফ্রি, ব্রাউজারেই চলে।">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="../favicon-192x192.png">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+<script>
+if (/^https?:$/.test(location.protocol)) {
+  var _ml = document.createElement('link');
+  _ml.rel = 'manifest'; _ml.href = '../manifest.json';
+  document.head.appendChild(_ml);
+}
+</script>
+<script src="../js/pwa-install.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1120; color: #e2e8f0; font: 14px/1.6 'Hind Siliguri', system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: #38bdf8; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 18px 14px 60px; position: relative; z-index: 1; }
+  h1 { font-size: 24px; margin: 4px 0 2px; background: linear-gradient(90deg,#a78bfa,#14b8a6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: #94a3b8; margin: 0 0 14px; }
+  .card { position: relative; background: rgba(17,26,46,.88); border: 1px solid #1e293b; border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .card h2 { margin: 0 0 10px; font-size: 17px; color: #f8fafc; }
+  label { display: block; font-weight: 700; font-size: 13.5px; color: #cbd5e1; margin: 12px 0 4px; }
+  textarea, select, input[type="text"], input[type="number"] {
+    width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px; font-size: 14px; font-family: inherit;
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .row, .row3 { grid-template-columns: 1fr; } }
+  .btn { background: linear-gradient(135deg,#7c3aed,#0d9488); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .btn.ghost { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+  .btn.green { background: #059669; }
+  .btn.red { background: #b91c1c; }
+  .btn.sm { padding: 6px 12px; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+  .status { margin-top: 12px; font-size: 13.5px; min-height: 20px; }
+  .status.ok { color: #34d399; } .status.err { color: #f87171; } .status.busy { color: #fbbf24; }
+  .note { background: #0c4a6e; border: 1px solid #075985; color: #e0f2fe; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+  .muted { color: #94a3b8; font-size: 12.5px; }
+  .check-label { display: flex; align-items: center; gap: 7px; margin: 8px 0; font-weight: 600; cursor: pointer; }
+  input[type="range"] { width: 100%; accent-color: #14b8a6; }
+  input[type="color"] { width: 52px; height: 38px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; padding: 2px; cursor: pointer; }
+  .dropzone { border: 2px dashed #334155; border-radius: 14px; padding: 28px 16px; text-align: center; cursor: pointer; background: rgba(15,23,42,.6); }
+  .dropzone:hover, .dropzone.drag { border-color: #14b8a6; }
+  .dropzone .big { font-size: 34px; display: block; }
+  video { width: 100%; max-width: 420px; border-radius: 12px; border: 1px solid #334155; margin-top: 10px; display: block; }
+  audio { width: 100%; margin-top: 10px; display: block; }
+  video[hidden], audio[hidden], div[hidden] { display: none !important; }
+  #thPreview { width: 100%; max-width: 400px; border-radius: 16px; border: 1px solid #334155; display: block; margin: 10px auto; background: #0b1120; }
+  .cutrow { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 12px; margin-top: 8px; background: rgba(15,23,42,.6); font-size: 13.5px; }
+  .lookgrid { display: grid; grid-template-columns: repeat(auto-fill,minmax(118px,1fr)); gap: 10px; margin-top: 10px; }
+  .lookcell { background: rgba(15,23,42,.7); border: 1.5px solid #334155; border-radius: 14px; padding: 8px 4px 6px; text-align: center; cursor: pointer; color: #e2e8f0; font-family: inherit; font-size: 12.5px; font-weight: 700; }
+  .lookcell:hover { border-color: #14b8a6; }
+  .lookcell.on { border-color: #a78bfa; box-shadow: 0 0 0 2px rgba(167,139,250,.5); }
+  .lookcell canvas { width: 90px; height: 120px; display: block; margin: 0 auto 4px; border-radius: 8px; }
+  .progress-track { background: #0f172a; border: 1px solid #334155; border-radius: 99px; height: 14px; overflow: hidden; margin-top: 10px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg,#7c3aed,#14b8a6); transition: width .2s; }
+  .mm-bg-anim{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .mm-blob{position:absolute;display:block;border-radius:50%;filter:blur(70px);opacity:.5}
+  .mm-blob-1{width:520px;height:520px;left:-120px;top:-140px;background:radial-gradient(circle,rgba(124,58,237,.55),transparent 65%)}
+  .mm-blob-2{width:460px;height:460px;right:-100px;top:22%;background:radial-gradient(circle,rgba(20,184,166,.45),transparent 65%)}
+  .mm-blob-3{width:420px;height:420px;left:38%;bottom:-160px;background:radial-gradient(circle,rgba(139,92,246,.4),transparent 65%)}
+</style>
+<style>
+/* -- Studio sidebar shell (same classes/styles as index.html) -- */
+:root{
+  --text:#e2e8f0; --text-muted:#94a3b8;
+  --card-bg:#1e293b; --card-border:#334155;
+  --input-bg:#0f172a; --accent:#2563eb; --accent-cyan:#38bdf8;
+  --sidebar-bg:rgba(14,18,36,0.88); --sidebar-border:rgba(255,255,255,0.08);
+}
+.badge{display:inline-block;background:#16a34a;color:#fff;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.badge.off{background:#475569}
+.app-layout{display:flex;min-height:100vh;position:relative;z-index:1;background:transparent}
+.app-sidebar{width:260px;min-width:260px;max-width:260px;background:var(--sidebar-bg);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid var(--sidebar-border);box-shadow:4px 0 30px rgba(0,0,0,0.35);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:16px 12px;box-sizing:border-box;z-index:100;overflow-y:auto;transition:all 0.2s ease}
+.sidebar-header{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--card-border)}
+.sidebar-brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.sidebar-brand h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-0.3px;background:linear-gradient(90deg,#a78bfa,#14b8a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.version-pill{font-size:11px;font-weight:700;background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff;padding:2px 7px;border-radius:99px}
+.sidebar-status-box{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--input-bg);border:1px solid var(--card-border);padding:6px 10px;border-radius:8px}
+.sidebar-refresh-btn{background:transparent;color:var(--accent-cyan);font-size:11.5px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.sidebar-nav{display:flex;flex-direction:column;gap:5px;flex:1;margin:4px 0 0;padding:0}
+.sidebar-nav .tabbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:transparent;color:var(--text-muted);border:1px solid transparent;font-size:14px;font-weight:600;transition:all 0.15s ease;cursor:pointer;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+.sidebar-nav .tabbtn:hover:not(.active){background:rgba(124,58,237,0.16);color:#f1f5f9;border-color:rgba(168,85,247,0.35);box-shadow:0 0 18px rgba(124,58,237,0.25);transform:translateX(3px)}
+.sidebar-nav .tabbtn.active{background:linear-gradient(135deg,#7c3aed,#0d9488);color:#ffffff;border:1px solid rgba(255,255,255,0.2);box-shadow:0 0 25px rgba(124,58,237,0.5),0 4px 15px rgba(20,184,166,0.35);transform:translateX(4px)}
+.sidebar-footer{padding-top:12px;margin-top:auto;border-top:1px solid var(--card-border);font-size:11.5px;color:var(--text-muted);display:flex;flex-direction:column;gap:4px}
+.sidebar-hw-pill{display:flex;align-items:center;gap:6px;color:#38bdf8;font-weight:700}
+.app-main-content{flex:1;min-width:0;padding:16px 20px 40px;box-sizing:border-box;overflow-x:hidden}
+.sidebar-nav .nav-group{display:flex;flex-direction:column;gap:5px}
+.sidebar-nav .nav-sub{display:flex;flex-direction:column;gap:5px;margin-left:12px;padding-left:10px;border-left:2px solid rgba(124,58,237,0.35)}
+.sidebar-nav .nav-group.collapsed .nav-sub{display:none}
+.sidebar-nav .nav-group:not(.collapsed):has(.tabbtn.active) .nav-sub{display:flex}
+.sidebar-nav .nav-group-head .nav-caret{margin-left:auto;transition:transform 0.2s ease;font-size:11px;opacity:0.8}
+.sidebar-nav .nav-group.collapsed .nav-group-head .nav-caret{transform:rotate(-90deg)}
+.sidebar-nav .nav-group:has(.tabbtn.active) > .nav-group-head{background:rgba(124,58,237,0.18);color:#f1f5f9;border-color:rgba(168,85,247,0.35)}
+.sidebar-nav .nav-ext-desc{font-size:11.5px;line-height:1.5;color:var(--text-muted);padding:0 4px 2px 2px}
+.sidebar-nav .nav-ext-tag{display:inline-block;font-size:10px;font-weight:700;color:#7dd3fc;background:rgba(2,132,199,0.18);border:1px solid rgba(56,189,248,0.35);border-radius:99px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.sidebar-nav .nav-ext-mark{margin-left:auto;font-size:12px;opacity:0.8}
+.sidebar-toggle-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#38bdf8;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;transition:all 0.2s ease;display:inline-flex;align-items:center;justify-content:center}
+.sidebar-toggle-btn:hover{background:rgba(56,189,248,0.2);border-color:#38bdf8;transform:scale(1.05)}
+.floating-sidebar-btn{position:fixed;top:18px;left:18px;z-index:9999;background:linear-gradient(135deg,#7c3aed,#0d9488);border:1px solid rgba(255,255,255,0.25);color:#ffffff;border-radius:10px;width:42px;height:42px;font-size:20px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(124,58,237,0.5);transition:all 0.25s cubic-bezier(0.4,0,0.2,1);display:none;align-items:center;justify-content:center}
+.floating-sidebar-btn:hover{transform:scale(1.08);box-shadow:0 6px 28px rgba(124,58,237,0.7)}
+body.sidebar-collapsed .app-sidebar{display:none !important}
+body.sidebar-collapsed .app-main-content{padding-left:72px !important;padding-right:32px !important;max-width:100% !important;width:100% !important}
+body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
+@media (max-width:960px){
+  .app-layout{flex-direction:column}
+  .app-sidebar{width:100%;min-width:100%;max-width:100%;height:auto;position:relative;border-right:none;border-bottom:1px solid var(--card-border)}
+  .sidebar-nav{flex-direction:row !important;flex-wrap:wrap !important}
+  .sidebar-nav .tabbtn{width:auto !important}
+}
+
+</style>
+  <link rel="stylesheet" href="../css/app-theme.css">
+  <script src="../js/app-theme.js"></script>
+</head>
+<body>
+<div class="mm-bg-anim" aria-hidden="true"><i class="mm-blob mm-blob-1"></i><i class="mm-blob mm-blob-2"></i><i class="mm-blob mm-blob-3"></i></div>
+<button type="button" id="btnExpandSidebar" class="floating-sidebar-btn" title="Show Sidebar / সাইডবার দেখান" onclick="document.body.classList.remove('sidebar-collapsed')">☰</button>
+<div class="app-layout">
+<aside id="appSidebar" class="app-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="modeBadge" class="badge off">Browser mode</span>
+          <a href="talking-head.html" id="refreshBtn" class="sidebar-refresh-btn">⟳ Refresh</a>
+        </div>
+        <button type="button" id="btnCollapseSidebar" class="sidebar-toggle-btn" title="Hide Sidebar (Expand to Full Screen) / সাইডবার লুকান" onclick="document.body.classList.add('sidebar-collapsed')">◀</button>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a class="sidebar-brand-strip" href="../index.html" title="Munajat Motion Video Studio — হোম"><img src="../assets/munajat-logo-icon.png" alt="" width="30" height="30"><span class="sbs-name">Munajat Motion<br>Video Studio</span><span class="version-pill sbs-ver">v1.1.9</span></a>
+      <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
+      <div class="nav-group" id="navGroupMotion">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="true" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMasterHub" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(20, 184, 166, 0.28));border:1px solid #7c3aed"><span>⚡</span> <span>Master Prompt Hub</span></a>
+          <a href="../index.html" id="tabBtnTool" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Motion Creator</span></a>
+          <a href="../index.html" id="tabBtnTool2" class="tabbtn" style="text-decoration:none;background:linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(20, 184, 166, 0.22));border:1px solid #14b8a6;color:#ccfbf1"><span>✨</span> <span>Motion Creator 2</span></a>
+          <a href="../cartoon-studio/cartoon-studio.html" class="tabbtn" style="text-decoration:none"><span>🎨</span> <span>Munajat Cartoon Studio</span></a>
+          <a href="../cartoon-studio-2/cartoon-studio-2.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>Munajat Cartoon Studio 2</span></a>
+          <a href="../magic-studio/magic-studio.html" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Munajat Magic Studio</span></a>
+          <a href="../motionz-pro/motionz-pro.html" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Munajat MotionZ Pro</span></a>
+          <a href="talking-head.html" class="tabbtn active" style="text-decoration:none"><span>🗣️</span> <span>Munajat Talking Head</span></a>
+        </div>
+      </div>
+      <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
+      <div class="nav-group collapsed" id="navGroupAdobeStock">
+        <button type="button" class="tabbtn nav-group-head" id="navGroupAdobeHead" aria-expanded="false" onclick="toggleNavGroup('navGroupAdobeStock')"><span>📈</span><span>Adobe Stock</span><span class="nav-caret" aria-hidden="true">▾</span></button>
+        <div class="nav-sub">
+          <a href="../index.html" id="tabBtnMetadata" class="tabbtn" style="text-decoration:none"><span>📊</span><span>Stock Metadata Center</span></a>
+          <a href="../stock-metadata-studio/stock-metadata-studio.html" class="tabbtn" style="text-decoration:none"><span>🌐</span> <span>Stock Metadata Studio</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+          <a href="../adobe-stock-tracker/adobe-stock-tracker.html" class="tabbtn" style="text-decoration:none"><span>🔍</span> <span>Adobe Stock Tracker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+        </div>
+      </div>
+      <a href="../index.html" id="tabBtnPromptify" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Promptify Pro</span></a>
+      <a href="../index.html" id="tabBtnEditor" class="tabbtn" style="text-decoration:none"><span>🎞</span> <span>Video Editor</span></a>
+      <a href="../ai-video-maker/ai-video-maker.html" class="tabbtn" style="text-decoration:none"><span>🎬</span> <span>AI Video Maker</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/scheduler.html" class="tabbtn" style="text-decoration:none"><span>📅</span> <span>Scheduler</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../scheduler/drive-setup.html" class="tabbtn" style="text-decoration:none"><span>📁</span> <span>Drive সেটআপ</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../kothashilpi/kothashilpi.html" id="tabBtnKothashilpi" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Bangla TTS</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../screen-recorder/screen-recorder.html" class="tabbtn" style="text-decoration:none"><span>🎥</span> <span>স্ক্রিন রেকর্ডার</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../transcribe/transcribe.html" class="tabbtn" style="text-decoration:none"><span>📝</span> <span>ট্রান্সক্রাইব</span> <span style="font-size:10px; background:#059669; color:#fff; padding:1px 6px; border-radius:99px; font-weight:700">WEB</span></a>
+      <a href="../index.html" id="tabBtnAiApi" class="tabbtn" style="text-decoration:none"><span>🔑</span> <span>AI API Settings</span></a>
+      <a href="../index.html" id="tabBtnSettings" class="tabbtn" style="text-decoration:none"><span>⚙</span> <span>Settings &amp; Themes</span></a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-hw-pill">
+        <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
+        <span>Cloud Web Edition (0% GPU)</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted)">Free Web &amp; Mobile Motion Suite</div>
+    </div>
+  </aside>
+  <main id="appMain" class="app-main-content">
+<div class="wrap">
+  <div class="page-head"><h1 title="🗣️ Munajat Talking Head">🗣️ Munajat Talking Head</h1></div>
+  <p class="sub page-subline" title="নিজের কথা বলা ভিডিও দিন — নীরবতা আর ফিলার শব্দ অটো কেটে, জাম্প-কাট জুম, শব্দ ক্যাপশন আর লুক বসিয়ে তৈরি ভিডিও পান। সম্পূর্ণ ফ্রি, ব্রাউজারেই।">নিজের কথা বলা ভিডিও দিন — নীরবতা আর ফিলার শব্দ অটো কেটে, জাম্প-কাট জুম, শব্দ ক্যাপশন আর লুক বসিয়ে তৈরি ভিডিও পান। সম্পূর্ণ ফ্রি, ব্রাউজারেই।</p>
+  <div class="status" id="thStatus"></div>
+
+  <section class="card">
+    <h2>১. ভিডিও / অডিও দিন</h2>
+    <div class="row">
+      <div>
+        <label for="thProjectName">প্রজেক্টের নাম</label>
+        <input type="text" id="thProjectName" value="আমার টকিং হেড ভিডিও">
+      </div>
+      <div>
+        <label>সংরক্ষিত প্রজেক্ট</label>
+        <div id="thProjectList"><p class="muted">লোড হচ্ছে…</p></div>
+      </div>
+    </div>
+    <div class="dropzone" id="thDrop" role="button" tabindex="0" aria-label="ভিডিও বা অডিও ফাইল বাছুন">
+      <span class="big">🎥</span>
+      <b>ভিডিও/অডিও ফাইল এখানে ছাড়ুন, অথবা ক্লিক করে বাছুন</b><br>
+      <span class="muted">mp4 / webm / mp3 / m4a / wav — ফাইল আপনার ডিভাইসেই থাকে, কোথাও আপলোড হয় না</span>
+    </div>
+    <input type="file" id="thFile" accept="video/mp4,video/webm,video/quicktime,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,.mp4,.webm,.mov,.mp3,.m4a,.wav,.ogg" hidden>
+    <p class="muted" id="thFileInfo">এখনো কোনো ফাইল বাছা হয়নি।</p>
+    <video id="thSourceVideo" controls playsinline hidden></video>
+    <audio id="thSourceAudio" controls hidden></audio>
+    <div class="btnrow">
+      <button type="button" class="btn ghost sm" id="thNewProject">➕ নতুন প্রজেক্ট</button>
+    </div>
+    <div class="note" style="margin-top:12px">
+      <b>ভালো ফল পেতে:</b> একজন বক্তা, স্পষ্ট কথা, মাথার উপরে একটু জায়গা (হেডরুম) রাখুন,
+      ক্যামেরা স্থির রাখুন। প্রায় ৩ মিনিট পর্যন্ত ভিডিওতে সবচেয়ে ভালো কাজ করে — লম্বা ভিডিওতে
+      রেন্ডারে ততটাই সময় লাগবে (রিয়েল-টাইম রেন্ডার)।
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>২. প্রিভিউ (কাটা-পরবর্তী)</h2>
+    <canvas id="thPreview" width="720" height="1280"></canvas>
+    <div class="btnrow" style="justify-content:center">
+      <button type="button" class="btn" id="thPlayBtn">▶ প্রিভিউ চালান</button>
+      <span class="muted" id="thTime">০:০০.০ / ০:০০.০</span>
+    </div>
+    <input type="range" id="thSeek" min="0" max="1" step="0.05" value="0" aria-label="সময়">
+    <p id="thStats" style="font-size:14px"></p>
+  </section>
+
+  <section class="card">
+    <h2>৩. অটো কাটা — নীরবতা</h2>
+    <label class="check-label"><input type="checkbox" id="thSilenceOn" checked> নীরব অংশ অটো কাটুন</label>
+    <div class="row">
+      <div>
+        <label for="thThreshold">নীরবতার মাত্রা (থ্রেশহোল্ড): <span id="thThresholdVal">১২</span></label>
+        <input type="range" id="thThreshold" min="2" max="60" step="1" value="12">
+        <p class="muted">বাড়ালে বেশি অংশ নীরব ধরা হবে। কথা কেটে গেলে কমান।</p>
+      </div>
+      <div>
+        <label for="thMinSilence">সবচেয়ে ছোট নীরবতা: <span id="thMinSilenceVal">০.৬ সে.</span></label>
+        <input type="range" id="thMinSilence" min="2" max="25" step="1" value="6">
+        <p class="muted">এর চেয়ে ছোট বিরতি কাটা হবে না।</p>
+      </div>
+    </div>
+    <label class="check-label"><input type="checkbox" id="thZoomAlt" checked> জাম্প-কাট জুম — প্রতি অংশে পালা করে জুম (১.০ / ১.১২)</label>
+    <h3 style="font-size:15px;margin:14px 0 4px">কাটার তালিকা</h3>
+    <div id="thCutList"><p class="muted">ফাইল দিলে এখানে কাটার তালিকা আসবে।</p></div>
+  </section>
+
+  <section class="card">
+    <h2>৪. ট্রান্সক্রিপ্ট — ফিলার কাটা ও শব্দ ক্যাপশন</h2>
+    <p class="muted" id="thTranscriptInfo">ট্রান্সক্রিপ্ট নেই — ফিলার কাটা ও ক্যাপশনের জন্য ট্রান্সক্রিপ্ট দিন।</p>
+    <div class="btnrow">
+      <button type="button" class="btn" id="thWhisperBtn">🎧 অফলাইন Whisper (ফ্রি, ডিভাইসে)</button>
+      <button type="button" class="btn ghost" id="thGeminiBtn">✨ Gemini দিয়ে (নিজের ফ্রি key)</button>
+      <button type="button" class="btn ghost sm" id="thSampleSrtBtn">নমুনা SRT বসান</button>
+    </div>
+    <label for="thPaste">অথবা SRT / VTT / লেখা পেস্ট করুন</label>
+    <textarea id="thPaste" placeholder="SRT ফরম্যাটে পেস্ট করলে সময় নিখুঁত থাকবে। শুধু লেখা দিলে সময় আনুমানিকভাবে ছড়িয়ে দেওয়া হবে।"></textarea>
+    <div class="btnrow">
+      <button type="button" class="btn ghost" id="thPasteBtn">পেস্ট করা ট্রান্সক্রিপ্ট বসান</button>
+    </div>
+    <div class="note" style="margin-top:12px">
+      <b>সৎ কথা:</b> অফলাইন Whisper tiny ছোট মডেল — বাংলায় ভুল হতে পারে, প্রথমবার ~৪০ MB
+      ডাউনলোড হবে। Gemini পথে অডিও আপনার নিজের key দিয়ে Google-এ যাবে। SRT পেস্ট করলে
+      সময় সবচেয়ে নিখুঁত থাকে।
+    </div>
+    <label class="check-label"><input type="checkbox" id="thFillerOn" checked> ফিলার শব্দ কাটুন (মানে, আসলে, um, uh…)</label>
+    <label for="thFillers">ফিলার শব্দের তালিকা (কমা দিয়ে আলাদা করুন — নিজের মতো বদলান)</label>
+    <textarea id="thFillers" style="min-height:52px"></textarea>
+    <div class="row">
+      <div>
+        <label class="check-label"><input type="checkbox" id="thCaptionOn" checked> শব্দ ক্যাপশন দেখান</label>
+      </div>
+      <div>
+        <label for="thCaptionPreset">ক্যাপশন স্টাইল</label>
+        <select id="thCaptionPreset"></select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>৫. লুক, আকার ও সাজ</h2>
+    <div class="lookgrid" id="thLookGrid"></div>
+    <div class="row3">
+      <div><label for="thLook">লুক</label><select id="thLook"></select></div>
+      <div><label for="thOverlay">গ্রাফিক্স ওভারলে স্টাইল</label><select id="thOverlay"></select></div>
+      <div><label for="thAspect">আকার (অ্যাসপেক্ট রেশিও)</label><select id="thAspect"></select></div>
+      <div><label for="thFraming">ফ্রেমিং</label>
+        <select id="thFraming">
+          <option value="crop">ক্রপ (পুরো ফ্রেম ভরবে)</option>
+          <option value="fit">ফিট (পুরো ভিডিও দেখাবে)</option>
+        </select></div>
+      <div><label for="thBgMode">ফিট মোডে পেছনের ব্যাকগ্রাউন্ড</label>
+        <select id="thBgMode">
+          <option value="blur">ঝাপসা (ব্লার) ভিডিও</option>
+          <option value="color">লুকের ব্যাকগ্রাউন্ড</option>
+        </select></div>
+      <div><label for="thBgColor">ব্যাকগ্রাউন্ড রঙ</label><input type="color" id="thBgColor" value="#111827"></div>
+    </div>
+    <label class="check-label"><input type="checkbox" id="thProgressBar" checked> উপরে প্রগ্রেস বার</label>
+  </section>
+
+  <section class="card">
+    <h2>৬. নাম-পরিচয় (লোয়ার-থার্ড) ও ব্র্যান্ড</h2>
+    <label class="check-label"><input type="checkbox" id="thLtOn" checked> নাম-পরিচয় দেখান</label>
+    <div class="row">
+      <div><label for="thLtName">নাম</label><input type="text" id="thLtName" placeholder="যেমন: মোঃ রফিকুল ইসলাম"></div>
+      <div><label for="thLtIdentity">পরিচয়</label><input type="text" id="thLtIdentity" placeholder="যেমন: শিক্ষক / বিষয়: গণিত"></div>
+      <div><label for="thLtStart">কখন আসবে (সেকেন্ড)</label><input type="number" id="thLtStart" min="0" max="120" step="0.5" value="0.5"></div>
+      <div><label for="thLtDur">কতক্ষণ থাকবে (সেকেন্ড)</label><input type="number" id="thLtDur" min="1" max="120" step="0.5" value="5"></div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn ghost sm" id="thAiLower">✨ AI দিয়ে নাম-পরিচয় সাজান (ট্রান্সক্রিপ্ট থেকে)</button>
+    </div>
+    <div class="row">
+      <div>
+        <label for="thBrandKit">ব্র্যান্ড কিট</label>
+        <select id="thBrandKit"></select>
+        <p class="muted" id="thBrandNote"></p>
+      </div>
+      <div>
+        <label class="check-label"><input type="checkbox" id="thIntroOn"> লোগো ইনট্রো কার্ড (শুরুতে)</label>
+        <label class="check-label"><input type="checkbox" id="thOutroOn"> লোগো আউট্রো কার্ড (শেষে)</label>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>৭. এক্সপোর্ট</h2>
+    <p class="muted">রেন্ডারে কাটা, জুম, ক্যাপশন, লোয়ার-থার্ড, প্রগ্রেস বার আর লুক — সব ফাইলের ভেতরে বসে যাবে। রেন্ডার রিয়েল-টাইম: ভিডিও যত লম্বা, তত সময়।</p>
+    <div class="btnrow">
+      <button type="button" class="btn green" id="thExportMp4">🎬 MP4 এক্সপোর্ট</button>
+      <button type="button" class="btn ghost" id="thExportWebm">WebM এক্সপোর্ট (দ্রুত)</button>
+    </div>
+    <div id="thExportProgress" hidden>
+      <div class="progress-track"><div class="progress-bar" id="thExportBar"></div></div>
+    </div>
+    <div id="thResult" hidden>
+      <video id="thResultVideo" controls playsinline></video>
+      <div class="btnrow"><a class="btn green" id="thDownload" href="#" download style="text-decoration:none">⬇ ডাউনলোড</a></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ℹ️ কীভাবে কাজ করে</h2>
+    <p>ফাইল দিলে ব্রাউজারেই অডিও বিশ্লেষণ করে নীরব অংশ খুঁজে কাটে। ট্রান্সক্রিপ্ট থাকলে
+    ফিলার শব্দও কাটে আর শব্দ-ক্যাপশন বসায়। প্রতিটি অংশে পালা করে হালকা জুম হয় বলে
+    জাম্প-কাট চোখে কম লাগে। প্রজেক্ট এই ব্রাউজারেই অটোসেভ হয় (মিডিয়াসহ) — পরে আবার খুলতে পারবেন।
+    MP4 রূপান্তর ব্যর্থ হলে সৎভাবে WebM ফাইল দেওয়া হবে।</p>
+  </section>
+</div>
+  </main>
+</div><!-- /app-layout -->
+<script src="../js/tts.js"></script>
+<script src="../js/phase34-tools.js"></script>
+<script src="../js/phase37-tools.js"></script>
+<script src="talking-head.js"></script>
+<script>
+function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}
+</script>
+</body>
+</html>

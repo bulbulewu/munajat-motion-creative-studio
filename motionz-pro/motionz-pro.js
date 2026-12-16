@@ -13,6 +13,7 @@
   var DATA = window.CS2Data || { BGM: [] };
   var P34 = window.MunajatP34;
   var P35 = window.MunajatP35;
+  var P37B = window.MunajatP37B; /* Phase 37B features 3-10 */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -149,7 +150,8 @@
       wordCaption: { on: true, preset: 'box' }, brandKitId: '',
       /* Phase 35: cinema overlays (preview+render) + safe-zone (preview only) */
       cinema: { letterbox: false, grain: false, vignette: false, leak: false, intensity: 60 },
-      safeZone: { on: false, platform: 'reels' }
+      safeZone: { on: false, platform: 'reels' },
+      p37b: P37B ? P37B.defaults() : {}
     };
   }
   function readProjects() {
@@ -288,6 +290,7 @@
     P.wordCaption = Object.assign(newProject().wordCaption, pr.wordCaption || {});
     P.cinema = Object.assign(newProject().cinema, pr.cinema || {});
     P.safeZone = Object.assign(newProject().safeZone, pr.safeZone || {});
+    if (P37B) P37B.normalizeProject(P);
     P.fps = (String(pr.fps) === '60') ? '60' : '30'; /* Phase 35 worker 2 */
     P.brandKitId = pr.brandKitId || '';
     parsedScenes = null; styleUndoStack = []; imageCache = {};
@@ -296,7 +299,8 @@
       voiceBlob = blobs[0]; musicBlob = blobs[1];
       return loadSceneImages();
     }).then(function () {
-      syncStep1UI(); syncWholeUI(); syncMusicUI(); renderSceneStrip(); selectScene(0, false);
+      mountP37B();
+    syncStep1UI(); syncWholeUI(); syncMusicUI(); renderSceneStrip(); selectScene(0, false);
       drawPreviewAt(0);
       var step = P.scenes.length ? (P.step === 'download' ? 'download' : 'edit') : 'voice';
       showStep(step);
@@ -408,6 +412,7 @@
   }
   function fontStack() {
     var kit = brandKit();
+    if (P37B && P) return P37B.fontStack(P, kit && P34 ? P34.fontStack(kit) : undefined);
     if (kit && P34) return P34.fontStack(kit);
     var f = (P && P.theme && P.theme.font) || 'Hind Siliguri';
     return '"' + f + '", "Hind Siliguri", system-ui, sans-serif';
@@ -491,15 +496,18 @@
     var wc = (P && P.wordCaption) || {};
     if (P34 && wc.on !== false) {
       var kit = brandKit();
-      P34.drawWordCaption(ctx, W, H, text, {
+      var capOpts = {
         preset: wc.preset || 'box',
         progress: scene.duration ? clamp(local / scene.duration, 0, 1) : 0,
         font: fontStack(),
         color: '#ffffff',
         accent: kit ? kit.accent : pal.accent,
         size: (P && P.animType === 'bigcaption') ? 1.35 : 1,
-        position: 'bottom', bgStyle: 'dark'
-      });
+        position: 'bottom', bgStyle: 'dark',
+        localT: local, dur: scene.duration
+      };
+      if (P37B) P37B.drawSubtitle(ctx, W, H, text, capOpts, P, scene);
+      else P34.drawWordCaption(ctx, W, H, text, capOpts);
       return;
     }
     var big = P && P.animType === 'bigcaption';
@@ -787,6 +795,10 @@
     }
     var cur = sceneAtTime(t);
     var scene = cur.scene;
+    if (P37B && opts.mode !== false) {
+      ctx.save();
+      P37B.applyModeTransform(ctx, W, H, t, P, cur.local, scene.duration);
+    }
     /* crossfade from previous scene during the first 0.35s */
     if (cur.index > 0 && cur.local < 0.35 && !opts.noTransition) {
       var prev = P.scenes[cur.index - 1];
@@ -800,6 +812,13 @@
       ctx.restore();
     } else {
       drawSceneContent(ctx, W, H, scene, cur.local, pal);
+    }
+    if (P37B && opts.mode !== false) {
+      ctx.restore();
+      P37B.drawModeOverlay(ctx, W, H, t, P, cur.local, scene.duration);
+      P37B.drawSceneExtras(ctx, W, H, t, scene, P,
+        { selectedLayerId: opts.selectedLayerId || '',
+          onImageLoad: function () { drawPreviewAt(previewTime()); } });
     }
     drawCornerCharacter(ctx, W, H, t);
     drawCaption(ctx, W, H, scene, cur.local, pal);
@@ -1521,7 +1540,8 @@
     if (!P || !P.sfx.on) return;
     try {
       var ctx = sharedAudioCtx();
-      scheduleSfx(ctx, ctx.destination, kind, ctx.currentTime + 0.01, (P.sfx.vol / 100) * 0.8);
+      scheduleSfx(ctx, ctx.destination, kind, ctx.currentTime + 0.01,
+        ((P37B ? P37B.sfxVolumeFor(P, kind, P.sfx.vol) : P.sfx.vol) / 100) * 0.8);
     } catch (e) {}
   }
 
@@ -1803,6 +1823,7 @@
       var ctx = sharedAudioCtx();
       var src = ctx.createBufferSource();
       src.buffer = buf; src.loop = true;
+      src.playbackRate.value = P37B ? P37B.musicRate(P) : 1;
       var g = ctx.createGain();
       g.gain.value = (P.music.vol / 100) * 0.9;
       src.connect(g); g.connect(ctx.destination);
@@ -1823,6 +1844,7 @@
       var ctx = sharedAudioCtx();
       var src = ctx.createBufferSource();
       src.buffer = buf; src.loop = true;
+      src.playbackRate.value = P37B ? P37B.musicRate(P) : 1;
       var g = ctx.createGain();
       g.gain.value = (P.music.vol / 100) * 0.9;
       src.connect(g); g.connect(ctx.destination);
@@ -1835,6 +1857,63 @@
     });
   }
 
+  /* ================= Phase 37B adapter (features 3-10) ================= */
+  var p37bUI = null;
+  function p37bAdapter() {
+    return {
+      app: 'motionz',
+      getProject: function () { return P; },
+      save: function () { autosaveSoon(); },
+      draw: function () { drawPreviewAt(previewTime()); },
+      status: function (msg, kind) { setStatus('editStatus', msg, kind); },
+      currentSceneIdx: function () {
+        return P && P.scenes.length ? sceneAtTime(previewTime()).index : 0;
+      },
+      currentScene: function () {
+        return P && P.scenes.length ? sceneAtTime(previewTime()).scene : null;
+      },
+      drawFrame: function (ctx, W, H, t) { drawFrame(ctx, W, H, t, { noProgress: true }); },
+      drawTransparent: function (ctx, W, H, t) {
+        if (!P || !P.scenes.length) return;
+        var cur = sceneAtTime(Math.max(0, t - introDur()));
+        drawSceneContent(ctx, W, H, cur.scene, cur.local, palette());
+        if (P37B) P37B.drawSceneExtras(ctx, W, H, t, cur.scene, P, {});
+        drawCaption(ctx, W, H, cur.scene, cur.local, palette());
+      },
+      duration: function () { return totalWithBrand(); },
+      format: function () { return P.format; },
+      name: function () { return safeFileName(P.name, 'motionz-video'); },
+      alphaSize: function () { return sizeFor(P.format, '720'); },
+      subtitleCues: subtitleCues,
+      downloadThumb: function () { downloadThumbnail(); },
+      canvasEl: function () { return $('previewCanvas'); },
+      onMusicFilter: function (cat) {
+        var moodOf = { 'shanto-pad': 'pad', 'hasir-pluck': 'pluck', 'utsahi': 'beat',
+          'bhorer-alo': 'pad', 'gramer-bashi': 'flute', 'bachchader': 'pluck',
+          'rohosso': 'dark' };
+        document.querySelectorAll('#musicList .musiccard').forEach(function (card) {
+          var id = card.getAttribute('data-music');
+          var show = !cat || cat === 'all' || id === 'none' || id === 'custom'
+            || moodOf[id] === cat;
+          card.style.display = show ? '' : 'none';
+        });
+      },
+      renderAt: function (fmt) {
+        var size = sizeFor(fmt, '720');
+        return recordVideo({
+          W: size[0], H: size[1], duration: totalWithBrand(), fps: 30,
+          onProgress: function () {}
+        }).then(function (res) {
+          return { blob: res.blob, ext: res.ext, W: size[0], H: size[1] };
+        });
+      },
+      refreshHost: function () { syncWholeUI(); syncMusicUI(); drawPreviewAt(previewTime()); }
+    };
+  }
+  function mountP37B() {
+    if (!P37B || p37bUI || !$('p37bTools')) return;
+    p37bUI = P37B.mountPanel($('p37bTools'), p37bAdapter());
+  }
   /* ================= step 5: render ================= */
   var FFMPEG_VENDOR = {
     ffmpegJs: '../ai-video-maker/vendor/ffmpeg/ffmpeg.js',
@@ -1923,6 +2002,7 @@
         if (!buf) return;
         startFns.push(function (t0) {
           var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+            src.playbackRate.value = P37B ? P37B.musicRate(P) : 1;
           var g = audioCtx.createGain();
           g.gain.value = (P.music.vol / 100) * 0.9;
           src.connect(g); g.connect(dest);
@@ -1964,7 +2044,8 @@
         var acc = 0;
         P.scenes.forEach(function (sc) {
           scheduleSfx(audioCtx, dest, sceneStyleById(sc.style).sfx,
-            t0 + introDur() + acc + 0.03, (P.sfx.vol / 100) * 0.8);
+            t0 + introDur() + acc + 0.03,
+            ((P37B ? P37B.sfxVolumeFor(P, sceneStyleById(sc.style).sfx, P.sfx.vol) : P.sfx.vol) / 100) * 0.8);
           acc += sc.duration || 0;
         });
       }
@@ -2087,6 +2168,7 @@
       dl.hidden = false;
       dl.textContent = '⬇ ভিডিও ডাউনলোড করুন (' + result.ext.toUpperCase() + ', '
         + bnNum((result.blob.size / 1048576).toFixed(2)) + ' MB)';
+      if (P37B) P37B.afterExport(p37bAdapter());
       setStatus('renderStatus', '✅ ভিডিও তৈরি — ' + result.note + '। উপরে দেখে নিয়ে ডাউনলোড করুন।', 'ok');
     }).catch(function (e) {
       renderState.running = false;
@@ -2198,6 +2280,7 @@
     P = newProject();
     mountP34UIs();
     mountP35UIs();
+    mountP37B();
     ['wordCaptionOn', 'wordCaptionPreset'].forEach(function (id) {
       var el = $(id);
       if (!el) return;
@@ -2580,6 +2663,7 @@
     getProject: function () { return P; },
     subtitleCues: subtitleCues, totalWithBrand: totalWithBrand,
     getVoiceBlob: function () { return voiceBlob; },
+    getP37BAdapter: p37bAdapter,
     showStep: showStep
   };
 })();

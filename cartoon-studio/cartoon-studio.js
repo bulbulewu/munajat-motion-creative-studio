@@ -442,8 +442,8 @@
           + '<span class="pill ' + (s.enabled ? 'ok' : 'idle') + '">' + (s.enabled ? 'চালু' : 'বন্ধ') + '</span>'
           + (s.builtin ? '<span class="pill busy">বিল্ট-ইন</span>' : '')
           + '<span class="muted">v' + esc(m.version) + '</span></div>'
-          + '<div class="muted">' + esc(m.description || '') + '</div>'
-          + '<div class="muted">ইনপুট: ' + bnNum(m.inputs.length) + 'টি · আউটপুট: ' + esc(m.output.format)
+          + '<div class="muted skill-detail" title="' + esc((m.description || '') + ' · ইনপুট: ' + m.inputs.length + 'টি · আউটপুট: ' + m.output.format + ' · প্রায় ' + m.output.length + ' সেকেন্ড') + '">'
+          + esc(m.description || '') + ' · ইনপুট: ' + bnNum(m.inputs.length) + 'টি · আউটপুট: ' + esc(m.output.format)
           + ' · প্রায় ' + bnNum(m.output.length) + ' সেকেন্ড</div>'
           + '<div class="btnrow">'
           + '<button type="button" class="btn sm" data-act="use" ' + (s.enabled ? '' : 'disabled') + '>▶ ব্যবহার করুন</button>'

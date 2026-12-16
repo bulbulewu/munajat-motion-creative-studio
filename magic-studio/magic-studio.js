@@ -19,6 +19,8 @@
   var P34 = window.MunajatP34;
   var P35 = window.MunajatP35;
   var P36 = window.MunajatP36; /* Phase 36 shared story/UI tools */
+  var P37 = window.MunajatP37; /* Phase 37 series/cast/episode */
+  var P37B = window.MunajatP37B; /* Phase 37B features 3-10 */
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -92,6 +94,21 @@
       topicHint: 'কোন বিষয়ে শান্ত মোশন ভিডিও? যেমন: ভোরের গ্রাম, প্রকৃতির উক্তি।',
       guidance: 'স্টক মোশন ধাঁচের: কম সংলাপ, কথকের শান্ত বর্ণনা, প্রতিটি দৃশ্যে একটি করে সুন্দর মুহূর্ত/তথ্য।',
       cast: ['কৃষক কাকা'], set: 'field' },
+    { id: 'cinematic-motion', icon: '🎬', label: 'সিনেমাটিক মোশন', desc: 'আলো-গভীরতা, ধীর ক্যামেরা, ফিল্ম লুক',
+      format: '16:9', length: 45, dialect: 'sohoj-bangla', style: 'cinematic', music: 'bhorer-alo', mode: 'cinematic',
+      topicHint: 'কোন গল্প/মুহূর্ত সিনেমাটিকভাবে দেখাবেন? যেমন: ভোরে গ্রামের পথ, মায়ের দোয়া।',
+      guidance: 'সিনেমাটিক উপস্থাপনা: কম সংলাপ, আবেগী বর্ণনা, শালীন পোশাক, প্রতিটি দৃশ্যে একটি সুন্দর মুহূর্ত।',
+      cast: ['বাবা রফিক', 'মা শিউলি', 'রাফি'], set: 'village-home-interior' },
+    { id: 'collage-doc', icon: '📰', label: 'পেপার কোলাজ ডকুমেন্টারি', desc: 'খবরের কাগজ, ছেঁড়া কাগজ, টেপ ও সিল',
+      format: '9:16', length: 45, dialect: 'cholito', style: 'flat-explainer', music: 'shanto-pad', mode: 'collage-doc',
+      topicHint: 'কোন তথ্য/ঘটনা ডকুমেন্টারি ধাঁচে বলবেন?',
+      guidance: 'তথ্যভিত্তিক বর্ণনা, প্রতিটি দৃশ্যে একটি তথ্য, সূত্রের ভাব; মিথ্যা দাবি নয়।',
+      cast: ['কথক'], set: 'school' },
+    { id: 'collage-color', icon: '🎨', label: 'পেপার কোলাজ রঙিন', desc: 'উজ্জ্বল কাগজের আকার, স্টপ-মোশন মজা',
+      format: '9:16', length: 40, dialect: 'cholito', style: 'deshi-family', music: 'bachchader', mode: 'collage-color',
+      topicHint: 'মজার কোন গল্প রঙিন কাগজের ধাঁচে বলবেন?',
+      guidance: 'পরিষ্কার মজার গল্প, রূপক দিয়ে বোঝানো, শালীন পোশাক, শেষে শিক্ষা।',
+      cast: ['মা শিউলি', 'টুনটুন'], set: 'village-home-interior' },
     { id: 'custom', icon: '✨', label: 'নিজের মতো', desc: 'খালি ক্যানভাস, আপনার পরিকল্পনা',
       format: '9:16', length: 45, dialect: 'sohoj-bangla', style: 'gram-bangla-2d', music: 'shanto-pad',
       topicHint: 'আপনার আইডিয়া বিস্তারিত লিখুন।',
@@ -154,6 +171,7 @@
       ad: { headline: '', price: '', oldPrice: '', offer: '', cta: '' },
       /* Phase 36: layers/alignment/split/audio state */
       p36: P36 ? P36.defaultP36() : {},
+      p37b: P37B ? P37B.defaults() : {},
       render: { format: tpl.format, res: '1080', fps: '30' },
       thumb: { size: '1280x720', text: '', text1: '', text2: '', highlight: '',
         template: 'bold-bottom', fontScale: 100, textColor: '#fde047',
@@ -211,6 +229,7 @@
     if (!data.thumb.text1 && data.thumb.text) data.thumb.text1 = data.thumb.text;
     if (!Array.isArray(data.thumb.chars)) data.thumb.chars = [];
     if (P36) P36.normalizeProject(data);
+    if (P37B) P37B.normalizeProject(data);
     data.sfxVolume = Math.max(0, Math.min(100, parseInt(data.sfxVolume, 10) || 70));
     data.logoSize = Math.max(40, Math.min(220, parseInt(data.logoSize, 10) || 100));
     return data;
@@ -365,6 +384,8 @@
     if (c.position) out.position = c.position;
     if (c.handItem) out.handItem = c.handItem;
     out.accessories = Object.assign({}, out.accessories || {}, c.accessories || {});
+    /* Phase 37 series character extras (species/build/walk/dialect/...) */
+    if (P37) Object.assign(out, P37.charExtras(c));
     return out;
   }
   function myCharacters() {
@@ -1297,6 +1318,10 @@
     var raw = P.scenes[at.idx];
     var sc = ENGINE.normalizeScene(raw, at.idx);
     var img = raw.bgImage ? bgImageFor(raw) : null;
+    if (P37B && opts.mode !== false) {
+      ctx.save();
+      P37B.applyModeTransform(ctx, W, H, t, P, at.local, sc.duration);
+    }
     if (img) {
       /* generated/uploaded image replaces the canvas background;
          parametric characters + captions stay on top */
@@ -1327,6 +1352,13 @@
         { subtitles: false, caption: false, look: P.style });
       ENGINE.applyLook(ctx, W, H, P.style);
     }
+    if (P37B && opts.mode !== false) {
+      ctx.restore();
+      P37B.drawModeOverlay(ctx, W, H, t, P, at.local, sc.duration);
+      P37B.drawSceneExtras(ctx, W, H, t, raw, P,
+        { selectedLayerId: opts.selectedLayerId || '',
+          onImageLoad: function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); } });
+    }
     /* Phase 35 (worker 2): transparent cutout (background-removed photo)
        sits over the scene, contain-fitted; same path preview + render */
     if (raw.cutoutImage && opts.cutout !== false) {
@@ -1351,12 +1383,15 @@
       var wc = P.wordCaption || {};
       if (P34 && wc.on !== false) {
         var cs = captionStyleOf();
-        P34.drawWordCaption(ctx, W, H, cap, {
+        var capOpts = {
           preset: wc.preset || 'karaoke', progress: line.progress,
           font: kit ? P34.fontStack(kit) : undefined,
           color: cs.color, accent: kit ? kit.accent : '#fde047',
-          size: cs.size, position: cs.position, bgStyle: cs.bgStyle
-        });
+          size: cs.size, position: cs.position, bgStyle: cs.bgStyle,
+          localT: at.local, dur: sc.duration
+        };
+        if (P37B) P37B.drawSubtitle(ctx, W, H, cap, capOpts, P, raw);
+        else P34.drawWordCaption(ctx, W, H, cap, capOpts);
       } else drawCaption(ctx, W, H, cap);
     }
     drawLogo(ctx, W, H, opts);
@@ -1815,7 +1850,7 @@
   }
   function playSfx(sfxId, statusId) {
     if (!sfxId) return Promise.resolve(false);
-    var vol = Math.max(0, Math.min(100, parseInt(P && P.sfxVolume, 10) || 0));
+    var vol = Math.max(0, Math.min(100, P37B && P ? P37B.sfxVolumeFor(P, sfxId, P.sfxVolume) : (parseInt(P && P.sfxVolume, 10) || 0)));
     return renderSfxBuffer(sfxId).then(function (buf) {
       playBuffer(buf, vol / 100);
       if (statusId) {
@@ -1861,6 +1896,13 @@
   }
   function voiceTextFromScript() {
     var lines = scriptLinesForVoice(P.script);
+    if (P37B && P.scenes && P.scenes.length) {
+      var hints = P.scenes.map(function (sc, i) {
+        var h = P37B.toneVoiceHint(sc);
+        return h ? ('দৃশ্য ' + bnNum(i + 1) + ': ' + h) : '';
+      }).filter(Boolean);
+      if (hints.length) lines = lines.concat(['', '— বলার ঢঙ (ভয়েসে পড়বেন না, শুধু নির্দেশনা) —'].concat(hints));
+    }
     $('voiceText').value = lines.join('\n');
     return lines;
   }
@@ -2090,6 +2132,7 @@
           if (!buf) return;
           startFns.push(function () {
             var src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+            src.playbackRate.value = opts.musicRate || 1;
             var g = audioCtx.createGain();
             var base = (opts.musicVol == null ? 25 : opts.musicVol) / 100;
             if (opts.duck && voiceDur > 0) {
@@ -2137,7 +2180,7 @@
             var src = audioCtx.createBufferSource(); src.buffer = buf;
             var g = audioCtx.createGain();
             g.gain.value = Math.max(0, Math.min(100,
-              opts.sfxVolume == null ? 70 : opts.sfxVolume)) / 100;
+              ev.vol == null ? (opts.sfxVolume == null ? 70 : opts.sfxVolume) : ev.vol)) / 100;
             src.connect(g); g.connect(dest);
             src.start(audioCtx.currentTime + Math.max(0, ev.t));
           });
@@ -2259,7 +2302,8 @@
       P.scenes.forEach(function (sc) {
         if (sc.sfx && layers.sfx !== false
             && !(p36 && p36.audioMuted['sfx:' + sc.sfx])) {
-          sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx });
+          sfxEvents.push({ t: introDur() + acc + 0.1, id: sc.sfx,
+            vol: P37B ? P37B.sfxVolumeFor(P, sc.sfx, P.sfxVolume) : P.sfxVolume });
         }
         if (P36) {
           var ambId = P36.effectiveAmbience(P, sc);
@@ -2283,6 +2327,7 @@
           voiceBlob: effVoice, voiceDelay: introDur(), voiceDur: audioDur,
           musicId: P36 ? P36.effectiveMusicId(P) : P.music.track,
           voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
+          musicRate: P37B ? P37B.musicRate(P) : 1,
           sfxEvents: sfxEvents, ambienceEvents: ambienceEvents,
           sfxVolume: P.sfxVolume,
           onProgress: function (pc) { $('renderProgress').value = pc; }
@@ -2315,6 +2360,7 @@
       if (video.src) URL.revokeObjectURL(video.src);
       video.src = URL.createObjectURL(result.blob);
       video.hidden = false;
+      if (P37B) P37B.afterExport(p37bAdapter());
       setStatus('renderStatus', '✅ ভিডিও তৈরি ও ডাউনলোড হয়েছে — ' + result.note
         + ' (' + (result.blob.size / 1048576).toFixed(2) + ' MB)।', 'ok');
     }).catch(function (e) {
@@ -2408,7 +2454,7 @@
     var u = Math.min(W, H) / 720;
     var fontSize = 92 * u * ((th.fontScale || 100) / 100) * (W < H ? 0.92 : 1);
     var kitF = brandKit();
-    ctx.font = '800 ' + fontSize + 'px ' + (kitF && P34 ? P34.fontStack(kitF) : '"Hind Siliguri", system-ui, sans-serif');
+    ctx.font = '800 ' + fontSize + 'px ' + (P37B ? P37B.fontStack(P, kitF && P34 ? P34.fontStack(kitF) : undefined) : (kitF && P34 ? P34.fontStack(kitF) : '"Hind Siliguri", system-ui, sans-serif'));
     var lines = wrapThumbLines(ctx, th.text1 || P.title || P.name || 'ম্যাজিক ভিডিও', W * 0.92);
     var lineH = fontSize * 1.22;
     var blockH = lines.length * lineH;
@@ -2848,6 +2894,7 @@
     if (currentStep === 'export') { drawThumb(); renderThumbCharGrid(); }
     refreshP34UIs();
     refreshP36UIs();
+    if (p37bUI) p37bUI.refresh();
     updateStorageUsage();
   }
   function initStaticOptions() {
@@ -2897,6 +2944,7 @@
     P.style = tpl.style;
     P.music.track = tpl.music;
     P.render.format = tpl.format;
+    if (P37B) P37B.normalizeProject(P).mode = tpl.mode || 'none';
     if (!P.script && !P.scenes.length) P.cast = castFromNames(tpl.cast);
     autosave();
     refreshAll();
@@ -3171,6 +3219,128 @@
       }).then(function () { btn.disabled = false; });
     });
   }
+  /* ================= Phase 37B adapter (features 3-10) ================= */
+  var p37bUI = null;
+  function p37bAdapter() {
+    return {
+      app: 'magic',
+      getProject: function () { return P; },
+      save: function () { autosave(); },
+      draw: function () { if (currentStep === 'scenes') drawPreviewFrame(player.t); },
+      status: function (msg, kind) { setStatus('editStatus', msg, kind); },
+      currentSceneIdx: function () { return Math.max(0, currentSceneIdx()); },
+      currentScene: function () {
+        var i = currentSceneIdx();
+        return i >= 0 ? P.scenes[i] : null;
+      },
+      drawFrame: function (ctx, W, H, t) {
+        drawMagicFrame(ctx, W, H, t, { subtitles: P.subtitles, watermark: P.watermark });
+      },
+      drawTransparent: function (ctx, W, H, t) {
+        if (!P.scenes.length) return;
+        var at = sceneAtTime(Math.min(Math.max(0, t - introDur()),
+          Math.max(0, scenesTotal() - 0.01)));
+        var raw = P.scenes[at.idx];
+        var sc = ENGINE.normalizeScene(raw, at.idx);
+        if (raw.cutoutImage) {
+          var cut = bgImageFor({ bgImage: raw.cutoutImage });
+          if (cut) {
+            var cs = Math.min(W * 0.86 / cut.naturalWidth, H * 0.60 / cut.naturalHeight);
+            ctx.drawImage(cut, (W - cut.naturalWidth * cs) / 2,
+              H * 0.54 - cut.naturalHeight * cs / 2,
+              cut.naturalWidth * cs, cut.naturalHeight * cs);
+          }
+        }
+        sc.characters.forEach(function (ch) {
+          ENGINE.drawCharacterAt(ctx, W, H, H * 0.88, ch, at.local,
+            { progress: sc.duration ? at.local / sc.duration : 0, speaking: ch.action === 'talk' });
+        });
+        if (P37B) P37B.drawSceneExtras(ctx, W, H, t, raw, P, {});
+        var line = captionLineAt(raw, at.local);
+        if (line && P37B) {
+          var cs2 = captionStyleOf();
+          P37B.drawSubtitle(ctx, W, H, line.text, {
+            preset: (P.wordCaption || {}).preset || 'karaoke', progress: line.progress,
+            color: cs2.color, accent: '#fde047', size: cs2.size,
+            bgStyle: cs2.bgStyle, localT: at.local, dur: sc.duration
+          }, P, raw);
+        }
+      },
+      duration: function () { return totalWithBrand(); },
+      format: function () { return P.format; },
+      name: function () { return safeFileName(P.title || P.name, 'magic-video'); },
+      alphaSize: function () { return outputSize(P.format, '720'); },
+      subtitleCues: subtitleCues,
+      downloadThumb: function () {
+        thumbSelChar = -1;
+        drawThumb();
+        $('thumbCanvas').toBlob(function (blob) {
+          if (blob) downloadBlob(blob, safeFileName(P.title || P.name, 'thumbnail') + '-thumbnail.png');
+        }, 'image/png');
+      },
+      canvasEl: function () { return $('previewCanvas'); },
+      musicSelectEl: function () { return $('bgmSelect'); },
+      renderAt: function (fmt) {
+        var size = outputSize(fmt, '720');
+        var total = totalWithBrand();
+        return recordVideo({
+          canvas: document.createElement('canvas'), W: size[0], H: size[1],
+          duration: total, fps: 30,
+          draw: function (ctx, t) {
+            drawMagicFrame(ctx, size[0], size[1], t,
+              { subtitles: P.subtitles, watermark: P.watermark });
+          },
+          voiceBlob: voiceBlob, voiceDelay: introDur(),
+          musicId: P36 ? P36.effectiveMusicId(P) : P.music.track,
+          voiceVol: P.music.voiceVol, musicVol: P.music.musicVol, duck: P.music.duck,
+          musicRate: P37B ? P37B.musicRate(P) : 1,
+          onProgress: function () {}
+        }).then(function (res) {
+          return { blob: res.blob, ext: res.ext, W: size[0], H: size[1] };
+        });
+      },
+      applyAdToCurrent: function (scenes, fields) {
+        P.template = 'product-promo';
+        if (fields.style && fields.style !== 'auto') P.style = fields.style;
+        P.title = fields.name || P.title;
+        P.ad = { headline: fields.name, price: fields.price,
+          oldPrice: fields.oldPrice, offer: fields.offer, cta: 'আজই অর্ডার করুন' };
+        P.scenes = scenes;
+        P.length = Math.round(scenes.reduce(function (s, sc) { return s + sc.duration; }, 0));
+        P.script = scenes.map(function (sc) {
+          return '[দৃশ্য: দোকান]\n' + (sc.narration || sc.captionText || '');
+        }).join('\n');
+        player.t = 0; lastElementSceneIdx = -1;
+        saveProject(true); refreshAll(); voiceTextFromScript();
+        drawPreviewFrame(0);
+      },
+      createAdVariant: function (name, scenes, fields) {
+        var origId = P.id;
+        var seed = {
+          template: 'product-promo', title: fields.name, topic: fields.name,
+          style: fields.style && fields.style !== 'auto' ? fields.style : P.style,
+          format: P.format, brandKitId: P.brandKitId || '',
+          cast: clone(P.cast || []), scenes: scenes,
+          ad: { headline: fields.name, price: fields.price,
+            oldPrice: fields.oldPrice, offer: fields.offer, cta: 'আজই অর্ডার করুন' },
+          p37b: clone(P37B.normalizeProject(P)),
+          script: scenes.map(function (sc) {
+            return '[দৃশ্য: দোকান]\n' + (sc.narration || sc.captionText || '');
+          }).join('\n'),
+          length: Math.round(scenes.reduce(function (s, sc) { return s + sc.duration; }, 0))
+        };
+        var proj = createProject(name, 'product-promo', seed);
+        var newId = proj ? proj.id : '';
+        openProject(origId);
+        return newId;
+      },
+      refreshHost: function () { refreshAll(); }
+    };
+  }
+  function mountP37B() {
+    if (!P37B || p37bUI || !$('p37bTools')) return;
+    p37bUI = P37B.mountPanel($('p37bTools'), p37bAdapter());
+  }
   function mountP34UIs() {
     if (!P34) return;
     if (!voiceCleanupUI && $('voiceCleanupBox')) {
@@ -3194,10 +3364,27 @@
       }));
     });
   }
+  /* Phase 37: series/cast/episode builder (shared with Cartoon Studio 2) */
+  var p37SeriesUI = null;
+  function mountP37Series() {
+    if (!P37 || p37SeriesUI || !$('p37SeriesTools')) return;
+    p37SeriesUI = P37.mountSeriesUI($('p37SeriesTools'), {
+      app: 'magic',
+      status: function (msg, kind) { setStatus('globalStatus', msg, kind); },
+      createEpisode: function (seed) {
+        var proj = createProject(seed.name, 'family-fun', seed);
+        if (!proj) throw new Error('প্রজেক্ট তৈরি হয়নি — স্টোরেজ ভরে গেছে হতে পারে।');
+        gotoStep('scenes');
+        return proj.id;
+      }
+    });
+  }
   function wireEvents() {
     mountP34UIs();
     mountP35UIs();
     mountP36UIs();
+    mountP37Series();
+    mountP37B();
     wireInstall();
     document.querySelectorAll('#stepbar .stepbtn').forEach(function (b) {
       b.addEventListener('click', function () { gotoStep(b.getAttribute('data-step')); });
@@ -4405,7 +4592,7 @@
     getElementEditor: function () { return elementEditorUI; },
     getSelectedElementId: function () { return selectedElementId; },
     getVoiceBlob: function () { return voiceBlob; },
-    getAdapter: p36Adapter, scriptToScenes: scriptToScenes,
+    getAdapter: p36Adapter, getP37BAdapter: p37bAdapter, scriptToScenes: scriptToScenes,
     checkScript: checkScript, buildScriptPrompt: buildScriptPrompt
   };
 })();

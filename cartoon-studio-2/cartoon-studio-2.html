@@ -187,15 +187,6 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <div class="app-layout">
 <aside id="appSidebar" class="app-sidebar">
     <div class="sidebar-header">
-      <a href="../index.html" class="sidebar-brand">
-        <img src="../assets/munajat-logo-icon.png" alt="Munajat Motion Video Studio logo" style="width:44px;height:44px;border-radius:12px">
-        <div>
-          <h2>Munajat Motion Video Studio</h2>
-          <div style="display:flex;align-items:center;gap:6px;margin-top:2px">
-            <span class="version-pill" style="background:linear-gradient(135deg,#7c3aed,#0d9488);color:#fff">Web Online · v1.1.8</span>
-          </div>
-        </div>
-      </a>
       <div class="sidebar-status-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
         <div style="display:flex;align-items:center;gap:6px">
           <span id="modeBadge" class="badge off">Browser mode</span>
@@ -206,6 +197,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
     </div>
 
     <nav class="sidebar-nav">
+      <a class="sidebar-brand-strip" href="../index.html" title="Munajat Motion Video Studio — হোম"><img src="../assets/munajat-logo-icon.png" alt="" width="30" height="30"><span class="sbs-name">Munajat Motion<br>Video Studio</span><span class="version-pill sbs-ver">v1.1.9</span></a>
       <!-- ── মোশন স্টুডিও গ্রুপ: Master Prompt Hub + Motion Creator + Motion Creator 2 ── -->
       <div class="nav-group" id="navGroupMotion">
         <button type="button" class="tabbtn nav-group-head" id="navGroupMotionHead" aria-expanded="true" onclick="toggleNavGroup('navGroupMotion')"><span>🎬</span><span>মোশন স্টুডিও</span><span class="nav-caret" aria-hidden="true">▾</span></button>
@@ -217,6 +209,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
           <a href="cartoon-studio-2.html" class="tabbtn active" style="text-decoration:none"><span>🎬</span> <span>Munajat Cartoon Studio 2</span></a>
           <a href="../magic-studio/magic-studio.html" class="tabbtn" style="text-decoration:none"><span>🪄</span> <span>Munajat Magic Studio</span></a>
           <a href="../motionz-pro/motionz-pro.html" class="tabbtn" style="text-decoration:none"><span>🎙️</span> <span>Munajat MotionZ Pro</span></a>
+          <a href="../talking-head/talking-head.html" class="tabbtn" style="text-decoration:none"><span>🗣️</span> <span>Munajat Talking Head</span></a>
         </div>
       </div>
       <!-- ── Adobe Stock গ্রুপ: অ্যাপের নিজের Stock Metadata Center + বাইরের ফ্রি টুল ── -->
@@ -250,13 +243,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   </aside>
   <main id="appMain" class="app-main-content">
 <div class="wrap">
-  <div class="topbar">
-    <span class="muted">৫ ধাপে বাংলা কার্টুন ভিডিও — ব্রাউজারেই চলে, সম্পূর্ণ ফ্রি</span>
-    <a class="website-link" href="landing.html">🌐 ওয়েবসাইট</a>
-  </div>
-
-  <h1>🎬 Munajat Cartoon Studio 2</h1>
-  <p class="sub">চরিত্র বাছুন → গল্প ও Script → Voice → Edit → Render → থাম্বনেইল ও SEO</p>
+  <div class="page-head"><h1 title="🎬 Munajat Cartoon Studio 2">🎬 Munajat Cartoon Studio 2</h1><div class="page-head-btns"><a class="website-link" href="landing.html">🌐 ওয়েবসাইট</a></div></div>
+  <p class="sub page-subline" title="৫ ধাপে বাংলা কার্টুন ভিডিও — ব্রাউজারেই চলে, সম্পূর্ণ ফ্রি · চরিত্র বাছুন → গল্প ও Script → Voice → Edit → Render → থাম্বনেইল ও SEO"><span class="muted">৫ ধাপে বাংলা কার্টুন ভিডিও — ব্রাউজারেই চলে, সম্পূর্ণ ফ্রি</span><span class="sub-sep" aria-hidden="true">·</span>চরিত্র বাছুন → গল্প ও Script → Voice → Edit → Render → থাম্বনেইল ও SEO</p>
   <nav class="stepbar" id="stepbar" aria-label="ধাপসমূহ">
     <button type="button" class="stepbtn" data-step="home">🏠 হোম</button>
     <button type="button" class="stepbtn" data-step="characters">🧑‍🤝‍🧑 চরিত্র</button>
@@ -294,6 +282,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       <div id="projectList"></div>
       <div class="status" id="projectStatus"></div>
     </div>
+
+    <div class="card"><div id="p37SeriesTools"></div></div>
 
     <div class="card"><div id="brandKitBoxHome"></div></div>
 
@@ -612,6 +602,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
       </div>
       <div class="status" id="editStatus"></div>
       <div id="p36EditTools"></div>
+      <div id="p37bTools"></div>
       <div id="sceneList"></div>
       <div class="btnrow">
         <button type="button" class="btn" data-goto="render">পরের ধাপ: Render ➡</button>
@@ -973,6 +964,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script src="../js/phase34-tools.js"></script>
 <script src="../js/phase35-tools.js"></script>
 <script src="../js/phase36-tools.js"></script>
+<script src="../js/phase37-tools.js"></script>
+<script src="../js/phase37b-tools.js"></script>
 <script src="cartoon-studio-2.js"></script>
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}
