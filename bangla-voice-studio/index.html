@@ -181,6 +181,23 @@ body{padding-bottom:76px}
 @media(max-width:1150px){.head-mid{order:0!important;flex:1 1 170px!important}}
 @media(max-width:840px){.topbar{flex-wrap:wrap!important}.head-mid{order:6!important;flex:1 1 100%!important}}
 </style>
+<style id="patch59-equal-selectors">
+/* Patch59: 4 selector buttons exactly equal width+height, same baseline */
+.uni-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px;align-items:start}
+.uni-col{min-width:0!important;display:flex;flex-direction:column;gap:6px}
+.uni-lbl{height:22px;line-height:22px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uni-ctl,.vdd-btn{height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;box-sizing:border-box!important;margin:0!important;vertical-align:top}
+.uni-voice-wrap{display:block!important;width:100%}
+.vdd-wrap{width:100%;box-sizing:border-box}
+.chips-row:not(:has(.chip)){display:none!important}
+.chips-row{min-height:0!important;margin-top:6px}
+.premium-card{padding-bottom:9px!important}
+.langvoice-head{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px;align-items:start;margin-bottom:2px!important}
+.langvoice-head .modebox,.langvoice-head .langbox,.langvoice-head .voicebox,.langvoice-head .addbox{min-width:0!important;width:100%}
+.langvoice-head .lbl{height:22px!important;line-height:22px;margin:0 0 6px!important;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.langvoice-head select,.langvoice-head .addvoice,.langvoice-head .vdd-btn{height:54px!important;min-height:54px!important;max-height:54px!important;width:100%!important;box-sizing:border-box!important;margin:0!important;vertical-align:top;padding-top:0!important;padding-bottom:0!important}
+@media(max-width:760px){.langvoice-head{grid-template-columns:repeat(2,minmax(0,1fr))!important}.uni-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -189,7 +206,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch58 · Last updated: Friday 18 December 2026, 10:50 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch59 · Last updated: Friday 18 December 2026, 10:52 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
