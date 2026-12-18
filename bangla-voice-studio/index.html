@@ -630,19 +630,22 @@ body[data-theme="sunrise"] input[type=text],body[data-theme="sunrise"] textarea{
 body[data-theme="ocean"] .panel,body[data-theme="purple"] .panel,body[data-theme="ocean"] .premium-card,body[data-theme="purple"] .premium-card{color:#f4f8ff!important}
 body[data-theme="ocean"] .lbl,body[data-theme="purple"] .lbl,body[data-theme="ocean"] .uni-lbl,body[data-theme="purple"] .uni-lbl,body[data-theme="ocean"] .blk-lbl,body[data-theme="purple"] .blk-lbl{color:#ffffff!important}
 button{font-weight:700}
-.sample-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
-.sample-btn{padding:12px 8px;border-radius:12px;border:1.5px solid #15803d;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;font-size:15px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.sample-grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:64px;gap:8px;margin-top:8px}
+@media(max-width:640px){.sample-grid{grid-template-columns:repeat(2,1fr)}}
+.sample-btn{width:100%;height:100%;min-height:64px;padding:8px;border-radius:12px;border:1.5px solid #15803d;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;font-size:15px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;text-align:center}
+.sample-head{width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1.5px solid #15803d;background:linear-gradient(180deg,#16a34a,#14532d);color:#fff;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit;text-align:left}
 .sample-btn:hover{filter:brightness(1.1)}
 </style>
 <script>
 (function(){
 var SAMPLES=[['male','👨 পুরুষ'],['female','👩 নারী'],['bd-male','🇧🇩 বাংলাদেশি পুরুষ'],['bd-female','🇧🇩 বাংলাদেশি নারী'],['child-boy','👦 শিশু ছেলে'],['child-girl','👧 শিশু মেয়ে'],['elderly-male','👴 বয়স্ক পুরুষ'],['elderly-female','👵 বয়স্ক নারী'],['emotion-happy','😊 খুশি'],['emotion-sad','😢 দুঃখী'],['emotion-angry','😠 রাগী'],['dialect-chattogram','🗣️ চাটগাঁইয়া'],['dialect-sylhet','🗣️ সিলেটি'],['dialect-bogura','🗣️ বগুড়া'],['en-male','🇬🇧 English Male'],['en-female','🇬🇧 English Female'],['hi-male','🇮🇳 हिन्दी पुरुष'],['hi-female','🇮🇳 हिन्दी महिला']];
 var audio=new Audio();
-window.playBvsSample=function(name){audio.src='https://munajat-motion-creative-studio.bulbulhub.com/bangla-voice-studio/samples/'+name+'.mp3';audio.play().catch(function(){});};
+window.playBvsSample=function(name){audio.src='https://munajat-motion-creative-studio.bulbulhub.com/bangla-voice-studio/samples/'+name+'.mp3?v=patch40';audio.play().catch(function(){});};
 function panel(){
  var sel=document.getElementById('bvs-voice'); if(!sel||document.getElementById('bvsSamplePanel'))return;
  var d=document.createElement('div');d.id='bvsSamplePanel';
- d.innerHTML='<div style="font-weight:800;font-size:17px;margin-top:14px">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी)</div><div class="sample-grid">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
+ d.innerHTML='<button type="button" class="sample-head" id="bvsSampleHead">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी) <span id="bvsSampleArrow">▶ খুলুন</span></button><div class="sample-grid" id="bvsSampleGrid" style="display:none">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
+ d.querySelector('#bvsSampleHead').onclick=function(){var g=d.querySelector('#bvsSampleGrid'),a=d.querySelector('#bvsSampleArrow');var open=g.style.display==='none';g.style.display=open?'grid':'none';a.textContent=open?'▼ বন্ধ করুন':'▶ খুলুন';};
  var anchor=sel.closest('.panel')||sel.parentNode; anchor.parentNode.insertBefore(d,anchor.nextSibling);
  var play=document.createElement('button');play.type='button';play.textContent='▶ স্যাম্পল শুনুন';play.className='sample-btn';play.style.cssText='width:100%;margin-top:8px';
  play.onclick=function(){playBvsSample(mapVoice())}; sel.parentNode.appendChild(play);
