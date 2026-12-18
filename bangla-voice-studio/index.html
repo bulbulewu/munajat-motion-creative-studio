@@ -206,7 +206,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch61 · Last updated: Friday 18 December 2026, 10:58 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch62 · Last updated: Friday 18 December 2026, 11:05 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -868,7 +868,7 @@ window._sampleToken=0;window.stopBvsSample=function(){window._sampleToken++;try{
    (PC disk + browser IndexedDB) -> play instant. Key = language x voice. */
 var GRID_KEY={'male':'bn-male','female':'bn-female','bd-male':'bn-bd_male','bd-female':'bn-bd_female','child-boy':'bn-bd_child_boy','child-girl':'bn-bd_child_girl','elderly-male':'bn-bd_old_male','elderly-female':'bn-bd_old_female','emotion-happy':'emotion-happy','emotion-sad':'emotion-sad','emotion-angry':'emotion-angry','dialect-chattogram':'dialect-chatgaiya','dialect-sylhet':'dialect-sylheti','dialect-bogura':'dialect-bogura','en-male':'en-male','en-female':'en-female','hi-male':'hi-male','hi-female':'hi-female'};
 var VOICE_ID={'male':'male','female':'female','bd-male':'bd_male','bd-female':'bd_female','child-boy':'bd_child_boy','child-girl':'bd_child_girl','elderly-male':'bd_old_male','elderly-female':'bd_old_female'};
-function _idb(cb){try{var rq=indexedDB.open('bvs-samples-v2',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
+function _idb(cb){try{var rq=indexedDB.open('bvs-samples-v3',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
 function _idbGet(key,cb){_idb(function(db){if(!db)return cb(null);try{var g=db.transaction('s').objectStore('s').get(key);g.onsuccess=function(){cb(g.result||null);};g.onerror=function(){cb(null);};}catch(e){cb(null);}});}
 function _idbPut(key,val){_idb(function(db){if(!db)return;try{db.transaction('s','readwrite').objectStore('s').put(val,key);}catch(e){}});}
 window.playBvsSample=function(name,lang){var _tok=++window._sampleToken;
@@ -879,7 +879,7 @@ window.playBvsSample=function(name,lang){var _tok=++window._sampleToken;
  if(VOICE_ID[name]){var L=(lang==='en'||lang==='hi')?lang:'bn';key=L+'-'+VOICE_ID[name];}
  else key=GRID_KEY[name]||name;
  var _langName=key.indexOf('en-')===0?'English':(key.indexOf('hi-')===0?'हिन्दी':'বাংলা');
- if(typeof setStatus==='function')setStatus('⏳ '+_langName+' স্যাম্পল প্রস্তুত হচ্ছে…','busy','busy');
+ if(typeof setStatus==='function')setStatus('⏳ '+_langName+' স্যাম্পল প্রস্তুত হচ্ছে…'+(window._bvsSamplePct!=null?' (মোট স্যাম্পল '+window._bvsSamplePct+'% তৈরি)':''),'busy','busy');
  function play(src){if(_tok!==window._sampleToken)return;
    try{audio.pause();}catch(e){}
    audio.src=src;
@@ -902,7 +902,7 @@ window.playBvsSample=function(name,lang){var _tok=++window._sampleToken;
 function panel(){
  var sel=document.getElementById('bvs-voice'); if(!sel||document.getElementById('bvsSamplePanel'))return;
  var d=document.createElement('div');d.id='bvsSamplePanel';d.className='panel sample-panel';
- d.innerHTML='<button type="button" class="sample-head" id="bvsSampleHead">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी) <span id="bvsSampleArrow">▶ খুলুন</span></button><div class="sample-grid" id="bvsSampleGrid" style="display:none">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
+ d.innerHTML='<button type="button" class="sample-head" id="bvsSampleHead">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी) <span id="bvsSampleProg" style="font-size:14px;font-weight:700"></span><span id="bvsSampleArrow">▶ খুলুন</span></button><div class="sample-grid" id="bvsSampleGrid" style="display:none">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
  d.querySelector('#bvsSampleHead').onclick=function(){var g=d.querySelector('#bvsSampleGrid'),a=d.querySelector('#bvsSampleArrow');var open=g.style.display==='none';g.style.display=open?'grid':'none';a.textContent=open?'▼ বন্ধ করুন':'▶ খুলুন';};
  var anchor=sel.closest('.panel')||sel.parentNode; anchor.parentNode.insertBefore(d,anchor.nextSibling);
 }
@@ -918,6 +918,16 @@ function mapVoice(){
  return female?'female':'male';
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
+/* Patch62: visible sample-ready progress x/30 */
+window._bvsSamplePct=null;
+function _bvsProg(){var el=document.getElementById('bvsSampleProg');if(!el)return;
+ function show(r){if(r&&r.ok){window._bvsSamplePct=r.percent;
+   el.textContent=r.ready>=r.total?'✅ স্যাম্পল প্রস্তুত '+r.ready+'/'+r.total:'⏳ স্যাম্পল প্রস্তুত হচ্ছে '+r.ready+'/'+r.total+' ('+r.percent+'%)';
+   if(r.ready<r.total)setTimeout(_bvsProg,4000);}}
+ if(window.pywebview&&pywebview.api&&pywebview.api.sample_status){pywebview.api.sample_status().then(show).catch(function(){});}
+ else fetch('http://127.0.0.1:8777/api/sample_status').then(function(r){return r.json()}).then(show).catch(function(){el.textContent='';});}
+setTimeout(_bvsProg,800);
+
 })();
 </script>
 
