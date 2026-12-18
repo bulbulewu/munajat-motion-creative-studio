@@ -1242,7 +1242,10 @@
     return (P.scenes || []).map(function (sc, i) {
       var raw = sc.visualStyle ? sc
         : Object.assign({}, sc, { visualStyle: P.visualStyle || '' });
-      return ENGINE.normalizeScene(raw, i);
+      var norm = ENGINE.normalizeScene(raw, i);
+      norm.timeOfDay = normTod(sc.timeOfDay); /* Phase 45 */
+      norm.weather = sc.weather || 'sunny';
+      return norm;
     });
   }
   function scenesTotal() {
@@ -1478,7 +1481,29 @@
   var POSE_LABELS = { stand: 'দাঁড়ানো', sit: 'বসা', walk: 'হাঁটা', wave: 'হাত নাড়া', point: 'ইশারা' };
   var CAM_LABELS = P36 ? P36.CAM_LABELS
     : { static: 'স্থির', 'zoom-in': 'জুম ইন', 'zoom-out': 'জুম আউট', 'pan-left': 'বামে প্যান', 'pan-right': 'ডানে প্যান' };
-  var TOD_LABELS = { day: 'দিন', evening: 'সন্ধ্যা', night: 'রাত' };
+  /* Phase 45: 6 times of day (legacy day = morning) + weather.
+     Engine BG_TIMES/BG_WEATHER labels win when present; fallbacks keep the
+     selects working even before/without those engine fields. */
+  var TOD_LABELS = { day: 'দিন', dawn: 'ভোর', morning: 'সকাল', noon: 'দুপুর',
+    afternoon: 'বিকেল', evening: 'সন্ধ্যা', night: 'রাত' };
+  var WEATHER_LABELS = { sunny: '☀️ রোদেলা', cloudy: '☁️ মেঘলা', rain: '🌧️ বৃষ্টি',
+    fog: '🌫️ কুয়াশা', winter: '❄️ শীত', spring: '🌸 বসন্ত' };
+  function bgOptionIds(raw, fallback, labels) {
+    var ids = fallback.slice();
+    if (Array.isArray(raw)) raw.forEach(function (item) {
+      var id = typeof item === 'string' ? item : item && (item.id || item.value);
+      if (!id) return;
+      if (id === 'day') id = 'morning';
+      if (item && typeof item === 'object' && (item.label || item.name)) labels[id] = item.label || item.name;
+      if (ids.indexOf(id) < 0) ids.push(id);
+    });
+    return ids;
+  }
+  var BG_TIME_IDS = bgOptionIds(ENGINE.BG_TIMES,
+    ['dawn', 'morning', 'noon', 'afternoon', 'evening', 'night'], TOD_LABELS);
+  var BG_WEATHER_IDS = bgOptionIds(ENGINE.BG_WEATHER,
+    ['sunny', 'cloudy', 'rain', 'fog', 'winter', 'spring'], WEATHER_LABELS);
+  function normTod(v) { return !v || v === 'day' ? 'morning' : v; }
 
   function renderSceneList() {
     var box = $('sceneList');
@@ -1518,9 +1543,13 @@
         + '<button type="button" class="btn red sm" data-scene-del="' + i + '">মুছুন</button></div>'
         + '<div class="minirow">'
         + '<div><label>জায়গা (সেট)</label><select data-sc="' + i + '" data-field="set">'
-        + selectOptions(ENGINE.SETS, sc.set) + '</select></div>'
+        + selectOptions(ENGINE.SETS, sc.set) + '</select>'
+        + '<button type="button" class="btn ghost sm" data-bg-pick="' + i
+        + '" style="margin-top:6px;width:100%">🏞️ ব্যাকগ্রাউন্ড লাইব্রেরি (৭০০+)</button></div>'
         + '<div><label>সময়</label><select data-sc="' + i + '" data-field="timeOfDay">'
-        + selectOptions(['day', 'evening', 'night'], sc.timeOfDay || 'day', function (e) { return TOD_LABELS[e]; }) + '</select></div>'
+        + selectOptions(BG_TIME_IDS, normTod(sc.timeOfDay), function (e) { return TOD_LABELS[e] || e; }) + '</select></div>'
+        + '<div><label>আবহাওয়া</label><select data-sc="' + i + '" data-field="weather">'
+        + selectOptions(BG_WEATHER_IDS, sc.weather || 'sunny', function (e) { return WEATHER_LABELS[e] || e; }) + '</select></div>'
         + '<div><label>ক্যামেরা</label><select data-sc="' + i + '" data-field="camera">'
         + selectOptions(Object.keys(CAM_LABELS), sc.camera || 'static', function (e) { return CAM_LABELS[e]; }) + '</select></div>'
         + '<div><label>দৈর্ঘ্য (সেকেন্ড)</label><input type="number" min="1" max="30" step="0.5" value="'
@@ -3241,6 +3270,10 @@
           } else ch.name = el.value;
         } else if (field === 'x') ch.x = parseInt(el.value, 10) / 100;
         else ch[field] = el.value;
+      } else if (field === 'timeOfDay') {
+        sc.timeOfDay = normTod(el.value); /* Phase 45: 6 times, day = morning */
+      } else if (field === 'weather') {
+        sc.weather = el.value || 'sunny'; /* Phase 45 */
       } else if (field === 'duration') {
         sc.duration = Math.max(1, Math.min(30, parseFloat(el.value) || 4));
       } else if (field === 'dialogue') {
@@ -3259,6 +3292,24 @@
       drawEditFrame(player.t);
     }
     $('sceneList').addEventListener('click', function (e) {
+      var bgPick = e.target.closest && e.target.closest('[data-bg-pick]');
+      if (bgPick) {
+        var bgIdx = parseInt(bgPick.getAttribute('data-bg-pick'), 10);
+        var bgScene = P.scenes[bgIdx];
+        if (bgScene && window.MunajatBgPicker) {
+          window.MunajatBgPicker.open({
+            current: { set: bgScene.set, timeOfDay: normTod(bgScene.timeOfDay),
+              weather: bgScene.weather || 'sunny' },
+            onPick: function (pick) {
+              bgScene.set = pick.set;
+              bgScene.timeOfDay = pick.timeOfDay;
+              bgScene.weather = pick.weather;
+              autosave(); renderSceneList(); drawEditFrame(player.t);
+            }
+          });
+        }
+        return;
+      }
       if (P36 && P36.handleSceneCardClick(e, p36Adapter())) return;
       var up = e.target.closest('[data-scene-up]');
       var down = e.target.closest('[data-scene-down]');

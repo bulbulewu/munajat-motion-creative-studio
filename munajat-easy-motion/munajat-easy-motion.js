@@ -6,7 +6,7 @@
   'use strict';
   var DATA = window.MunajatEasyMotionData || { styles: [], templates: [], samples: [] };
   var HANDOFF_KEY = 'munajat-easy-motion-handoff';
-  var state = { type: 'cartoon', format: '9:16', styleId: (DATA.styles[0] || {}).id || '', styleCat: 'সব', pvSet: '', pvExpr: '' };
+  var state = { type: 'cartoon', format: '9:16', styleId: (DATA.styles[0] || {}).id || '', styleCat: 'সব', pvSet: '', pvExpr: '', pvTime: 'morning', pvWeather: 'sunny' }; /* Phase 45 bg */
   var loaded = { cartoon: false, ad: false };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -168,7 +168,8 @@
       return {
         duration: Math.max(2.8, Math.min(5, 1.6 + line.length / 14)),
         set: pvSetFor(i),
-        timeOfDay: 'day',
+        timeOfDay: state.pvTime || 'morning', /* Phase 45 */
+        weather: state.pvWeather || 'sunny',
         camera: i % 3 === 1 ? 'pan-right' : 'zoom-in',
         characters: chars,
         dialogue: [{ speaker: speaker, text: line }],
@@ -178,7 +179,15 @@
     });
     var E = window.MunajatCartoon;
     pv.scenes = (E && E.normalizeScene)
-      ? raw.map(function (sc, i) { return E.normalizeScene(sc, i); })
+      ? raw.map(function (sc, i) {
+          var norm = E.normalizeScene(sc, i);
+          /* Phase 45: keep chosen set/time/weather even if an older
+             engine normalizeScene strips the new fields. */
+          norm.set = sc.set;
+          norm.timeOfDay = sc.timeOfDay;
+          norm.weather = sc.weather;
+          return norm;
+        })
       : raw;
     pv.total = pv.scenes.reduce(function (a, sc) { return a + sc.duration; }, 0) || 1;
     if (pv.offset >= pv.total) pv.offset = 0;
@@ -421,7 +430,9 @@
     var st = styleById(state.styleId);
     var handoff = {
       type: state.type, prompt: prompt, format: state.format,
-      styleId: state.styleId, style: st, ts: Date.now()
+      styleId: state.styleId, style: st, ts: Date.now(),
+      bg: { set: state.pvSet || '', timeOfDay: state.pvTime || 'morning',
+        weather: state.pvWeather || 'sunny' } /* Phase 45 */
     };
     try { localStorage.setItem(HANDOFF_KEY, JSON.stringify(handoff)); } catch (e) {}
     setStatus('homeStatus', '✅ এডিটরে পাঠানো হচ্ছে — লেখা, মাপ ও স্টাইল বসে যাবে।', 'ok');
@@ -570,6 +581,61 @@
     });
     if (setSel) setSel.addEventListener('change', function () { state.pvSet = setSel.value; updatePreview(); });
     if (exprSel) exprSel.addEventListener('change', function () { state.pvExpr = exprSel.value; updatePreview(); });
+    /* Phase 45: time + weather selects and the ৭০০+ background library.
+       Static Bangla options live in the HTML; engine labels win if given. */
+    var timeSel = $('pvTimeSelect'), weatherSel = $('pvWeatherSelect');
+    function relabel(sel, raw) {
+      if (!sel || !Array.isArray(raw)) return;
+      raw.forEach(function (item) {
+        var id = typeof item === 'string' ? item : item && (item.id || item.value);
+        if (id === 'day') id = 'morning';
+        var label = item && typeof item === 'object' ? (item.label || item.name) : null;
+        if (!id || !label) return;
+        for (var i = 0; i < sel.options.length; i++) {
+          if (sel.options[i].value === id) sel.options[i].textContent = label;
+        }
+      });
+    }
+    if (E) { relabel(timeSel, E.BG_TIMES); relabel(weatherSel, E.BG_WEATHER); }
+    function syncPvBgControls() {
+      if (setSel) {
+        var has = false;
+        for (var i = 0; i < setSel.options.length; i++) {
+          if (setSel.options[i].value === state.pvSet) has = true;
+        }
+        if (!has && state.pvSet) {
+          var o = document.createElement('option');
+          o.value = state.pvSet; o.textContent = state.pvSet;
+          setSel.appendChild(o);
+        }
+        setSel.value = state.pvSet;
+      }
+      if (timeSel) timeSel.value = state.pvTime || 'morning';
+      if (weatherSel) weatherSel.value = state.pvWeather || 'sunny';
+    }
+    if (timeSel) timeSel.addEventListener('change', function () {
+      state.pvTime = timeSel.value || 'morning'; updatePreview();
+    });
+    if (weatherSel) weatherSel.addEventListener('change', function () {
+      state.pvWeather = weatherSel.value || 'sunny'; updatePreview();
+    });
+    var bgBtn = $('btnPvBgLibrary');
+    if (bgBtn) bgBtn.addEventListener('click', function () {
+      if (!window.MunajatBgPicker) return;
+      window.MunajatBgPicker.open({
+        current: { set: state.pvSet || pvSetFor(0),
+          timeOfDay: state.pvTime || 'morning',
+          weather: state.pvWeather || 'sunny' },
+        onPick: function (pick) {
+          state.pvSet = pick.set;
+          state.pvTime = pick.timeOfDay;
+          state.pvWeather = pick.weather;
+          syncPvBgControls();
+          updatePreview();
+        }
+      });
+    });
+    syncPvBgControls();
   })();
   updatePreview();
   pvInit();
@@ -579,6 +645,8 @@
       getState: function () { return { playing: pv.playing, paused: pv.paused,
         musicOn: pv.musicOn, lines: pv.lines.slice(), total: pv.total,
         visualStyle: pv.visualStyle, reduced: pv.reduced,
+        pvSet: state.pvSet, pvTime: state.pvTime, pvWeather: state.pvWeather,
           scenes: pv.scenes.map(function (sc) { return { set: sc.set,
+            timeOfDay: sc.timeOfDay, weather: sc.weather,
             expressions: (sc.characters || []).map(function (c) { return c.expression; }) }; }) }; } } };
 })();

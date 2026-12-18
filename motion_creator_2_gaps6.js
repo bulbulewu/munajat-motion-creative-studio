@@ -55,7 +55,7 @@ mmvsStyleMatches._catLabels = {
   professional: 'Professional', layout: 'Layout Systems', ui: 'UI Motion'
 };
 if (typeof window !== 'undefined') {
-  window.MMVSVersionCheck = { isNewer: mmvsIsNewer, builtIn: 'v1.4.0', styleMatches: mmvsStyleMatches };
+  window.MMVSVersionCheck = { isNewer: mmvsIsNewer, builtIn: 'v1.5.0', styleMatches: mmvsStyleMatches };
 }
 
 /* ========================================================================
@@ -63,7 +63,7 @@ if (typeof window !== 'undefined') {
  * ====================================================================== */
 (function () {
   'use strict';
-  var BUILT_IN = 'v1.4.0';
+  var BUILT_IN = 'v1.5.0';
   var VERSION_URL = 'version.json';
 
   function showBanner(remoteVer) {
