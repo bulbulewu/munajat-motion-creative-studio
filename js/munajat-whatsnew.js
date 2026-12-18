@@ -20,6 +20,7 @@
     'motionz-pro': { name: 'Munajat MotionZ Pro', changes: ['সংস্করণ v1.5.0 হালনাগাদ; মূল অ্যাপে ৯০০ ব্যাকগ্রাউন্ড লাইব্রেরি এসেছে।'] },
     'talking-head': { name: 'Munajat Talking Head', changes: ['সংস্করণ v1.5.0 হালনাগাদ; মূল অ্যাপে ৯০০ ব্যাকগ্রাউন্ড লাইব্রেরি এসেছে।'] },
     'ai-video-maker': { name: 'AI Video Maker', changes: ['সংস্করণ v1.5.0 হালনাগাদ; মূল অ্যাপে ৯০০ ব্যাকগ্রাউন্ড লাইব্রেরি এসেছে।'] },
+    'munajat-kotha': { name: 'Munajat Kotha — ভয়েস কিবোর্ড', changes: ['🎙️ নতুন অ্যাপ: ভাসমান বোতাম + ভয়েস কিবোর্ডে বাংলায় বললেই পরিষ্কার লেখা যেকোনো অ্যাপে, ২০+ ভাষায় লেখা, অটো-সেন্ড, PC সংস্করণসহ। ২ দিনের ফ্রি ট্রায়াল।'] },
     'kothashilpi': { name: 'কথাশিল্পী', changes: ['সংস্করণ v1.5.0 হালনাগাদ; ভয়েস আগের মতোই ফ্রি/BYOK।'] },
     'bangla-voice-studio': { name: 'Munajat Bangla Voice Studio', changes: ['সংস্করণ v1.5.0 হালনাগাদ; ক্লোন ভয়েস আগের মতোই নিজের PC থেকে চলবে।'] },
     'promptify': { name: 'Master Prompt Hub', changes: ['সংস্করণ v1.5.0 হালনাগাদ।'] },
@@ -38,6 +39,7 @@
     if (p.indexOf('motionz-pro') >= 0) return 'motionz-pro';
     if (p.indexOf('talking-head') >= 0) return 'talking-head';
     if (p.indexOf('ai-video-maker') >= 0) return 'ai-video-maker';
+    if (p.indexOf('munajat-kotha') >= 0) return 'munajat-kotha';
     if (p.indexOf('kothashilpi') >= 0) return 'kothashilpi';
     if (p.indexOf('bangla-voice-studio') >= 0) return 'bangla-voice-studio';
     if (p.indexOf('promptify') >= 0) return 'promptify';
