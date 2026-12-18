@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<script src="../js/app-font-size.js"></script>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<script src="../js/app-font-size.js?v=patch54"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Munajat Bangla Voice Studio — Munajat Motion Video Studio</title>
@@ -155,7 +157,7 @@ select option{color:#111;background:#fff}
 .blk-btn{flex:1 1 0!important;height:64px;box-sizing:border-box;padding:0 4px!important;margin:0!important;
   font-size:17px!important;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center}
 </style>
-  <link rel="stylesheet" href="../css/munajat-motion-ui.css?v=20261216-2234">
+  <link rel="stylesheet" href="../css/munajat-motion-ui.css?v=patch54">
 
 <style id="patch51-responsive">
 .head{flex-wrap:wrap!important;row-gap:4px}
@@ -187,7 +189,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch53 · Last updated: Friday 18 December 2026, 10:25 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch54 · Last updated: Friday 18 December 2026, 10:36 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -344,7 +346,7 @@ body{padding-bottom:76px}
         <div class="speedbox"><b>SPEED</b>
           <input type="range" id="bvs-speed" min="0.5" max="1.5" step="0.05" value="1">
           <output id="speedOut">1.00×</output></div>
-        <button class="generate" id="bvs-generate">🎙️ GENERATE VOICE</button>
+        <button class="generate" id="bvs-generate">🎙️ GENERATE VOICE</button><button type="button" id="bvs-cancel" style="display:none;margin-top:8px;width:100%;padding:12px;border-radius:14px;border:1.5px solid #dc2626;background:#fee2e2;color:#991b1b;font-size:16px;font-weight:800;cursor:pointer">⛔ বাতিল করুন (Cancel)</button>
       </div>
       <div class="status" id="bvs-status" data-state="idle"></div>
       <div class="player-bar empty" id="playerBar">
@@ -413,6 +415,7 @@ function checkConn(quiet){
   });
 }
 function loadVoices(){
+  if($('bvs-mode')&&$('bvs-mode').value==='web')return;
   api('/api/voices',null,4000).then(function(r){
     if(!r.ok)return;
     var sel=$('bvs-voice'),cur=sel.value;sel.innerHTML='';
@@ -545,8 +548,14 @@ function generateWeb(text,btn){
       libRate=lv.rate;
     }
   }
-  if(lang==='en'&&parts[0].indexOf('en-')!==0)parts=['en-US-GuyNeural','+0Hz'];
-  if(lang==='bn'&&parts[0].indexOf('bn-')!==0)parts=['bn-BD-PradeepNeural','+0Hz'];
+  var PC2EDGE={'male':['bn-IN-BashkarNeural','+0Hz'],'female':['bn-IN-TanishaaNeural','+0Hz'],
+   'bd_male':['bn-BD-PradeepNeural','+0Hz'],'bd_female':['bn-BD-NabanitaNeural','+0Hz'],
+   'bd_child_boy':['bn-BD-NabanitaNeural','+90Hz'],'bd_child_girl':['bn-BD-NabanitaNeural','+120Hz'],
+   'bd_old_male':['bn-BD-PradeepNeural','-45Hz'],'bd_old_female':['bn-BD-NabanitaNeural','-35Hz']};
+  if(PC2EDGE[$('bvs-voice').value])parts=PC2EDGE[$('bvs-voice').value];
+  if(lang==='en'&&parts[0].indexOf('en-')!==0)
+    parts=[/female|girl|Nabanita|Tanishaa|Aria/.test($('bvs-voice').value+parts[0])?'en-US-AriaNeural':'en-US-GuyNeural','+0Hz'];
+  if(lang==='bn'&&parts[0].indexOf('bn-')!==0)parts=['bn-BD-NabanitaNeural','+0Hz'];
   /* fallback chain: 1 Edge (MP3 file) -> 2 Google Translate voice -> 3 browser voice */
   var EMO={happy:[15,1.07],sad:[-15,0.9],calm:[-5,0.92],serious:[-10,0.95],excited:[20,1.1],angry:[10,1.08],surprised:[25,1.03],news:[-5,1.05],story:[5,0.95],funny:[20,1.08],poetry:[5,0.88],announcement:[5,0.98],romantic:[-5,0.9],horror:[-25,0.85],documentary:[-10,0.95],motivational:[10,1.05]};
   var TAGS={'স্বাভাবিক':'neutral','সংবাদ':'news','গল্প':'story','দুঃখী':'sad','মজার':'funny','খুশি':'happy','কবিতা':'poetry','ঘোষণা':'announcement','গম্ভীর':'serious','রাগী':'angry','উত্তেজিত':'excited','রোমান্টিক':'romantic','ভৌতিক':'horror','ডকুমেন্টারি':'documentary','অনুপ্রেরণামূলক':'motivational','শান্ত':'calm','অবাক':'surprised'};
@@ -584,7 +593,7 @@ function generateWeb(text,btn){
   chain.then(function(blobs){return new Blob(blobs,{type:'audio/mpeg'});})
   .then(function(blob){btn.disabled=false;
     return blobToB64(blob).then(function(b64){playB64(b64);
-      setStatus('✅ ফ্রি ওয়েব ভয়েস তৈরি হয়েছে (১ম সার্ভিস) — MP3/WAV সেভ করতে পারবেন।'+autoSummary,'ok','done');});})
+      setStatus('✅ ভয়েস তৈরি হয়েছে — '+$('bvs-voice').options[$('bvs-voice').selectedIndex].textContent+' ('+parts[0]+')। MP3/WAV সেভ করতে পারবেন।'+autoSummary,'ok','done');});})
   .catch(function(){
     setStatus('১ম সার্ভিসে সংযোগ হয়নি — ২য় সার্ভিসে চেষ্টা হচ্ছে…','busy','busy');
     return googleTtsPlay(text,lang).then(function(){btn.disabled=false;
@@ -602,7 +611,7 @@ function generateWeb(text,btn){
 $('bvs-generate').onclick=function(){
   var text=$('bvs-script').value.trim();
   if(!text){setStatus('আগে লেখা লিখুন।','err','error');return;}
-  var btn=$('bvs-generate');btn.disabled=true;
+  var btn=$('bvs-generate');btn.disabled=true;$('bvs-cancel').style.display='block';window._genBeat=setInterval(function(){api('/api/gen_status',null,2000).then(function(r){if(r.running)setStatus('⏳ ভয়েস তৈরি হচ্ছে… '+r.waited_seconds+' সেকেন্ড (ভয়েস: '+(r.voice||'')+')','busy','busy');}).catch(function(){});},3000);
   setStatus('ভয়েস তৈরি হচ্ছে… একটু অপেক্ষা করুন।','busy','busy');
   if($('bvs-mode').value==='web'){generateWeb(text,btn);return;}
   api('/api/generate',{method:'POST',body:JSON.stringify({
@@ -610,13 +619,13 @@ $('bvs-generate').onclick=function(){
     speed:Number($('bvs-speed').value),
     auto_translate:$('bvs-autotranslate').checked,style:window._emotionStyle||'auto',dialect:(window._dialect||'standard')})})
   .then(function(r){
-    btn.disabled=false;
+    btn.disabled=false;$('bvs-cancel').style.display='none';clearInterval(window._genBeat);
     if(!r.ok){setStatus(r.error||'ভয়েস তৈরি হয়নি।','err','error');return;}
     if(r.dialect_text){$('bvs-script').value=r.dialect_text;$('bvs-script').oninput();}else if(r.translated_text){$('bvs-script').value=r.translated_text;$('bvs-script').oninput();}
     if(r.audio_b64)playB64(r.audio_b64);
-    setStatus('✅ ভয়েস তৈরি হয়েছে।'+(r.dialect_summary?' '+r.dialect_summary:'')+(r.auto_summary?' '+r.auto_summary:''),'ok','done');
+    setStatus('✅ ভয়েস তৈরি হয়েছে — '+(r.voice_label||$('bvs-voice').value)+'.'+(r.dialect_summary?' '+r.dialect_summary:'')+(r.auto_summary?' '+r.auto_summary:''),'ok','done');
     if(r.history)renderHistory(r.history);else loadHistory();
-  }).catch(function(){btn.disabled=false;notConnected();});
+  }).catch(function(){btn.disabled=false;$('bvs-cancel').style.display='none';clearInterval(window._genBeat);notConnected();});
 };
 var DIALECT_SAMPLES={"standard": "কেমন আছো? আমি বাড়ি যাব। তুমি ভালো আছো তো?", "dhakaiya": "আবে, কেমতে আছো? আমি আইজ বাজারে যাইতাছি, পোলাপানগো লাইগা মেলা সদাই লাগবো।", "chatgaiya": "অনে ক্যান আসোন? আঁই আজিয়া বাজারত যাইয়ুম, ফুয়াইনদর লাই বাজার গরন ফইরবো।", "sylheti": "বালা আসোইন নি? কিতা খবর? আমি আইজ বাজারো যাইমু, ফুয়াইনতর লাগি বাজার করা লাগবো।", "noakhali": "আন্নে ক্যান আছেন? আঁই আইজ বাজারে যাইয়াম, হোলাহাইনগো লাই মেলা সদাই লাইগবো।", "barishal": "কি হইছে মনু? মুই হকালে বাজারে যামু, মোগো হগলের লাইগা সদাই আনমু।", "khulna": "ক্যামন আছো? আমি আজ বাজারে যাবো, ছাওয়ালডার জন্যি মেলা সদাই লাগবি, তালি চলো।", "rajshahi": "ক্যামন আছো গো? হামি আজ বাজারে যামো, ছৈলডার জন্যে সদাই লাগবে।", "rangpur": "কেমন আছিস বাহে? মুই আইজ হাটত যাইম, সগাই মিলি দাদুর বাড়িত যামো।", "mymensingh": "কিরম আছুইন? খাইছুইন নি? আমি অহন বাজারে যাইয়াম, পোলাপাইনের লাইগা সদাই আনুম।", "cumilla": "ক্যামন আছো? আমি আইজ বাজারে যাইয়াম, পোলাপাইনের লাইগা সদাই লাগবো।", "faridpur_jashore": "ক্যামন আছো? তুমি কনে যাবা? ছাওয়ালডার জন্যি সদাই লাগবি।", "tangail": "ক্যামন আছো? আমি আইজ বাজারে যামু, নাউ আর মাছ কিনুম, সদাই নাগবো।", "pabna": "ক্যাবা আছ্যাও? ছাওয়ালডার জন্যে ম্যালা সদাই লাগবে, দেরি হরো না।", "dinajpur": "ক্যামন আছিস বাহে? মুই আজ হাটত যাইম, ছাওয়ালার জন্যে সদাই নাগবে, অ্যালা চল।", "bogura": "ক্যাংকা আছু বারে? হামি বেনা বেনাই হাটত যামো, মাছ কিনা আনমো। তুই হামার সাতে যাবু নাকি?"};var DIALECT_WORDS={"standard": {}, "dhakaiya": {"কেমন আছো": "কেমতে আছো", "যাচ্ছি": "যাইতাছি", "করছি": "করতাছি", "বলছি": "কইতাছি", "কলা": "কল্লা", "কিনব": "কিনুম", "আনব": "আনুম", "সঙ্গে": "লগে", "জন্য": "লাইগা", "বাচ্চাদের": "পোলাপানগো", "থেকে": "থন", "খেয়ে": "খাইয়া", "বলেছিলাম": "কইছিলাম", "কিছু": "কিচ্ছু", "কিন্তু": "মগর", "আমিও": "আমি বি", "সত্যি": "হাছা", "কেমন": "কেমতে", "যাব": "যামু", "খাব": "খামু", "করব": "করমু", "বলো": "কও", "কোথায়": "কই", "কেন": "ক্যালা", "এখন": "এহন", "তাহলে": "তাইলে", "ছেলে": "পোলা", "মেয়ে": "মাইয়া", "অনেক": "মেলা", "ভালো": "ভালা", "শোনো": "হুনো", "দেখো": "দ্যাখো", "সব": "ছব", "দেখি": "দেহি", "শোন": "হোন", "যাবে": "যাইবা", "সে": "হে"}, "chatgaiya": {"আপনি": "অনে", "আমার": "আঁর", "আমাদের": "আঁরার", "সঙ্গে": "ওঁয়ারে", "জন্য": "লাই", "বাচ্চাদের": "ফুয়াইনদর", "করতে হবে": "গরন ফইরবো", "আজ": "আজিয়া", "বাজারে": "বাজারত", "বাড়িতে": "বাড়িত", "ভালো আছি": "গম আসি", "ভালো": "গম", "কেমন আছেন": "ক্যান আসোন", "কিনব": "কিনিয়ুম", "খাব": "খাইয়ুম", "করব": "গইরয়ুম", "আসব": "আইয়ুম", "যাবে": "যাইবা", "গেলে": "গেইলে", "আনিও": "আনিয়ো", "এসো": "আইস্যো", "কাঁদছে": "কাঁদের", "যাচ্ছ": "যর", "পান": "ফান", "পোয়া": "ফুয়া", "আমি": "আঁই", "তুমি": "তুঁই", "কেমন": "ক্যান", "কোথায়": "কডে", "কেন": "কিল্লাই", "যাব": "যাইয়ুম", "ছেলে": "ফুয়া", "মেয়ে": "মেইফুয়া", "এখন": "এহন", "তাহলে": "তইলে", "বলো": "কও", "দেখো": "চাও", "শোনো": "হুনো", "কী": "কি", "একটু": "এক্কানা"}, "sylheti": {"ভালো আছেন": "বালা আসোইন", "ভালো আছি": "বালা আছি", "আপনি": "আফনে", "বসুন": "বক্কা", "বাজারে": "বাজারো", "জন্য": "লাগি", "বাচ্চাদের": "ফুয়াইনতর", "কিনব": "কিনমু", "খাব": "খাইমু", "করব": "করমু", "যাবে": "যাইবা", "খেয়ে": "খাইয়া", "সন্ধ্যা": "হাইঞ্জা", "সকাল": "বেয়ান", "সবাই": "সগলে", "ভাত": "বাত", "শিয়াল": "হিয়াল", "সঙ্গে": "লগে", "কেমন": "কিলা", "ভালো": "বালা", "কোথায়": "কানো", "কেন": "কেনে", "কী": "কিতা", "যাব": "যাইমু", "বলো": "কও", "এখন": "অখন", "তাহলে": "তাইলে", "ছেলে": "ফুয়া", "মেয়ে": "ফুড়ি", "শোনো": "হুনো", "হ্যাঁ": "অয়", "দিন": "দেইন", "স্কুল": "ইস্কুল", "থেকে": "থাকি", "আসছে": "আইছে"}, "noakhali": {"আপনি": "আন্নে", "আমার": "আঁর", "জন্য": "লাই", "বাচ্চাদের": "হোলাহাইনগো", "খেয়েছেন": "খাইচেন", "শুনুন": "হুনেন", "কিনব": "কিনিয়াম", "খাব": "খাইয়াম", "করব": "কইরয়াম", "যাবে": "যাইবা", "এলে": "আইলে", "আনবেন": "আনিয়েন", "সবাই": "বেগগুনে", "খাব আমরা": "খাইয়াম", "পানি": "হানি", "পান": "হাঁন", "পাঁচ টাকা": "হাঁস টিয়া", "আমি": "আঁই", "তুমি": "তুঁই", "কী": "কিতা", "কেমন": "ক্যান", "কোথায়": "কোনাই", "কেন": "কিল্লাই", "যাব": "যাইয়াম", "ভালো": "বালা", "ছেলে": "হোলা", "মেয়ে": "মাইয়া", "এখন": "এহন", "বলো": "কও", "শোনো": "হুনো", "দেখো": "চাও", "অনেক": "মেলা", "সঙ্গে": "লগে", "থেকে": "থেন", "সে": "হেতে", "কেন গেছে": "কিয়া"}, "barishal": {"রান্না করছি": "রানতে আছি", "যাচ্ছি": "যাইতে আছি", "ডাকছ": "ডাকতে আছো", "দিচ্ছ": "দেতে আছো", "বলেছিলাম": "কইছিলাম", "শুনল না": "হুনলোই না", "আসে না": "আহে নাই", "কি হয়েছে": "কি হইছে", "আমাদের": "মোগো", "বাচ্চাদের": "পোলাপানের", "মানুষের": "মানসের", "আপনি": "আমনে", "আমার": "মোর", "সঙ্গে": "লগে", "জন্য": "লাইগা", "থেকে": "থেইকা", "সকালে": "হকালে", "সকাল": "হকাল", "এখনো": "অহনো", "একদম": "এককালে", "আনব": "আনমু", "ফিরব": "ফিরমু", "দেব": "দিমু", "কিনব": "কিনমু", "সবাই": "হগল", "সব": "হগল", "আমি": "মুই", "কেমন": "কিরম", "কোথায়": "কোম্মে", "কেন": "ক্যা", "যাব": "যামু", "খাব": "খামু", "করব": "করমু", "ভালো": "বালো", "ছেলে": "পোলা", "মেয়ে": "মাইয়া", "এখন": "অহন", "তাহলে": "তাইলে", "বলো": "কও", "শোনো": "হোনো", "দেশ": "দ্যাশ", "ভাত": "বাত", "টাকা": "টাহা", "দেখা": "দেহা", "শাড়ি": "হাড়ি", "দুধ": "দুদ", "চাঁদ": "চান", "অনেক": "একছের", "সে": "হে"}, "khulna": {"জন্য": "জন্যি", "লাগবে": "লাগবি", "যাব": "যাবো", "কিনব": "কিনবো", "খাব": "খাবো", "করব": "করবো", "যাবে": "যাবা", "আনতে": "আনতি", "গেলে": "গেলি", "আমাদের": "আমাগের", "আনবে": "আনবা", "এখনো": "এ্যাহনো", "থেকে": "থে", "ওঠেনি": "ওঠেনি", "কেমন": "ক্যামন", "কোথায়": "কনে", "কেন": "ক্যান", "তাহলে": "তালি", "ছেলে": "ছাওয়াল", "মেয়ে": "মাইয়া", "অনেক": "মেলা"}, "rajshahi": {"আমি": "হামি", "আমরা": "হামরা", "আমার": "হামার", "যাব": "যামো", "কিনব": "কিনমো", "খাব": "খামো", "করব": "করমো", "যাবে": "যাবা", "যাচ্ছ": "যাইচ্ছো", "কাঁদছে": "কাঁদিচে", "রাঁধছি": "রাঁধিচি", "খেয়ে": "খায়া", "সবাই": "সগলে", "সঙ্গে": "সাতে", "জন্য": "জন্যে", "তাকে": "ওক", "কেমন": "ক্যামন", "কোথায়": "কুনঠে", "কেন": "ক্যানে", "ছেলে": "ছৈল"}, "rangpur": {"আমি": "মুই", "আমার": "মোর", "আমাকে": "মোক", "তুমি": "তুই", "তোমার": "তোর", "সবাই": "সগাই", "বাজারে": "হাটত", "বাড়িতে": "বাড়িত", "সন্ধ্যায়": "সন্ধ্যাত", "আশায়": "আশাত", "কপালে": "কপালত", "যাব": "যাইম", "কিনব": "কিনিম", "থাকব": "থাকিম", "খাব": "খাইম", "করব": "কইরম", "যাব আমরা": "যামো", "খাব আমরা": "খামো", "যাবে": "যাবু", "দেবে": "দিবু", "আছি": "আসং", "আছিস": "আছিস", "লাগবে": "নাগবে", "জন্য": "জন্যে", "সঙ্গে": "সাতে", "আগামীকাল": "কাইল", "বিয়ে": "বহা", "কেমন": "কেমন", "কোথায়": "কোটে", "কেন": "ক্যানে", "ভালো": "ভাল", "ছেলে": "ছাওয়া", "মেয়ে": "মাইয়া", "এখন": "এলা", "তাহলে": "তাইলে", "বলো": "কও", "শোনো": "শোন", "অনেক": "মেলা", "আজ": "আইজ", "কাঁদে": "কান্দে", "গেলে": "গেইলে", "এসো": "আসিস", "ধরে": "ধরি", "নিয়ে": "নিয়া"}, "mymensingh": {"বলেছিলাম": "কইছিলাম", "বলেছিস": "কইছোস", "দেখেছিস": "দেখছোস", "চেয়েছিস": "চাইছোস", "শুধু শুধু": "হুদাহুদি", "বাচ্চাদের": "পোলাপাইনের", "আমাদের": "আমাগো", "সঙ্গে": "লগে", "জন্য": "লাইগা", "থেকে": "থেইকা", "করে": "কইরা", "নিয়ে": "লইয়া", "দেখে": "দেইকখা", "বলেছি": "কইছি", "আসব": "আইয়াম", "আনব": "আনুম", "করব": "করুম", "কেমন": "কিরম", "কোথায়": "কই", "কেন": "কেরে", "যাব": "যাইয়াম", "যাবে": "যাইবা", "খাব": "খাইয়াম", "ভালো": "বালা", "ছেলে": "পোলা", "মেয়ে": "মাইয়া", "এখন": "অহন", "তাহলে": "তাইলে", "বলো": "কও", "শোনো": "হুনো", "এটা": "এইডা", "সেটা": "হেইডা", "আবার": "হির", "ভাত": "বাত", "সাপ": "হাপ", "চোর": "চুর", "সে": "হে"}, "cumilla": {"বাচ্চাদের": "পোলাপাইনের", "জন্য": "লাইগা", "সঙ্গে": "লগে", "কিনব": "কিনিয়াম", "খাব": "খাইয়াম", "করব": "কইরয়াম", "যাবে": "যাইবা", "ভালো আছো": "বালা আছো", "খেয়েছ": "খাইছো", "বুঝেছ": "বুঝছো", "থেকে": "থাইকা", "এলে": "আইলে", "মিষ্টি": "মিডা", "কেমন": "ক্যামন", "কোথায়": "কই", "কেন": "ক্যান", "যাব": "যাইয়াম", "ভালো": "বালা", "ছেলে": "পোলা", "মেয়ে": "মাইয়া", "এখন": "এহন", "বলো": "কও", "শোনো": "হুনো", "দেখো": "চাও", "সে": "হে", "আজ": "আইজ"}, "faridpur_jashore": {"জন্য": "জন্যি", "লাগবে": "লাগবি", "যাব": "যাবো", "কিনব": "কিনবো", "খাব": "খাবো", "করব": "করবো", "যাবে": "যাবা", "আনতে": "আনতি", "গেলে": "গেলি", "আমাদের": "আমাগের", "আনবে": "আনবা", "এখনো": "এ্যাহনো", "বেলা": "ব্যালা", "রান্না": "আন্না", "কেমন": "ক্যামন", "কোথায়": "কনে", "কেন": "ক্যান", "তাহলে": "তালি", "ছেলে": "ছাওয়াল", "মেয়ে": "ছেমড়ি"}, "tangail": {"লাউ": "নাউ", "লাগবে": "নাগবো", "লজ্জা": "নজ্জা", "লাটিম": "নাটিম", "লবণ": "নবণ", "সঙ্গে": "লগে", "জন্য": "লাইগা", "বাচ্চাদের": "পোলাপানের", "কিনব": "কিনুম", "আনব": "আনুম", "আসুন": "আহেন", "বসুন": "বহেন", "সন্ধ্যা": "হন্ধ্যা", "আলো": "হলক", "সত্য": "হাচা", "কথা": "কতা", "ভালো": "বালা", "কেমন": "ক্যামন", "যাব": "যামু", "যাবে": "যাইবা", "খাব": "খামু", "করব": "করমু", "কোথায়": "কই", "কেন": "ক্যান", "এখন": "এহন", "তাহলে": "তাইলে", "ছেলে": "পোলা", "মেয়ে": "মাইয়া", "বলো": "কও", "শোনো": "হুনো", "আজ": "আইজ"}, "pabna": {"সঙ্গে": "সাতে", "জন্য": "জন্যে", "অনেক": "ম্যালা", "দেখা": "দেহা", "করো": "হরো", "কাঁদছে": "কাঁদতিছে", "রাঁধছি": "রাঁধতিছি", "খেয়ে": "খায়া", "ভালো": "বালো", "তাকে": "ওক", "কেমন": "ক্যাবা", "আছো": "আছ্যাও", "কোথায়": "কনে", "কেন": "ক্যানে", "ছেলে": "ছাওয়াল", "মেয়ে": "মিয়ি"}, "dinajpur": {"আমি": "মুই", "আমরা": "হারা", "আমার": "হামার", "তুমি": "তুই", "তোমার": "তোর", "সবাই": "সগাই", "বাজারে": "হাটত", "বাড়িতে": "বাড়িত", "সন্ধ্যায়": "সন্ধ্যাত", "যাব": "যাইম", "কিনব": "কিনিম", "থাকব": "থাকিম", "খাব": "খাইম", "করব": "কইরম", "খাব আমরা": "খামো", "যাব আমরা": "যামো", "যাবে": "যাবু", "দেবে": "দিবু", "আছি": "আসং", "লাগবে": "নাগবে", "জন্য": "জন্যে", "সঙ্গে": "সাতে", "এখন": "অ্যালা", "কেমন": "ক্যামন", "কোথায়": "কোটে", "কেন": "ক্যানে", "ভালো": "ভাল", "ছেলে": "ছাওয়া", "মেয়ে": "মাইয়া", "বলো": "কও", "কাঁদে": "কান্দে", "গেলে": "গেইলে", "এসো": "আসিস"}, "bogura": {"কেমন আছো": "ক্যাংকা আছু", "কেমন আছেন": "ক্যাংকা আছেন", "আমাকে": "হামাক", "আমাদের": "হামাগো", "আমার": "হামার", "আমরা": "হামরা", "আমি": "হামি", "বাজারে": "হাটত", "রাস্তায়": "ঘাটাত", "রাস্তা": "ঘাটা", "সকালে": "বেনা বেনাই", "সকাল": "বেনা", "ছেলেটা": "ছৈলডা", "ছেলে": "ব্যাটা ছৈল", "মেয়েটা": "মাইয়াডা", "কাঁচা মরিচ": "পইত্তা", "চুলা": "হেঁশাল", "কাঁদছে": "কাঁদিচে", "রান্না করছি": "রাঁধিচি", "খেয়েছো": "খালু", "যাচ্ছো": "যাচ্ছু", "কোথায়": "কোটে", "কেমন": "ক্যাংকা", "যাব": "যামো", "খাব": "খামো", "কিনব": "কিনমো", "আনব": "আনমো", "করব": "করমো", "দেব": "দিমো", "সঙ্গে": "সাতে", "একটু": "এনা", "আছি": "অ্যাছি", "লাগবে": "নাগবে", "ডাক দাও": "ডাক দে", "ঘুম": "নিন", "ঝাড়ু": "বাড়ুন", "পুকুর": "গাদে", "গলি": "শুল্টি"}};var DIALECT_PROSODY={"standard": [0, 1.0], "dhakaiya": [1, 1.05], "chatgaiya": [0, 1.0], "sylheti": [1, 0.95], "noakhali": [1, 1.0], "barishal": [0, 1.05], "khulna": [0, 0.95], "rajshahi": [-1, 0.95], "rangpur": [-1, 0.97], "mymensingh": [0, 1.05], "cumilla": [1, 1.0], "faridpur_jashore": [0, 0.95], "tangail": [0, 1.0], "pabna": [-1, 0.95], "dinajpur": [-1, 0.95], "bogura": [-1, 0.97]};var DIALECT_WORDS_FEMALE={"dhakaiya": {}, "chatgaiya": {}, "sylheti": {}, "noakhali": {}, "barishal": {}, "khulna": {}, "rajshahi": {}, "rangpur": {}, "mymensingh": {"খেয়েছেন": "খাইছুইন", "দেখেছেন": "দেখছুইন", "যাবেন": "যাইবাইন", "আছেন": "আছুইন", "খান": "খাইন", "দিন": "দেইন", "আপনি": "আপনে"}, "cumilla": {}, "faridpur_jashore": {}, "tangail": {}, "pabna": {}, "dinajpur": {}, "bogura": {}};var DIALECT_PROSODY_FEMALE={"dhakaiya": [1, 1.03], "chatgaiya": [1, 1.0], "sylheti": [1, 0.95], "noakhali": [1, 1.0], "barishal": [1, 1.07], "khulna": [0, 0.95], "rajshahi": [-1, 0.95], "rangpur": [-1, 0.97], "mymensingh": [1, 1.02], "cumilla": [1, 1.0], "faridpur_jashore": [0, 0.95], "tangail": [0, 1.0], "pabna": [-1, 0.95], "dinajpur": [-1, 0.95], "bogura": [0, 0.97]};function dialectIsFemale(){var v=(document.getElementById('bvs-voice')?document.getElementById('bvs-voice').value:"");if(v.indexOf("lib:")===0&&typeof VOICE_LIB!=="undefined"){var lv=null;VOICE_LIB.forEach(function(x){if("lib:"+x.id===v)lv=x;});if(lv)v=lv.base||"";}return v.indexOf("female")>=0||v.indexOf("girl")>=0;}function applyDialectJS(text,d){var w=Object.assign({},DIALECT_WORDS[d]||{});if(dialectIsFemale())Object.assign(w,DIALECT_WORDS_FEMALE[d]||{});Object.keys(w).sort(function(a,b){return b.length-a.length;}).forEach(function(k){text=text.replace(new RegExp('(?<![\\u0980-\\u09FF])'+k+'(?![\\u0980-\\u09FF])','g'),w[k]);});return text;}function dialectNoteUpdate(){var d=(window._dialect||'standard');document.getElementById('dialectNote').innerText=(d==='standard'?'প্রমিত বাংলা — কোনো বদল হবে না। ':'🗣️ এই টান প্রয়োগ হবে। ')+'নমুনা: “'+DIALECT_SAMPLES[d]+'”';}window._dialect='standard';function selectDialect(btn){window._dialect=btn.dataset.dialect;dialectToggleLabel(btn);document.querySelectorAll('.dial-btn').forEach(function(x){var on=x===btn;x.style.background=on?'linear-gradient(180deg,#4ade80,#16a34a)':'linear-gradient(180deg,#fff6d8,#ffd873 50%,#f2b63d)';x.style.color=on?'#fff':'#5b3b00';x.style.borderColor=on?'#15803d':'#e9a91f';});dialectNoteUpdate();}
 
@@ -801,13 +810,14 @@ var SAMPLE_DEF={
 'hi-male':['male','hi','neutral','standard','नमस्ते! आप कैसे हैं? आज का दिन बहुत अच्छा है।'],
 'hi-female':['female','hi','neutral','standard','नमस्ते! आप कैसी हैं? आज मन बहुत खुश है।']};
 var _sampleCache={};
-window.playBvsSample=function(name){
+window._sampleToken=0;window.stopBvsSample=function(){window._sampleToken++;try{audio.pause();}catch(e){}};
+window.playBvsSample=function(name){var _tok=++window._sampleToken;
  var d=SAMPLE_DEF[name]; if(!d)return;
  if(_sampleCache[name+'_p51']){audio.src=_sampleCache[name+'_p51'];audio.play().catch(function(){});return;}
  if(typeof setStatus==='function')setStatus('🎧 স্যাম্পল তৈরি হচ্ছে অ্যাপের নিজের ভয়েসে…','busy','busy');
  fetch('http://127.0.0.1:8777/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice:d[0],language:d[1],style:d[2],dialect:d[3],text:d[4],speed:0.95,auto_translate:false})})
  .then(function(r){return r.json()}).then(function(r){
-   if(r.ok&&r.audio_b64){_sampleCache[name+'_p51']='data:audio/mpeg;base64,'+r.audio_b64;audio.src=_sampleCache[name+'_p51'];audio.play().catch(function(){});
+   if(_tok!==window._sampleToken)return;if(r.ok&&r.audio_b64){_sampleCache[name+'_p51']='data:audio/mpeg;base64,'+r.audio_b64;audio.src=_sampleCache[name+'_p51'];audio.play().catch(function(){});
      if(typeof setStatus==='function')setStatus('✅ স্যাম্পল বাজছে — অ্যাপের নিজের ভয়েসে তৈরি।','ok','done');}
    else if(typeof setStatus==='function')setStatus('⚠️ স্যাম্পল তৈরি হয়নি: '+(r.error||'PC অ্যাপ চালু আছে কিনা দেখুন'),'err','error');
  }).catch(function(){if(typeof setStatus==='function')setStatus('⚠️ স্যাম্পল শুনতে PC অ্যাপ চালু থাকতে হবে — স্যাম্পল অ্যাপের নিজের ভয়েসেই তৈরি হয়।','err','error');});
@@ -877,7 +887,7 @@ function init(){
    var p=document.createElement('button');p.type='button';p.className='vdd-play';p.textContent='▶';p.title='স্যাম্পল শুনুন';
    p.onclick=function(e){e.stopPropagation();if(window.playBvsSample)playBvsSample(keyFor(o.value,o.textContent));};
    row.appendChild(p);
-   row.onclick=function(){sel.value=o.value;menu.classList.remove('open');renderBtn();
+   row.onclick=function(){if(window.stopBvsSample)stopBvsSample();sel.value=o.value;menu.classList.remove('open');renderBtn();
     sel.dispatchEvent(new Event('change',{bubbles:true}));};
    menu.appendChild(row);});}
  btn.onclick=function(e){e.stopPropagation();renderMenu();menu.classList.toggle('open');};
@@ -898,3 +908,5 @@ function setAutoClean(v){try{localStorage.setItem('bvs-auto-clean',v?'1':'0');}c
 </script>
 </body>
 </html>
+
+<script>document.getElementById('bvs-cancel').onclick=function(){fetch('http://127.0.0.1:8777/api/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});setStatus('⛔ বাতিলের অনুরোধ পাঠানো হয়েছে — চলতি অংশ শেষ হলেই থামবে।','busy','busy');};</script>
