@@ -2,6 +2,23 @@
 window.MunajatEasyMotionData = {
   "styles": [
     {
+      "id": "porishkar-cartoon",
+      "label": "পরিষ্কার কার্টুন",
+      "cat": "কার্টুন গল্প",
+      "bg": [
+        "#e8f7ff",
+        "#fff3d6"
+      ],
+      "accent": "#0d9488",
+      "accent2": "#db2777",
+      "text": "#26222e",
+      "font": "Hind Siliguri",
+      "motion": "pop",
+      "baseMotionz": "sunrise",
+      "magicVisual": "clean-cartoon",
+      "desc": "মোটা আউটলাইন, গোল মাথা, বড় চোখ আর ঝকঝকে রঙের পরিষ্কার ফ্ল্যাট কার্টুন চরিত্র।"
+    },
+    {
       "id": "gramya-hasir-sokal",
       "label": "গ্রাম্য হাসির সকাল",
       "cat": "কার্টুন গল্প",
