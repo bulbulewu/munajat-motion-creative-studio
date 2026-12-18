@@ -191,11 +191,82 @@ select option{color:#111;background:#fff}
     <a class="tab" id="tab-music" href="https://munajat-motion-creative-studio.bulbulhub.com/bangla-voice-studio/music-studio.html" style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border-color:#14532d">🎵 Munajat Music Studio</a>
   </div>
   <div class="panel" id="cleanPanel" style="display:none">
-    <p style="margin:4px 0">✨ <b>Studio Clean AI</b> ডেস্কটপ অ্যাপে আছে — PC-র Munajat Bangla Voice Studio অ্যাপ খুলে উপরের “Studio Clean AI” ট্যাবে গিয়ে রেকর্ডিং পরিষ্কার করতে পারবেন। ওয়েব পেজ থেকে ভয়েস তৈরি করতে “Voice Generate” ট্যাবে ফিরুন।</p>
+    <div style="text-align:right;font-size:12px;opacity:.75;margin:4px 2px">UI Patch46 • 18 Dec 2026</div>
+    <div class="drop-zone" id="cleanDrop" onclick="document.getElementById('cleanFileInput').click()">
+      <div class="dz-title">🎧 অডিও ফাইল এখানে দিন / Choose Audio</div>
+      <div class="dz-sub">MP3, WAV, M4A — যেকোনো অডিওর ব্যাকগ্রাউন্ড নয়েজ AI দিয়ে পরিষ্কার হয়ে স্টুডিও কোয়ালিটি ভয়েস হবে (PC অ্যাপ চালু থাকতে হবে)</div>
+      <div class="clean-file-row" id="cleanFileRow">
+        <div class="cf-name" id="cleanFileName"></div>
+        <button class="remove-audio-btn" onclick="event.stopPropagation(); removeCleanAudioWeb()">✕ অডিও সরান</button>
+      </div>
+    </div>
+    <input type="file" id="cleanFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm" style="display:none">
+    <div class="clean-compare">
+      <div class="clean-box"><div class="lbl">আগে / BEFORE (নয়েজসহ)</div>
+        <audio id="cleanBefore" controls preload="metadata" style="width:100%"></audio></div>
+      <div class="clean-box after"><div class="lbl">পরে / AFTER (স্টুডিও ক্লিন)</div>
+        <audio id="cleanAfter" controls preload="metadata" style="width:100%"></audio></div>
+    </div>
+    <button class="green-btn gen-btn" id="cleanBtn" onclick="studioCleanWeb()" style="width:100%">✨ MAKE STUDIO CLEAN</button>
+    <div class="clean-status" id="cleanStatus"></div>
+    <button class="bar-btn" id="cleanSaveBtn" onclick="saveCleanAudioWeb()" style="padding:10px 0;font-size:13.5px;width:100%">💾 Save Clean Audio</button>
+    <div style="text-align:center;font-size:12.5px;opacity:.8;margin-top:6px">ফ্যান / রুম / হিস্‌ নয়েজ সাফ হবে। পেছনে গান বা অন্যের কথা থাকলে পুরোপুরি সরানো যাবে না।</div>
   </div>
+  <style>
+  .drop-zone{border:2px dashed #52525c;border-radius:14px;padding:18px;text-align:center;cursor:pointer;margin-bottom:12px}
+  .dz-title{font-size:17px;font-weight:800}.dz-sub{font-size:13px;opacity:.85;margin-top:4px}
+  .clean-file-row{display:none;margin-top:13px;align-items:center;gap:12px}.clean-file-row.show{display:flex}
+  .cf-name{flex:1;min-width:0;text-align:left;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .clean-compare{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .clean-box{flex:1 1 260px;background:#27272d;border:1px solid #45454f;border-radius:14px;padding:9px 11px}
+  .clean-box.after{border-color:#43d977}
+  .clean-status{font-size:13.5px;min-height:18px;text-align:center;margin:8px 0}
+  .clean-status.err{color:#ff8a8a}.clean-status.ok{color:#43d977}
+  .remove-audio-btn{cursor:pointer;font-family:inherit;font-weight:700;border-radius:10px;padding:6px 12px}
+  </style>
+  <script>
+  var _cleanFile=null,_cleanResultB64='';
+  document.getElementById('cleanFileInput').addEventListener('change',function(e){setCleanFileWeb(e.target.files[0]);});
+  var _dz=document.getElementById('cleanDrop');
+  _dz.addEventListener('dragover',function(e){e.preventDefault();});
+  _dz.addEventListener('drop',function(e){e.preventDefault();if(e.dataTransfer.files.length)setCleanFileWeb(e.dataTransfer.files[0]);});
+  function setCleanFileWeb(f){if(!f)return;_cleanFile=f;_cleanResultB64='';
+    document.getElementById('cleanFileName').textContent='🎵 '+f.name;
+    document.getElementById('cleanFileRow').classList.add('show');
+    document.getElementById('cleanBefore').src=URL.createObjectURL(f);
+    var ca=document.getElementById('cleanAfter');ca.pause();ca.removeAttribute('src');ca.load();
+    var st=document.getElementById('cleanStatus');st.className='clean-status';st.textContent='';}
+  function removeCleanAudioWeb(){_cleanFile=null;_cleanResultB64='';
+    document.getElementById('cleanFileInput').value='';
+    document.getElementById('cleanFileName').textContent='';
+    document.getElementById('cleanFileRow').classList.remove('show');
+    ['cleanBefore','cleanAfter'].forEach(function(id){var a=document.getElementById(id);a.pause();a.removeAttribute('src');a.load();});
+    var st=document.getElementById('cleanStatus');st.className='clean-status';st.textContent='';}
+  function studioCleanWeb(){var st=document.getElementById('cleanStatus');
+    if(!_cleanFile){st.className='clean-status err';st.textContent='আগে অডিও ফাইল বেছে নিন।';return;}
+    var btn=document.getElementById('cleanBtn');btn.disabled=true;btn.textContent='CLEANING... PLEASE WAIT';
+    st.className='clean-status';st.textContent='AI দিয়ে নয়েজ পরিষ্কার হচ্ছে... (PC অ্যাপে হচ্ছে, একটু সময় লাগতে পারে)';
+    var r=new FileReader();
+    r.onload=function(){var b64=String(r.result).split(',')[1];
+      var ext=(_cleanFile.name.split('.').pop()||'mp3').toLowerCase();
+      fetch(BASE+'/api/clean_audio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio_b64:b64,ext:ext})})
+      .then(function(x){return x.json();})
+      .then(function(res){btn.disabled=false;btn.textContent='✨ MAKE STUDIO CLEAN';
+        if(res&&res.ok&&res.audio_b64){_cleanResultB64=res.audio_b64;
+          var ca=document.getElementById('cleanAfter');ca.src='data:audio/mpeg;base64,'+res.audio_b64;ca.play().catch(function(){});
+          st.className='clean-status ok';st.textContent='হয়ে গেছে! স্টুডিও ক্লিন অডিও তৈরি — শুনুন, তারপর Save করুন।';}
+        else{st.className='clean-status err';st.textContent=(res&&res.error)||'Clean failed.';}})
+      .catch(function(){btn.disabled=false;btn.textContent='✨ MAKE STUDIO CLEAN';
+        st.className='clean-status err';st.textContent='PC অ্যাপ সংযুক্ত নয় — D ড্রাইভের BanglaVoiceStudio অ্যাপ চালু করে আবার চেষ্টা করুন।';});};
+    r.readAsDataURL(_cleanFile);}
+  function saveCleanAudioWeb(){var st=document.getElementById('cleanStatus');
+    if(!_cleanResultB64){st.className='clean-status err';st.textContent='আগে MAKE STUDIO CLEAN চাপুন।';return;}
+    var a=document.createElement('a');a.href='data:audio/mpeg;base64,'+_cleanResultB64;a.download='studio_clean.mp3';a.click();
+    st.className='clean-status ok';st.textContent='Saved: studio_clean.mp3';}
+  </script>
 
   <div id="genPanel">
-    <div style="text-align:right;font-size:12px;opacity:.75;margin:4px 2px">UI Patch45 • 18 Dec 2026</div>
+    <div style="text-align:right;font-size:12px;opacity:.75;margin:4px 2px">UI Patch46 • 18 Dec 2026</div>
     <div class="panel">
       <div class="langvoice-head">
         <div class="modebox"><div class="lbl">⚙️ ভয়েস তৈরির মাধ্যম</div>
