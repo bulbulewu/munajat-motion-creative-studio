@@ -206,7 +206,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch64 · Last updated: Friday 18 December 2026, 11:12 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch65 · Last updated: Friday 18 December 2026, 11:14 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -879,7 +879,7 @@ window._sampleToken=0;window.stopBvsSample=function(){window._sampleToken++;try{
    (PC disk + browser IndexedDB) -> play instant. Key = language x voice. */
 var GRID_KEY={'male':'bn-male','female':'bn-female','bd-male':'bn-bd_male','bd-female':'bn-bd_female','child-boy':'bn-bd_child_boy','child-girl':'bn-bd_child_girl','elderly-male':'bn-bd_old_male','elderly-female':'bn-bd_old_female','emotion-happy':'emotion-happy','emotion-sad':'emotion-sad','emotion-angry':'emotion-angry','dialect-chattogram':'dialect-chatgaiya','dialect-sylhet':'dialect-sylheti','dialect-bogura':'dialect-bogura','en-male':'en-male','en-female':'en-female','hi-male':'hi-male','hi-female':'hi-female'};
 var VOICE_ID={'male':'male','female':'female','bd-male':'bd_male','bd-female':'bd_female','child-boy':'bd_child_boy','child-girl':'bd_child_girl','elderly-male':'bd_old_male','elderly-female':'bd_old_female'};
-function _idb(cb){try{var rq=indexedDB.open('bvs-samples-v3',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
+function _idb(cb){try{var rq=indexedDB.open('bvs-samples-v4',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
 function _idbGet(key,cb){_idb(function(db){if(!db)return cb(null);try{var g=db.transaction('s').objectStore('s').get(key);g.onsuccess=function(){cb(g.result||null);};g.onerror=function(){cb(null);};}catch(e){cb(null);}});}
 function _idbPut(key,val){_idb(function(db){if(!db)return;try{db.transaction('s','readwrite').objectStore('s').put(val,key);}catch(e){}});}
 window.playBvsSample=function(name,lang){var _tok=++window._sampleToken;
