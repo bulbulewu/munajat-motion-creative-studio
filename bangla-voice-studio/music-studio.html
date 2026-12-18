@@ -19,7 +19,7 @@ audio{width:100%;margin-top:8px}.note{color:#aeb9c6;font-size:14px;line-height:1
 .bar{height:10px;background:#30363d;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e}
 .hist button{height:44px;margin:4px 0}.fav{color:#facc15}
 </style></head><body>
-<header><button class="back" onclick="location.href='./'">← Munajat Bangla Voice Studio</button>
+<header><button class="back" onclick="goBackBVS()">← Munajat Bangla Voice Studio</button>
 <h1>🎵 Munajat Music Studio</h1><span>ব্যাকগ্রাউন্ড মিউজিক তৈরি করুন</span></header>
 <main><section>
 <div class="card"><h2>কেমন মিউজিক চান?</h2>
@@ -150,4 +150,18 @@ document.getElementById('gen').onclick=async function(){
  hist=hist.slice(0,20);localStorage.setItem('munajatMusicHist',JSON.stringify(hist));showHist();
  st.textContent='✅ তৈরি! শুনে পছন্দেরটা ডাউনলোড করুন। (ব্রাউজার প্রিসেট ইঞ্জিন — PC অ্যাপের মডেল ইঞ্জিন পরের ধাপে যুক্ত হবে)';
 };
-</script></body></html>
+</script><script>
+/* Patch64: desktop (pywebview/bottle on 127.0.0.1) has no '/' index route -> 500.
+   Back must go to ui.html there; on web './' is the studio index. */
+function goBackBVS(){
+  try{
+    var h=location.hostname||'';
+    if(location.protocol==='file:'||h==='127.0.0.1'||h==='localhost'){ location.href='ui.html'; }
+    else { location.href='./'; }
+  }catch(e){ location.href='ui.html'; }
+}
+window.addEventListener('error',function(ev){
+  try{ console.error('BVS error:',ev.message); }catch(e){}
+});
+</script>
+</body></html>
