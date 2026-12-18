@@ -189,7 +189,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch54 · Last updated: Friday 18 December 2026, 10:36 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch55 · Last updated: Friday 18 December 2026, 10:41 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -208,7 +208,7 @@ body{padding-bottom:76px}
 <button class="theme-chip" id="langBnBtn" style="background:#14532d" onclick="setUiLang('bn')">🇧🇩 বাংলা</button>
 <button class="theme-chip" id="langEnBtn" style="background:#1e3a5f" onclick="setUiLang('en')">🇬🇧 English</button>
 </div>
-<div class="lbl">✨ AUTO CLEAN / অটো ক্লিন (নয়েজ কমানো)</div><label style="display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer"><input type="checkbox" id="autoCleanToggle" checked onchange="setAutoClean(this.checked)" style="width:22px;height:22px"> তৈরি ভয়েসে অটো ক্লিন চালু (সুপারিশকৃত)</label><div class="lbl">📖 README — PC CONFIGURATION / কম্পিউটারের প্রয়োজনীয়তা</div>
+<div class="lbl">✨ AUTO CLEAN / অটো ক্লিন (নয়েজ কমানো)</div><label style="display:flex;gap:10px;align-items:center;font-size:16px;cursor:pointer"><input type="checkbox" id="autoCleanToggle" checked onchange="setAutoClean(this.checked)" style="width:22px;height:22px"> তৈরি ভয়েসে অটো ক্লিন চালু (সুপারিশকৃত)</label><label style="display:flex;gap:10px;align-items:center;font-size:16px;margin-top:8px">ক্লিনের শক্তি: <select id="autoCleanStrength" onchange="setAutoCleanStrength(this.value)" style="font-size:16px;padding:6px 10px;border-radius:8px"><option value="light">হালকা</option><option value="medium">মাঝারি</option><option value="strong" selected>শক্তিশালী (সুপারিশকৃত)</option></select></label><div class="lbl">📖 README — PC CONFIGURATION / কম্পিউটারের প্রয়োজনীয়তা</div>
 <div class="readme-box" id="readmeBox"></div>
 <div style="margin-top:14px;text-align:right"><button class="settings-btn" onclick="closeSettings()">বন্ধ করুন / Close</button></div>
 </div></div>
@@ -901,10 +901,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script>
 function setAutoClean(v){try{localStorage.setItem('bvs-auto-clean',v?'1':'0');}catch(e){}
- if(window.pywebview&&pywebview.api&&pywebview.api.set_auto_clean)pywebview.api.set_auto_clean(v);
- fetch('http://127.0.0.1:8777/api/auto_clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:v})}).catch(function(){});}
-(function(){var v=null;try{v=localStorage.getItem('bvs-auto-clean');}catch(e){}
- var t=document.getElementById('autoCleanToggle');if(t)t.checked=(v!=='0');})();
+ var st=(document.getElementById('autoCleanStrength')||{}).value||'strong';
+ if(window.pywebview&&pywebview.api&&pywebview.api.set_auto_clean)pywebview.api.set_auto_clean(v,st);
+ fetch('http://127.0.0.1:8777/api/auto_clean',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({value:v,strength:st})}).catch(function(){});}
+function setAutoCleanStrength(st){try{localStorage.setItem('bvs-auto-clean-strength',st);}catch(e){}
+ var t=document.getElementById('autoCleanToggle');setAutoClean(t?t.checked:true);}
+(function(){var v=null,st=null;try{v=localStorage.getItem('bvs-auto-clean');st=localStorage.getItem('bvs-auto-clean-strength');}catch(e){}
+ var t=document.getElementById('autoCleanToggle');if(t)t.checked=(v!=='0');
+ var s=document.getElementById('autoCleanStrength');if(s&&st)s.value=st;})();
 </script>
 </body>
 </html>
