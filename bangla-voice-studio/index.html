@@ -75,6 +75,17 @@ input[type=range]{flex:1;accent-color:#22c55e;height:8px;cursor:pointer}
 .generate{border:none;border-radius:14px;cursor:pointer;font-family:inherit;font-size:21px;font-weight:700;letter-spacing:.05em;
  color:#06351a;background:linear-gradient(180deg,#baffd2,#43d977 45%,#22c55e);box-shadow:0 5px 20px rgba(34,197,94,.35);padding:16px}
 .generate:disabled{opacity:.55;cursor:wait}
+
+.player-bar{display:flex;align-items:center;gap:12px;border:1.5px solid #45454f;border-radius:16px;padding:8px 14px;margin-top:12px;background:linear-gradient(180deg,#222228,#19191e);box-shadow:inset 0 4px 14px rgba(0,0,0,.7),0 5px 0 rgba(8,8,10,.85)}
+.player-bar .play-btn{width:42px;height:42px;flex:0 0 42px;border-radius:50%;font-size:14px;color:#06351a;background:linear-gradient(180deg,#7ff7a5 0 46%,#22c55e 47%);border:1.5px solid #baffd2;box-shadow:0 4px 0 #0b5c28;cursor:pointer}
+.player-bar .seek-track{position:relative;flex:1;height:40px;display:flex;align-items:center;gap:2px;overflow:hidden;cursor:pointer}
+.player-bar .seek-track i{flex:1;border-radius:3px;background:linear-gradient(180deg,#6ff59a,#22c55e);pointer-events:none}
+.player-bar .seek-fill{position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(255,216,115,.28);border-right:2px solid #ffd873;pointer-events:none}
+.player-bar .time-label{font-size:12px;color:#9a9aa6;font-weight:800;white-space:nowrap}
+.player-bar.empty{opacity:.55}
+.player-bar.empty .seek-track i{background:linear-gradient(180deg,#555560,#3a3a41)}
+.player-bar.empty .play-btn{background:linear-gradient(180deg,#555560,#3a3a41);color:#c9c9d2;border-color:#666670;box-shadow:0 4px 0 #141417}
+.player-bar .bar-btn{padding:8px 16px;border-radius:12px;font-size:13.5px;font-weight:900;color:#e2e2e8;background:linear-gradient(180deg,#484852 0 46%,#2e2e35 47%);border:1.5px solid #555560;box-shadow:0 4px 0 #141417;cursor:pointer;font-family:inherit}
 .playerbar{display:flex;align-items:center;gap:12px;background:#1c1c21;border:1px solid #33333a;border-radius:14px;padding:10px 14px;margin-top:12px;flex-wrap:wrap}
 .playerbar audio{flex:1;min-width:220px;height:40px}
 .save{background:#2e2e35;color:#d8d8e0;border:1px solid #45454f;border-radius:10px;padding:9px 16px;
@@ -242,10 +253,14 @@ select option{color:#111;background:#fff}
         <button class="generate" id="bvs-generate">🎙️ GENERATE VOICE</button>
       </div>
       <div class="status" id="bvs-status" data-state="idle"></div>
-      <div class="playerbar" id="playerBar" style="display:none">
-        <audio id="bvs-player" controls></audio>
-        <a class="save" id="bvs-download" download="munajat-voice.mp3">⬇️ Save As (MP3)</a>
-        <button class="save" id="bvs-download-wav" type="button">⬇️ Save As (WAV)</button>
+      <div class="player-bar empty" id="playerBar">
+        <button class="play-btn" id="playBtn" type="button" onclick="togglePlayWeb()">&#9654;</button>
+        <div class="seek-track" id="seekTrack" onclick="seekAudioWeb(event)"><div class="seek-fill" id="seekFill"></div></div>
+        <div class="time-label" id="timeLabel">ভয়েস তৈরি হলে শুনতে পারবেন</div>
+        <a class="bar-btn" id="bvs-download" download="munajat-voice.mp3" style="text-decoration:none">Save As</a>
+        <button class="bar-btn" id="folderBtn" type="button" onclick="saveFolderWeb()">Save Folder</button>
+        <button class="bar-btn" id="bvs-download-wav" type="button" title="WAV হিসেবে সেভ">WAV</button>
+        <audio id="bvs-player" preload="metadata"></audio>
       </div>
     </div>
 
@@ -307,7 +322,7 @@ function loadVoices(){
 var lastB64='';
 function playB64(b64){
   lastB64=b64;
-  var p=$('bvs-player');p.src='data:audio/mpeg;base64,'+b64;$('playerBar').style.display='flex';p.play();
+  var p=$('bvs-player');p.src='data:audio/mpeg;base64,'+b64;$('playerBar').classList.remove('empty');p.play();
   $('bvs-download').href=p.src;
 }
 function wavBlob(buf){
@@ -336,6 +351,28 @@ $('bvs-download-wav').onclick=function(){
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
   }).catch(function(){setStatus('WAV বানানো যায়নি, MP3 সেভ করুন।','err','error');});
 };
+
+/* player bar — identical to desktop */
+(function(){var t=$('seekTrack');if(!t)return;for(var i=0;i<64;i++){var b=document.createElement('i');b.style.height=(8+Math.abs(Math.sin(i*1.7))*30)+'px';t.appendChild(b);}
+ var p=$('bvs-player');
+ function fmt(x){if(!isFinite(x)||x<0)x=0;return String(Math.floor(x/60)).padStart(2,'0')+':'+String(Math.floor(x%60)).padStart(2,'0');}
+ p.addEventListener('play',function(){$('playBtn').innerHTML='&#10073;&#10073;';$('playerBar').classList.remove('empty');});
+ p.addEventListener('pause',function(){$('playBtn').innerHTML='&#9654;';});
+ p.addEventListener('ended',function(){$('playBtn').innerHTML='&#9654;';});
+ p.addEventListener('timeupdate',function(){$('seekFill').style.width=(p.duration?p.currentTime/p.duration*100:0)+'%';$('timeLabel').textContent=fmt(p.currentTime)+' / '+fmt(p.duration);});
+ p.addEventListener('loadedmetadata',function(){$('timeLabel').textContent='00:00 / '+fmt(p.duration);});
+})();
+function togglePlayWeb(){var p=$('bvs-player');if(!p.src){setStatus('আগে ভয়েস তৈরি করুন — তৈরি হলে এখানে শুনতে পারবেন।','err','error');return;}if(p.paused)p.play();else p.pause();}
+function seekAudioWeb(ev){var p=$('bvs-player');if(!p.duration)return;var r=$('seekTrack').getBoundingClientRect();p.currentTime=((ev.clientX-r.left)/r.width)*p.duration;}
+function saveFolderWeb(){
+ if(!lastB64){setStatus('আগে ভয়েস তৈরি করুন, তারপর ফোল্ডারে সেভ করুন।','err','error');return;}
+ if(!window.showDirectoryPicker){setStatus('এই ব্রাউজারে সরাসরি ফোল্ডারে সেভ হয় না — Save As চাপুন, ডাউনলোড ফোল্ডারে যাবে। Chrome-এ Save Folder কাজ করবে।','err','error');return;}
+ window.showDirectoryPicker().then(function(dir){return dir.getFileHandle('munajat-voice.mp3',{create:true});})
+ .then(function(fh){return fh.createWritable();})
+ .then(function(w){var bin=atob(lastB64),arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return w.write(arr).then(function(){return w.close();});})
+ .then(function(){setStatus('✅ ফোল্ডারে সেভ হয়েছে: munajat-voice.mp3','ok','done');})
+ .catch(function(e){if(e&&e.name!=='AbortError')setStatus('ফোল্ডারে সেভ হয়নি — Save As ব্যবহার করুন।','err','error');});
+}
 function loadHistory(){
   api('/api/history').then(function(r){renderHistory(r.history||[])}).catch(function(){});
 }
@@ -380,7 +417,7 @@ function googleTtsPlay(text,lang){
   chunks.forEach(function(c){c=c.trim();while(c.length>180){urls.push(c.slice(0,180));c=c.slice(180);}if(c)urls.push(c);});
   urls=urls.map(function(c){return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+lang+'&q='+encodeURIComponent(c);});
   return new Promise(function(res,rej){
-    var i=0,p=$('bvs-player');$('playerBar').style.display='flex';
+    var i=0,p=$('bvs-player');$('playerBar').classList.remove('empty');
     $('bvs-download').href=urls[0];
     function next(){ if(i>=urls.length){res();return;}
       p.src=urls[i++];p.onended=next;p.onerror=function(){rej(new Error('google tts'));};
