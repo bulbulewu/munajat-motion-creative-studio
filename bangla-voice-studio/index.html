@@ -868,15 +868,26 @@ window._sampleToken=0;window.stopBvsSample=function(){window._sampleToken++;try{
    (PC disk + browser IndexedDB) -> play instant. Key = language x voice. */
 var GRID_KEY={'male':'bn-male','female':'bn-female','bd-male':'bn-bd_male','bd-female':'bn-bd_female','child-boy':'bn-bd_child_boy','child-girl':'bn-bd_child_girl','elderly-male':'bn-bd_old_male','elderly-female':'bn-bd_old_female','emotion-happy':'emotion-happy','emotion-sad':'emotion-sad','emotion-angry':'emotion-angry','dialect-chattogram':'dialect-chatgaiya','dialect-sylhet':'dialect-sylheti','dialect-bogura':'dialect-bogura','en-male':'en-male','en-female':'en-female','hi-male':'hi-male','hi-female':'hi-female'};
 var VOICE_ID={'male':'male','female':'female','bd-male':'bd_male','bd-female':'bd_female','child-boy':'bd_child_boy','child-girl':'bd_child_girl','elderly-male':'bd_old_male','elderly-female':'bd_old_female'};
-function _idb(cb){try{var rq=indexedDB.open('bvs-samples',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
+function _idb(cb){try{var rq=indexedDB.open('bvs-samples-v2',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('s');};rq.onsuccess=function(){cb(rq.result);};rq.onerror=function(){cb(null);};}catch(e){cb(null);}}
 function _idbGet(key,cb){_idb(function(db){if(!db)return cb(null);try{var g=db.transaction('s').objectStore('s').get(key);g.onsuccess=function(){cb(g.result||null);};g.onerror=function(){cb(null);};}catch(e){cb(null);}});}
 function _idbPut(key,val){_idb(function(db){if(!db)return;try{db.transaction('s','readwrite').objectStore('s').put(val,key);}catch(e){}});}
 window.playBvsSample=function(name,lang){var _tok=++window._sampleToken;
+ /* Patch61: language from the REAL selector (web bvs-language,
+    desktop langSelect) at click time — never default to Bangla */
+ if(!lang){var _le=document.getElementById('bvs-language')||document.getElementById('langSelect');lang=_le?_le.value:'bn';}
  var key;
- if(lang&&VOICE_ID[name]){var L=(lang==='en'||lang==='hi')?lang:'bn';key=L+'-'+VOICE_ID[name];}
+ if(VOICE_ID[name]){var L=(lang==='en'||lang==='hi')?lang:'bn';key=L+'-'+VOICE_ID[name];}
  else key=GRID_KEY[name]||name;
- function play(src){if(_tok!==window._sampleToken)return;audio.src=src;audio.play().catch(function(){});
-   if(typeof setStatus==='function')setStatus('✅ স্যাম্পল বাজছে — আগেই তৈরি করা, অ্যাপের নিজের ভয়েসে।','ok','done');}
+ var _langName=key.indexOf('en-')===0?'English':(key.indexOf('hi-')===0?'हिन्दी':'বাংলা');
+ if(typeof setStatus==='function')setStatus('⏳ '+_langName+' স্যাম্পল প্রস্তুত হচ্ছে…','busy','busy');
+ function play(src){if(_tok!==window._sampleToken)return;
+   try{audio.pause();}catch(e){}
+   audio.src=src;
+   var pr=audio.play();
+   if(pr&&pr.catch)pr.catch(function(){ /* never silent */
+     var a2=new Audio(src);a2.play().catch(function(){
+       if(typeof setStatus==='function')setStatus('⚠️ স্যাম্পল বাজানো যায়নি — আবার ▶ চাপুন।','err','error');});});
+   if(typeof setStatus==='function')setStatus('✅ '+_langName+' স্যাম্পল বাজছে — আগেই তৈরি করা, অ্যাপের নিজের ভয়েসে।','ok','done');}
  if(_sampleCache[key]){play(_sampleCache[key]);return;}
  _idbGet(key,function(hit){if(hit){_sampleCache[key]=hit;play(hit);return;}
   function done(r){if(_tok!==window._sampleToken)return;
@@ -951,7 +962,7 @@ function init(){
    var row=document.createElement('div');row.className='vdd-row'+(o.value===sel.value?' sel':'');
    row.innerHTML='<span class="vdd-ic">'+icon(o)+'</span><span class="vdd-nm">'+label(o)+'</span>';
    var p=document.createElement('button');p.type='button';p.className='vdd-play';p.textContent='▶';p.title='স্যাম্পল শুনুন';
-   p.onclick=function(e){e.stopPropagation();var _lg=document.getElementById('bvs-language');if(window.playBvsSample)playBvsSample(keyFor(o.value,o.textContent),_lg?_lg.value:'bn');};
+   p.onclick=function(e){e.stopPropagation();var _lg=document.getElementById('bvs-language')||document.getElementById('langSelect');if(window.playBvsSample)playBvsSample(keyFor(o.value,o.textContent),_lg?_lg.value:'bn');};
    row.appendChild(p);
    row.onclick=function(){if(window.stopBvsSample)stopBvsSample();sel.value=o.value;menu.classList.remove('open');renderBtn();
     sel.dispatchEvent(new Event('change',{bubbles:true}));};
