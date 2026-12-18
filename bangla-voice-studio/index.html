@@ -189,7 +189,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch57 · Last updated: Friday 18 December 2026, 10:48 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch58 · Last updated: Friday 18 December 2026, 10:50 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -366,7 +366,7 @@ body{padding-bottom:76px}
     </div>
 
     <div class="panel">
-      <div class="lbl" style="color:#f0f0f4;font-size:18px">🎧 আগের তৈরি ভয়েস</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="lbl" style="color:#f0f0f4;font-size:18px">🎧 আগের তৈরি ভয়েস <span id="histCount"></span></div><button id="removeAllBtn" type="button" disabled onclick="removeAllHistory()" style="background:#ef4444;color:#fff;border:none;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:13px;opacity:.45">🗑 সব মুছুন (Remove All)</button></div>
       <div id="bvs-history"><p class="muted">এখনো কিছু নেই।</p></div>
     </div>
   </div>
@@ -500,7 +500,11 @@ function saveFolderWeb(){
 function loadHistory(){
   api('/api/history',null,4000).then(function(r){renderHistory(r.history||[])}).catch(function(){});
 }
+var _histItems=[];
 function renderHistory(items){
+  _histItems=items||[];
+  var _rb=$('removeAllBtn'); if(_rb){_rb.disabled=!_histItems.length;_rb.style.opacity=_histItems.length?'1':'.45';_rb.style.cursor=_histItems.length?'pointer':'not-allowed';}
+  var _hc=$('histCount'); if(_hc)_hc.textContent=_histItems.length?('('+_histItems.length+'টি)'):'';
   var box=$('bvs-history');
   if(!items.length){box.innerHTML='<p class="muted">এখনো কিছু নেই।</p>';return;}
   box.innerHTML='';
@@ -513,6 +517,18 @@ function renderHistory(items){
     del.onclick=function(){if(!confirm('এই ভয়েসটা মুছে ফেলবেন?'))return;
       api('/api/history/delete',{method:'POST',body:JSON.stringify({path:it.path})}).then(function(r){renderHistory(r.history||[]);});};
     row.appendChild(play);row.appendChild(lbl);row.appendChild(del);box.appendChild(row);
+  });
+}
+function removeAllHistory(){
+  if(!_histItems.length)return;
+  if(!confirm('সব '+_histItems.length+'টি তৈরি ভয়েস একবারে মুছে ফেলবেন? এটা আর ফেরত আনা যাবে না।'))return;
+  api('/api/history/delete-all',{method:'POST',body:'{}'}).then(function(r){
+    if(r&&r.ok){renderHistory(r.history||[]);setStatus('🗑 সব ভয়েস মুছে ফেলা হয়েছে।','ok','done');}
+    else throw new Error('old app');
+  }).catch(function(){
+    var items=_histItems.slice(),i=0;
+    (function next(){ if(i>=items.length){renderHistory([]);setStatus('🗑 সব ভয়েস মুছে ফেলা হয়েছে।','ok','done');return;}
+      api('/api/history/delete',{method:'POST',body:JSON.stringify({path:items[i++].path})}).then(next).catch(next); })();
   });
 }
 var WEB_VOICES=[
