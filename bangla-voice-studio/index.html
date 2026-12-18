@@ -156,6 +156,19 @@ select option{color:#111;background:#fff}
   font-size:17px!important;line-height:1.25;display:flex;flex-direction:column;align-items:center;justify-content:center}
 </style>
   <link rel="stylesheet" href="../css/munajat-motion-ui.css?v=20261216-2234">
+
+<style id="patch51-responsive">
+.head{flex-wrap:wrap!important;row-gap:4px}
+.head>div:nth-child(2){flex:1 1 300px;min-width:260px}
+.head h1{white-space:nowrap;font-size:clamp(16px,2.4vw,24px)!important}
+.head-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-mid{flex:1 1 220px;min-width:200px}
+.online-pill,.settings-btn,.act-gold{flex:0 0 auto;white-space:nowrap}
+@media(max-width:1150px){.head-mid{order:6;flex:1 1 100%;text-align:center}}
+.uni-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,1.5vw,16px)}
+body{padding-bottom:76px}
+#munajatClaudeBtn{padding:9px 16px!important;font-size:15px!important;bottom:10px!important;left:10px!important}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -342,7 +355,7 @@ select option{color:#111;background:#fff}
   </div>
 
   <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Munajat Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইসে ক্লোন ভয়েস হবে না — তবে উপরে “ফ্রি ওয়েব ভয়েস” বেছে নিলে যেকোনো ডিভাইস থেকে বাংলা ও English ভয়েস তৈরি করা যাবে, কোনো মডেল ডাউনলোড ছাড়াই।</p>
-  <div class="footer">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে<br>Last updated: Friday 18 December 2026, 10:06 PM (Dhaka) · Version Patch50<br>Developer by <b>Munajat International</b></div>
+  <div class="footer">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে<br>Last updated: Friday 18 December 2026, 10:15 PM (Dhaka) · Version Patch51<br>Developer by <b>Munajat International</b></div>
 </div>
 <script defer src="../js/tts.js"></script>
 <script>
