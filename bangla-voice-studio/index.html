@@ -169,6 +169,16 @@ select option{color:#111;background:#fff}
 body{padding-bottom:76px}
 #munajatClaudeBtn{padding:9px 16px!important;font-size:15px!important;bottom:10px!important;left:10px!important}
 </style>
+<style id="patch52-headmid">
+.topbar{flex-wrap:nowrap!important;align-items:center}
+.brand{flex:0 1 auto;min-width:0}
+.brand h1{white-space:nowrap;font-size:clamp(15px,2vw,25px)}
+.brand .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-mid{flex:1 1 auto!important;min-width:170px!important;text-align:center;line-height:1.35}
+.head-ver{display:block;font-size:11.5px;opacity:.85;margin-top:1px;white-space:nowrap}
+@media(max-width:1150px){.head-mid{order:0!important;flex:1 1 170px!important}}
+@media(max-width:840px){.topbar{flex-wrap:wrap!important}.head-mid{order:6!important;flex:1 1 100%!important}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -177,7 +187,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch52 · Last updated: Friday 18 December 2026, 10:19 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -355,7 +365,7 @@ body{padding-bottom:76px}
   </div>
 
   <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Munajat Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইসে ক্লোন ভয়েস হবে না — তবে উপরে “ফ্রি ওয়েব ভয়েস” বেছে নিলে যেকোনো ডিভাইস থেকে বাংলা ও English ভয়েস তৈরি করা যাবে, কোনো মডেল ডাউনলোড ছাড়াই।</p>
-  <div class="footer">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে<br>Last updated: Friday 18 December 2026, 10:15 PM (Dhaka) · Version Patch51<br>Developer by <b>Munajat International</b></div>
+  <div class="footer">Developer by <b>Munajat International</b></div>
 </div>
 <script defer src="../js/tts.js"></script>
 <script>
