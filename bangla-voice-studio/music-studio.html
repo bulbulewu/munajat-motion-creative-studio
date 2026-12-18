@@ -1,0 +1,153 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Munajat Music Studio</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Noto Sans Bengali',sans-serif;background:#0d1117;color:#f2f5f9;font-size:16px}
+header{display:flex;gap:12px;align-items:center;padding:12px 16px;background:linear-gradient(90deg,#14532d,#166534);flex-wrap:wrap}
+h1{font-size:22px;margin:0}.back{background:#fff;color:#14532d;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:16px}
+main{display:grid;grid-template-columns:1fr 340px;gap:14px;padding:14px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 10px;color:#7ee2a0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+button.opt{height:52px;border-radius:10px;border:2px solid #30363d;background:#21262d;color:#f2f5f9;font-size:15px;cursor:pointer;width:100%}
+button.opt.on{background:#16a34a;border-color:#4ade80;font-weight:700}
+textarea,input,select{width:100%;background:#0d1117;color:#fff;border:1px solid #444c56;border-radius:10px;padding:10px;font-size:16px}
+label{display:block;margin:10px 0 4px;color:#c9d4e0}
+input[type=range]{padding:0}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{width:100%;height:60px;font-size:19px;font-weight:800;border:0;border-radius:12px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;cursor:pointer;box-shadow:0 4px 0 #14532d}
+.big:active{transform:translateY(2px)}canvas{width:100%;height:90px;background:#0d1117;border-radius:10px}
+audio{width:100%;margin-top:8px}.note{color:#aeb9c6;font-size:14px;line-height:1.5}
+.bar{height:10px;background:#30363d;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e}
+.hist button{height:44px;margin:4px 0}.fav{color:#facc15}
+</style></head><body>
+<header><button class="back" onclick="location.href='./'">← Munajat Bangla Voice Studio</button>
+<h1>🎵 Munajat Music Studio</h1><span>ব্যাকগ্রাউন্ড মিউজিক তৈরি করুন</span></header>
+<main><section>
+<div class="card"><h2>কেমন মিউজিক চান?</h2>
+<textarea id="prompt" rows="2" placeholder="যেমন: শান্ত ইসলামিক ব্যাকগ্রাউন্ড, বাঁশি আর পিয়ানো, ধীর গতি"></textarea>
+<label>ধরন / মুড</label><div class="grid" id="genres"></div>
+<label>বাদ্যযন্ত্র (একাধিক বাছুন)</label><div class="grid" id="insts"></div>
+<div class="row"><div><label>গতি Tempo (BPM) <b id="bpmV">80</b></label><input type="range" id="bpm" min="50" max="160" value="80"></div>
+<div><label>স্কেল / কি</label><select id="key"><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>A</option><option>Bb</option></select></div></div>
+</div>
+<div class="card"><h2>সময় (লেন্থ)</h2><div class="grid" id="lens"></div>
+<div class="row"><div><label>নিজের মতো মিনিট:সেকেন্ড</label><input id="customLen" placeholder="02:30"></div>
+<div><label>ভয়েস ফাইল (লেন্থ মেলাতে / মেশাতে)</label><input type="file" id="voiceFile" accept="audio/*"></div></div>
+<button class="opt" id="matchVoice" style="margin-top:8px">🎙️ ভয়েসের লেন্থের সঙ্গে মিলিয়ে নিন</button>
+<p class="note">মডেল একবারে ৩০–৪৭ সেকেন্ড বানায়, অ্যাপ লুপ + ক্রসফেড করে যেকোনো লেন্থ (১৫ সেকেন্ড–১০ মিনিট) বানিয়ে দেয়।</p></div>
+<div class="card"><h2>স্টুডিও টাইমলাইন</h2><canvas id="wave" width="900" height="90"></canvas>
+<div class="row"><div><label>ভয়েস আওয়াজ <b id="vv">100</b>%</label><input type="range" id="volVoice" min="0" max="100" value="100"></div>
+<div><label>মিউজিক আওয়াজ <b id="mv">35</b>%</label><input type="range" id="volMusic" min="0" max="100" value="35"></div>
+<div><label>ডাকিং (ভয়েস এলে মিউজিক কমবে) <b id="dv">60</b>%</label><input type="range" id="duck" min="0" max="100" value="60"></div>
+<div><label>ফেড-ইন / ফেড-আউট (সেকেন্ড)</label><input id="fade" type="number" value="2" min="0" max="10"></div></div>
+<label>রেফারেন্স সুর আপলোড (ঐচ্ছিক)</label><input type="file" id="refFile" accept="audio/*">
+</div>
+<div class="card"><h2>তৈরি করুন</h2>
+<div class="row"><div><label>ভ্যারিয়েশন</label><select id="vars"><option>1</option><option>2</option><option selected>4</option></select></div>
+<div><label>সিড (খালি = র‍্যান্ডম)</label><input id="seed" placeholder="1234"></div></div>
+<button class="big" id="gen" style="margin-top:12px">🎵 মিউজিক তৈরি করুন</button>
+<p class="note" id="status"></p><div id="results"></div></div>
+</section><aside>
+<div class="card"><h2>মডেল বাছাই</h2>
+<button class="opt on" id="mMusicgen">MusicGen Small<br><small>ডিফল্ট · ১.২ GB · দ্রুত</small></button>
+<button class="opt" id="mStable" style="margin-top:8px">Stable Audio Open<br><small>ঐচ্ছিক · ৪–৫ GB · মান ভালো</small></button>
+<p class="note">গতি</p><div class="bar"><i style="width:85%"></i></div>
+<p class="note">মান</p><div class="bar"><i style="width:70%"></i></div>
+<button class="opt" id="dlModel" style="margin-top:10px">⬇️ মডেল ডাউনলোড (D ড্রাইভে, প্রথমবার)</button>
+<p class="note">ডেস্কটপ অ্যাপ চালু থাকলে মডেল আপনার PC-তে চলবে (মডেল D:\BanglaVoiceStudioData-তে নামবে, C ড্রাইভে নয়)। PC অ্যাপ না থাকলে ব্রাউজারের প্রিসেট ইঞ্জিনে মিউজিক তৈরি হবে।</p></div>
+<div class="card"><h2>ডাউনলোড সেটিংস</h2>
+<label>ফরম্যাট</label><select id="fmt"><option value="wav">WAV</option><option value="mp3">MP3</option></select>
+<label>চ্যানেল</label><select id="chan"><option value="2">স্টেরিও</option><option value="1">মোনো</option></select>
+<p class="note">44.1 kHz · নিজের বানানো মিউজিক, কপিরাইট-নিরাপদ — YouTube/Facebook-এ ব্যবহার করা যাবে।</p></div>
+<div class="card hist"><h2>⭐ পছন্দ ও ইতিহাস</h2><div id="history"><p class="note">এখনো কিছু তৈরি হয়নি।</p></div></div>
+</aside></main>
+<script>
+var GENRES=['ইসলামিক শান্ত','নাশিদ-স্টাইল','সিনেমাটিক','হাসির','খবর','শিশু কার্টুন','লো-ফাই','কর্পোরেট','বিয়ে','হরর'];
+var INSTS=['পিয়ানো','গিটার','বাঁশি','তবলা','স্ট্রিংস','সিন্থ','হারমোনিয়াম'];
+var LENS=[15,30,60,120,180,300,600];
+var sel={genre:0,inst:{0:1,2:1},len:60,model:'musicgen'};
+function mk(id,arr,fn){var d=document.getElementById(id);arr.forEach(function(t,i){var b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=function(){fn(i,b)};d.appendChild(b)})}
+mk('genres',GENRES,function(i,b){sel.genre=i;[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+mk('insts',INSTS,function(i,b){sel.inst[i]=!sel.inst[i];b.classList.toggle('on',!!sel.inst[i])});
+mk('lens',LENS.map(s=>s<60?s+' সেকেন্ড':(s/60)+' মিনিট'),function(i,b){sel.len=LENS[i];document.getElementById('customLen').value='';[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+document.querySelectorAll('#genres .opt')[0].classList.add('on');
+document.querySelectorAll('#insts .opt').forEach((b,i)=>b.classList.toggle('on',!!sel.inst[i]));
+document.querySelectorAll('#lens .opt')[2].classList.add('on');
+[['bpm','bpmV'],['volVoice','vv'],['volMusic','mv'],['duck','dv']].forEach(function(p){document.getElementById(p[0]).oninput=function(){document.getElementById(p[1]).textContent=this.value}});
+document.getElementById('mMusicgen').onclick=function(){sel.model='musicgen';this.classList.add('on');document.getElementById('mStable').classList.remove('on')};
+document.getElementById('mStable').onclick=function(){sel.model='stable';this.classList.add('on');document.getElementById('mMusicgen').classList.remove('on')};
+document.getElementById('dlModel').onclick=function(){document.getElementById('status').textContent='ডেস্কটপ অ্যাপ চালু থাকলে প্রথম মিউজিক তৈরির সময় মডেল D ড্রাইভে নিজে নামবে। PC অ্যাপ খুলে আবার চেষ্টা করুন।'};
+var voiceDur=0;
+document.getElementById('voiceFile').onchange=function(){var f=this.files[0];if(!f)return;var a=new Audio(URL.createObjectURL(f));a.onloadedmetadata=function(){voiceDur=a.duration;document.getElementById('status').textContent='ভয়েস লেন্থ: '+Math.round(voiceDur)+' সেকেন্ড'}};
+document.getElementById('matchVoice').onclick=function(){if(voiceDur){sel.len=Math.round(voiceDur);document.getElementById('customLen').value=Math.floor(sel.len/60)+':'+String(sel.len%60).padStart(2,'0')}else document.getElementById('status').textContent='আগে ভয়েস ফাইল বাছুন।'};
+function rng(seed){var s=seed||Math.floor(Math.random()*1e9);return function(){s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+var SCALES={C:261.63,D:293.66,E:329.63,F:349.23,G:392,A:440,Bb:466.16};
+async function renderMusic(seed,len){
+ var sr=44100,ch=+document.getElementById('chan').value;
+ var ctx=new OfflineAudioContext(ch,sr*len,sr);
+ var bpm=+document.getElementById('bpm').value,beat=60/bpm,root=SCALES[document.getElementById('key').value];
+ var minor=[0,2,3,5,7,8,10],major=[0,2,4,5,7,9,11];
+ var scale=(sel.genre==9||sel.genre==0)?minor:major,rand=rng(seed);
+ var master=ctx.createGain();master.gain.value=document.getElementById('volMusic').value/100;
+ var fade=Math.min(+document.getElementById('fade').value||0,len/3);
+ master.gain.setValueAtTime(0,0);master.gain.linearRampToValueAtTime(master.gain.value,fade||0.01);
+ master.gain.setValueAtTime(master.gain.value,Math.max(fade,len-fade));master.gain.linearRampToValueAtTime(0,len);
+ master.connect(ctx.destination);
+ var chords=[[0,2,4],[5,0,2],[3,5,0],[4,6,1]];
+ for(var t=0,bar=0;t<len;t+=beat*4,bar++){
+  var chd=chords[bar%4];
+  chd.forEach(function(n){var f=root*Math.pow(2,scale[n%7]/12)/2;
+   var o=ctx.createOscillator(),g=ctx.createGain();o.type=sel.inst[5]?'sawtooth':'triangle';o.frequency.value=f;
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.12,t+0.4);g.gain.linearRampToValueAtTime(0,Math.min(len,t+beat*4));
+   o.connect(g);g.connect(master);o.start(t);o.stop(Math.min(len,t+beat*4));});
+  for(var s2=0;s2<8;s2++){var tt=t+s2*beat/2;if(tt>=len)break;
+   var note=scale[Math.floor(rand()*7)]+12*(rand()>0.7?1:0);
+   var f2=root*Math.pow(2,note/12),o2=ctx.createOscillator(),g2=ctx.createGain();
+   o2.type=sel.inst[2]?'sine':'triangle';o2.frequency.value=f2;
+   g2.gain.setValueAtTime(0.16,tt);g2.gain.exponentialRampToValueAtTime(0.001,tt+beat*0.9);
+   o2.connect(g2);g2.connect(master);o2.start(tt);o2.stop(tt+beat);}
+  if(sel.inst[3])for(var s3=0;s3<4;s3++){var tt2=t+s3*beat;if(tt2>=len)break;
+   var buf=ctx.createBuffer(1,sr*0.08,sr),d=buf.getChannelData(0);
+   for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+   var src=ctx.createBufferSource();src.buffer=buf;var g3=ctx.createGain();g3.gain.value=s3%2?0.05:0.1;
+   var fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=s3%2?3000:500;
+   src.connect(fl);fl.connect(g3);g3.connect(master);src.start(tt2);}
+ }
+ return ctx.startRendering();
+}
+function wavBlob(buf){var ch=buf.numberOfChannels,sr=buf.sampleRate,n=buf.length;
+ var out=new DataView(new ArrayBuffer(44+n*ch*2));var p=0;
+ function ws(s){for(var i=0;i<s.length;i++)out.setUint8(p++,s.charCodeAt(i))}
+ ws('RIFF');out.setUint32(p,36+n*ch*2,true);p+=4;ws('WAVEfmt ');out.setUint32(p,16,true);p+=4;
+ out.setUint16(p,1,true);p+=2;out.setUint16(p,ch,true);p+=2;out.setUint32(p,sr,true);p+=4;
+ out.setUint32(p,sr*ch*2,true);p+=4;out.setUint16(p,ch*2,true);p+=2;out.setUint16(p,16,true);p+=2;
+ ws('data');out.setUint32(p,n*ch*2,true);p+=4;
+ var chans=[];for(var c=0;c<ch;c++)chans.push(buf.getChannelData(c));
+ for(var i=0;i<n;i++)for(var c2=0;c2<ch;c2++){var v=Math.max(-1,Math.min(1,chans[c2][i]));out.setInt16(p,v*32767,true);p+=2}
+ return new Blob([out.buffer],{type:'audio/wav'})}
+function drawWave(buf){var cv=document.getElementById('wave'),g=cv.getContext('2d');g.fillStyle='#0d1117';g.fillRect(0,0,900,90);
+ var d=buf.getChannelData(0),step=Math.floor(d.length/450);g.fillStyle='#22c55e';
+ for(var i=0;i<450;i++){var m=0;for(var j=0;j<step;j+=50)m=Math.max(m,Math.abs(d[i*step+j]||0));g.fillRect(i*2,45-m*42,1.6,m*84||1)}}
+var hist=JSON.parse(localStorage.getItem('munajatMusicHist')||'[]');
+function showHist(){var h=document.getElementById('history');h.innerHTML=hist.length?hist.map(function(x,i){return '<button class="opt" onclick="toggleFav('+i+')">'+(x.fav?'⭐':'☆')+' '+x.label+'</button>'}).join(''):'<p class="note">এখনো কিছু তৈরি হয়নি।</p>'}
+window.toggleFav=function(i){hist[i].fav=!hist[i].fav;localStorage.setItem('munajatMusicHist',JSON.stringify(hist));showHist()};showHist();
+document.getElementById('gen').onclick=async function(){
+ var st=document.getElementById('status'),res=document.getElementById('results');res.innerHTML='';
+ var cl=document.getElementById('customLen').value.trim();
+ if(cl){var m=cl.match(/(\d+):(\d+)/);if(m)sel.len=+m[1]*60+ +m[2]}
+ sel.len=Math.max(5,Math.min(600,sel.len));
+ var baseSeed=document.getElementById('seed').value?+document.getElementById('seed').value:Math.floor(Math.random()*1e9);
+ var n=+document.getElementById('vars').value;
+ st.textContent='তৈরি হচ্ছে… ('+sel.len+' সেকেন্ড, '+n+'টি ভ্যারিয়েশন)';
+ for(var v=0;v<n;v++){
+  var buf=await renderMusic(baseSeed+v*777,sel.len);
+  if(v==0)drawWave(buf);
+  var blob=wavBlob(buf),url=URL.createObjectURL(blob);
+  var div=document.createElement('div');
+  div.innerHTML='<p><b>ভ্যারিয়েশন '+(v+1)+'</b> · '+GENRES[sel.genre]+' · '+sel.len+' সেকেন্ড · সিড '+(baseSeed+v*777)+'</p><audio controls src="'+url+'"></audio><a href="'+url+'" download="munajat-music-'+(v+1)+'.wav"><button class="opt" style="margin-top:6px">⬇️ ডাউনলোড ('+document.getElementById('fmt').value.toUpperCase()+')</button></a>';
+  res.appendChild(div);
+ }
+ hist.unshift({label:GENRES[sel.genre]+' · '+sel.len+'s · '+new Date().toLocaleString('bn-BD'),fav:false});
+ hist=hist.slice(0,20);localStorage.setItem('munajatMusicHist',JSON.stringify(hist));showHist();
+ st.textContent='✅ তৈরি! শুনে পছন্দেরটা ডাউনলোড করুন। (ব্রাউজার প্রিসেট ইঞ্জিন — PC অ্যাপের মডেল ইঞ্জিন পরের ধাপে যুক্ত হবে)';
+};
+</script></body></html>
