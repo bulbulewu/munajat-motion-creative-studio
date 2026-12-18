@@ -187,7 +187,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch52 · Last updated: Friday 18 December 2026, 10:19 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch53 · Last updated: Friday 18 December 2026, 10:25 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -818,9 +818,6 @@ function panel(){
  d.innerHTML='<button type="button" class="sample-head" id="bvsSampleHead">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी) <span id="bvsSampleArrow">▶ খুলুন</span></button><div class="sample-grid" id="bvsSampleGrid" style="display:none">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
  d.querySelector('#bvsSampleHead').onclick=function(){var g=d.querySelector('#bvsSampleGrid'),a=d.querySelector('#bvsSampleArrow');var open=g.style.display==='none';g.style.display=open?'grid':'none';a.textContent=open?'▼ বন্ধ করুন':'▶ খুলুন';};
  var anchor=sel.closest('.panel')||sel.parentNode; anchor.parentNode.insertBefore(d,anchor.nextSibling);
- sel.addEventListener('change',function(){playBvsSample(mapVoice())});
- document.querySelectorAll('.emo-btn').forEach(function(b){b.addEventListener('click',function(){var m={happy:'emotion-happy',funny:'emotion-happy',excited:'emotion-happy',sad:'emotion-sad',angry:'emotion-angry'};if(m[b.dataset.style])playBvsSample(m[b.dataset.style])})});
- document.querySelectorAll('.dial-btn').forEach(function(b){b.addEventListener('click',function(){var m={chatgaiya:'dialect-chattogram',sylheti:'dialect-sylhet',bogura:'dialect-bogura'};if(m[b.dataset.dialect])playBvsSample(m[b.dataset.dialect])})});
 }
 function mapVoice(){
  var sel=document.getElementById('bvs-voice'),lang=document.getElementById('bvs-language');
