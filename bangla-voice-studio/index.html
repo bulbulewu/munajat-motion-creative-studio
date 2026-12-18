@@ -772,32 +772,32 @@ button{font-weight:700}
 var SAMPLES=[['male','👨 পুরুষ'],['female','👩 নারী'],['bd-male','🇧🇩 বাংলাদেশি পুরুষ'],['bd-female','🇧🇩 বাংলাদেশি নারী'],['child-boy','👦 শিশু ছেলে'],['child-girl','👧 শিশু মেয়ে'],['elderly-male','👴 বয়স্ক পুরুষ'],['elderly-female','👵 বয়স্ক নারী'],['emotion-happy','😊 খুশি'],['emotion-sad','😢 দুঃখী'],['emotion-angry','😠 রাগী'],['dialect-chattogram','🗣️ চাটগাঁইয়া'],['dialect-sylhet','🗣️ সিলেটি'],['dialect-bogura','🗣️ বগুড়া'],['en-male','🇬🇧 English Male'],['en-female','🇬🇧 English Female'],['hi-male','🇮🇳 हिन्दी पुरुष'],['hi-female','🇮🇳 हिन्दी महिला']];
 var audio=new Audio();
 var SAMPLE_DEF={
-'male':['male','bn','neutral','standard','আসসালামু আলাইকুম, আমি পুরুষ কণ্ঠ। মুনাজাত বাংলা ভয়েস স্টুডিওতে স্বাগতম।'],
-'female':['female','bn','neutral','standard','আসসালামু আলাইকুম, আমি নারী কণ্ঠ। মুনাজাত বাংলা ভয়েস স্টুডিওতে স্বাগতম।'],
-'bd-male':['bd_male','bn','neutral','standard','আসসালামু আলাইকুম, আমি বাংলাদেশি পুরুষ কণ্ঠ। কেমন আছেন সবাই?'],
-'bd-female':['bd_female','bn','neutral','standard','আসসালামু আলাইকুম, আমি বাংলাদেশি মহিলা কণ্ঠ। কেমন আছেন সবাই?'],
-'child-boy':['bd_child_boy','bn','neutral','standard','হ্যালো! আমি বাচ্চা ছেলে। আমি খেলতে খুব ভালোবাসি!'],
-'child-girl':['bd_child_girl','bn','neutral','standard','হ্যালো! আমি বাচ্চা মেয়ে। আমি গান গাইতে ভালোবাসি!'],
-'elderly-male':['bd_old_male','bn','neutral','standard','আসসালামু আলাইকুম, আমি মুরুব্বি পুরুষ। ধীরে ধীরে গল্প বলি।'],
-'elderly-female':['bd_old_female','bn','neutral','standard','আসসালামু আলাইকুম, আমি মুরুব্বি মহিলা। ধীরে ধীরে গল্প বলি।'],
-'emotion-happy':['bd_male','bn','happy','standard','আজ আমি খুব খুশি! কী সুন্দর দিন!'],
-'emotion-sad':['bd_male','bn','sad','standard','আজ মনটা খুব দুঃখী। কেউ পাশে নেই।'],
-'emotion-angry':['bd_male','bn','angry','standard','এটা একদম ঠিক হয়নি! আমি খুব রাগী!'],
-'dialect-chattogram':['bd_male','bn','neutral','chatgaiya','কেমন আছো? আমি আজ বাজারে যাব।'],
-'dialect-sylhet':['bd_male','bn','neutral','sylheti','কেমন আছো? আমি আজ বাজারে যাব।'],
-'dialect-bogura':['bd_male','bn','neutral','bogura','কেমন আছো? আমি আজ বাজারে যাব।'],
-'en-male':['male','en','neutral','standard','Hello, I am the English male voice of Munajat Bangla Voice Studio.'],
-'en-female':['female','en','neutral','standard','Hello, I am the English female voice of Munajat Bangla Voice Studio.'],
-'hi-male':['male','hi','neutral','standard','नमस्ते, मैं हिन्दी पुरुष आवाज़ हूँ।'],
-'hi-female':['female','hi','neutral','standard','नमस्ते, मैं हिन्दी महिला आवाज़ हूँ।']};
+'male':['male','bn','neutral','standard','আসসালামু আলাইকুম। কেমন আছেন? আজকের দিনটা খুব সুন্দর, তাই না?'],
+'female':['female','bn','neutral','standard','আসসালামু আলাইকুম। কেমন আছেন? আজ মনটা খুব ভালো লাগছে।'],
+'bd-male':['bd_male','bn','neutral','standard','আসসালামু আলাইকুম, ভাই। কেমন আছেন? আজ বাজারে গিয়েছিলাম, অনেক ভিড় ছিল।'],
+'bd-female':['bd_female','bn','neutral','standard','আসসালামু আলাইকুম। কেমন আছেন সবাই? আজ নতুন একটা রান্না করলাম, খেয়ে দেখবেন।'],
+'child-boy':['bd_child_boy','bn','neutral','standard','হ্যালো! আমি আজ মাঠে খেলতে যাব। তুমি আমার সঙ্গে খেলবে?'],
+'child-girl':['bd_child_girl','bn','neutral','standard','হ্যালো! আমার নতুন জামাটা দেখো, কত সুন্দর! আমি গান গাইতে খুব ভালোবাসি।'],
+'elderly-male':['bd_old_male','bn','neutral','standard','আসসালামু আলাইকুম, বাবা। বসো, একটু গল্প করি। আগের দিনের কথা খুব মনে পড়ে।'],
+'elderly-female':['bd_old_female','bn','neutral','standard','আসসালামু আলাইকুম। এসো মা, বসো। এক কাপ চা খেয়ে যাও।'],
+'emotion-happy':['bd_male','bn','happy','standard','বাহ! আজ আমি খুব খুশি। সবার মুখে হাসি দেখে মনটা ভরে গেল!'],
+'emotion-sad':['bd_male','bn','sad','standard','আজ মনটা ভালো নেই। একটু একা থাকতে ইচ্ছে করছে।'],
+'emotion-angry':['bd_male','bn','angry','standard','না, এটা ঠিক হয়নি। আমি আগেই বলেছিলাম, তবু কেউ শুনল না!'],
+'dialect-chattogram':['bd_male','bn','neutral','chatgaiya','কেমন আছো? আজ হাটে যাব, তোমার কিছু লাগবে নাকি?'],
+'dialect-sylhet':['bd_male','bn','neutral','sylheti','কেমন আছো? আজ হাটে যাব, তোমার কিছু লাগবে নাকি?'],
+'dialect-bogura':['bd_male','bn','neutral','bogura','কেমন আছো? আজ হাটে যাব, তোমার কিছু লাগবে নাকি?'],
+'en-male':['male','en','neutral','standard','Hello! How are you today? It is a lovely day, is it not?'],
+'en-female':['female','en','neutral','standard','Hello! How are you today? I hope you are having a wonderful day.'],
+'hi-male':['male','hi','neutral','standard','नमस्ते! आप कैसे हैं? आज का दिन बहुत अच्छा है।'],
+'hi-female':['female','hi','neutral','standard','नमस्ते! आप कैसी हैं? आज मन बहुत खुश है।']};
 var _sampleCache={};
 window.playBvsSample=function(name){
  var d=SAMPLE_DEF[name]; if(!d)return;
- if(_sampleCache[name]){audio.src=_sampleCache[name];audio.play().catch(function(){});return;}
+ if(_sampleCache[name+'_p51']){audio.src=_sampleCache[name+'_p51'];audio.play().catch(function(){});return;}
  if(typeof setStatus==='function')setStatus('🎧 স্যাম্পল তৈরি হচ্ছে অ্যাপের নিজের ভয়েসে…','busy','busy');
  fetch('http://127.0.0.1:8777/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({voice:d[0],language:d[1],style:d[2],dialect:d[3],text:d[4],speed:1,auto_translate:false})})
  .then(function(r){return r.json()}).then(function(r){
-   if(r.ok&&r.audio_b64){_sampleCache[name]='data:audio/mpeg;base64,'+r.audio_b64;audio.src=_sampleCache[name];audio.play().catch(function(){});
+   if(r.ok&&r.audio_b64){_sampleCache[name+'_p51']='data:audio/mpeg;base64,'+r.audio_b64;audio.src=_sampleCache[name+'_p51'];audio.play().catch(function(){});
      if(typeof setStatus==='function')setStatus('✅ স্যাম্পল বাজছে — অ্যাপের নিজের ভয়েসে তৈরি।','ok','done');}
    else if(typeof setStatus==='function')setStatus('⚠️ স্যাম্পল তৈরি হয়নি: '+(r.error||'PC অ্যাপ চালু আছে কিনা দেখুন'),'err','error');
  }).catch(function(){if(typeof setStatus==='function')setStatus('⚠️ স্যাম্পল শুনতে PC অ্যাপ চালু থাকতে হবে — স্যাম্পল অ্যাপের নিজের ভয়েসেই তৈরি হয়।','err','error');});
