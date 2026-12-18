@@ -3612,8 +3612,12 @@
   }
 
   /* ================= flow: next glow, help, changelog (K) =============== */
-  var CHANGELOG_VERSION = 'phase45';
-  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — Phase 45 (v1.5.0)</h3>'
+  /* Single release constant: bump these two together every release;
+     popup header + seen-key derive from them, never hardcode elsewhere. */
+  var APP_VERSION = 'v1.5.0';
+  var CHANGELOG_PHASE = 'Phase 45';
+  var CHANGELOG_VERSION = CHANGELOG_PHASE.toLowerCase().replace(/\s+/g, '') + '-' + APP_VERSION;
+  var CHANGELOG_HTML = '<h3>✨ নতুন যা এসেছে — ' + CHANGELOG_PHASE + ' (' + APP_VERSION + ')</h3>'
     + '<ul>'
     + '<li>🏞️ <b>ব্যাকগ্রাউন্ড লাইব্রেরি ৯০০টি</b> — ১৫০টি আঁকা জায়গা (৭০টি নতুন: মেঠোপথ, টিনের ঘর, ফ্লাইওভার, পুরান ঢাকা, ঘরের রুম, স্কুল-কলেজ, হাসপাতাল, হাট-বাজার, মসজিদ-ঈদগাহ, বাস-লঞ্চ-ফেরি-বিমানবন্দর, হাওর-ঝরনা-পাহাড়, উৎসব, ব্যাংক-আদালত-গার্মেন্টস, লালবাগ কেল্লা, সেন্টমার্টিন…) × ৬ সময় (ভোর/সকাল/দুপুর/বিকাল/সন্ধ্যা/রাত — প্রতিটা চোখে আলাদা)। Cartoon Studio 2, Magic Studio আর Easy Motion-এ সার্চ ও বিভাগ/সময়/আবহাওয়া ফিল্টারসহ পিকার।</li>'
     + '<li>🌦️ আবহাওয়া: রোদ/মেঘলা/বৃষ্টি/কুয়াশা/শীত/বসন্ত — ৯০০ গণনার বাইরে বাড়তি।</li>'
@@ -3641,6 +3645,7 @@
       + '<div class="p36-row" style="justify-content:flex-end">'
       + '<button type="button" class="btn" data-p36-close>বুঝেছি</button></div></div>';
     document.body.appendChild(back);
+    var modalBox = back.querySelector('.p36-modal'); if (modalBox) modalBox.scrollTop = 0;
     function close() {
       try { localStorage.setItem('munajat-p36-changelog-seen', CHANGELOG_VERSION); } catch (e) {}
       back.remove();

@@ -21,6 +21,7 @@ var CORE = [
   './js/phase44-library.js',
   './js/phase44-tools.js',
   './js/phase45-bg-picker.js',
+  './js/munajat-whatsnew.js',
   './js/phase34-tools.js',
   './js/phase35-tools.js',
   './js/phase36-tools.js',
