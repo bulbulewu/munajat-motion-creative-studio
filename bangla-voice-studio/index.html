@@ -8,8 +8,10 @@
 <link rel="icon" type="image/svg+xml" href="../assets/app-icons/bangla-voice-studio.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="../assets/app-icons/bangla-voice-studio-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="../assets/app-icons/bangla-voice-studio-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
 *{box-sizing:border-box}
 body{margin:0;color:#f0f0f4;font:17px/1.55 'Hind Siliguri',system-ui,sans-serif;
  background:radial-gradient(900px 420px at 85% -60px,rgba(34,197,94,.20),transparent 60%),
@@ -340,14 +342,16 @@ select option{color:#111;background:#fff}
   </div>
 
   <p class="muted">কীভাবে কাজ করে: ভয়েস তৈরি হয় আপনার নিজের PC-তে, Munajat Bangla Voice Studio অ্যাপের মডেল দিয়ে। তাই এই পেজ একই PC-র Chrome-এ খুলতে হবে এবং PC-তে অ্যাপটা চালু থাকতে হবে (মিনিমাইজ করে ব্যাকগ্রাউন্ডে রাখলেই চলবে)। ফোন বা অন্য ডিভাইসে ক্লোন ভয়েস হবে না — তবে উপরে “ফ্রি ওয়েব ভয়েস” বেছে নিলে যেকোনো ডিভাইস থেকে বাংলা ও English ভয়েস তৈরি করা যাবে, কোনো মডেল ডাউনলোড ছাড়াই।</p>
-  <div class="footer">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে<br>Last updated: Friday 18 December 2026, 10:01 PM (Dhaka) · Version Patch48<br>Developer by <b>Munajat International</b></div>
+  <div class="footer">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে<br>Last updated: Friday 18 December 2026, 10:04 PM (Dhaka) · Version Patch49<br>Developer by <b>Munajat International</b></div>
 </div>
-<script src="../js/tts.js"></script>
+<script defer src="../js/tts.js"></script>
 <script>
 var BASE='http://127.0.0.1:8777';
 var $=function(id){return document.getElementById(id)};
 function setStatus(t,cls,state){var s=$('bvs-status');s.textContent=t;s.className='status '+(cls||'');s.dataset.state=state||'idle';}
-function api(path,opts){return fetch(BASE+path,Object.assign({headers:{'Content-Type':'application/json'}},opts||{})).then(function(r){return r.json()});}
+function api(path,opts,timeoutMs){var o=Object.assign({headers:{'Content-Type':'application/json'}},opts||{});
+ if(timeoutMs&&window.AbortController){var c=new AbortController();o.signal=c.signal;setTimeout(function(){c.abort();},timeoutMs);}
+ return fetch(BASE+path,o).then(function(r){return r.json()});}
 /* tabs */
 $('tab-generate').onclick=function(){$('tab-generate').classList.add('active');$('tab-clean').classList.remove('active');
   $('genPanel').style.display='';$('cleanPanel').style.display='none';};
@@ -369,18 +373,24 @@ function notConnected(){
   if($('bvs-mode').value!=='web'){$('bvs-mode').value='web';applyMode();}
   setStatus('PC অ্যাপ পাওয়া যাচ্ছে না — ফ্রি ওয়েব ভয়েস চালু করা হয়েছে, বাংলা ও English তৈরি করতে পারবেন।','busy','idle');
 }
-function checkConn(){
-  var b=$('connBadge');b.textContent='● খুঁজছি…';b.className='badge';
-  api('/api/status').then(function(r){
+var _connRetry=null;
+function checkConn(quiet){
+  var b=$('connBadge');if(!quiet){b.textContent='● খুঁজছি…';b.className='badge';}
+  api('/api/status',null,2500).then(function(r){
     if(!r.ok)throw 0;
+    if(_connRetry){clearInterval(_connRetry);_connRetry=null;}
     b.textContent='● Connected';b.className='badge on';
     var box=$('connBox');box.className='connline';
     box.innerHTML='✅ PC অ্যাপ সংযুক্ত';
-    loadVoices();loadHistory();
-  }).catch(notConnected);
+    loadVoices();
+    setTimeout(loadHistory,600);
+  }).catch(function(){
+    if(!quiet)notConnected();
+    if(!_connRetry)_connRetry=setInterval(function(){checkConn(true);},8000);
+  });
 }
 function loadVoices(){
-  api('/api/voices').then(function(r){
+  api('/api/voices',null,4000).then(function(r){
     if(!r.ok)return;
     var sel=$('bvs-voice'),cur=sel.value;sel.innerHTML='';
     r.voices.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=(v.id.indexOf('custom:')===0?'⭐ ':'')+v.name.replace(' Voice (ইন্ডিয়ান টান)',' (ইন্ডিয়ান)').replace('(ইন্ডিয়ান টান)','(ইন্ডিয়ান)');sel.appendChild(o);});
@@ -443,7 +453,7 @@ function saveFolderWeb(){
  .catch(function(e){if(e&&e.name!=='AbortError')setStatus('ফোল্ডারে সেভ হয়নি — Save As ব্যবহার করুন।','err','error');});
 }
 function loadHistory(){
-  api('/api/history').then(function(r){renderHistory(r.history||[])}).catch(function(){});
+  api('/api/history',null,4000).then(function(r){renderHistory(r.history||[])}).catch(function(){});
 }
 function renderHistory(items){
   var box=$('bvs-history');
@@ -645,7 +655,7 @@ function setUiLang(lang){try{localStorage.setItem('bvs-lang',lang);}catch(e){}
 var M=document.getElementById('addVoiceModal');
 document.getElementById('addVoiceBtn').addEventListener('click',function(){M.style.display='flex';
  var st=document.getElementById('avStatus');st.textContent='⏳ PC অ্যাপ আছে কিনা দেখছি…';
- fetch(BASE+'/api/status').then(function(x){return x.json()}).then(function(){st.textContent='✅ PC অ্যাপ সংযুক্ত — ক্লোন তৈরি করতে পারবেন';})
+ fetch(BASE+'/api/status',{signal:AbortSignal.timeout?AbortSignal.timeout(2500):undefined}).then(function(x){return x.json()}).then(function(){st.textContent='✅ PC অ্যাপ সংযুক্ত — ক্লোন তৈরি করতে পারবেন';})
  .catch(function(){st.innerHTML='ℹ️ আপনার PC-তে ডেস্কটপ অ্যাপ চালু নেই, তাই এখন ক্লোন তৈরি হবে না। ক্লোন ভয়েসের জন্য Munajat Bangla Voice Studio ডেস্কটপ অ্যাপ লাগবে — <a href="https://shop.bulbulhub.com" target="_blank" style="color:#ffd873">shop.bulbulhub.com</a> থেকে নিন। ততক্ষণ ফ্রি ওয়েব ভয়েস দিয়ে বাংলা + English ভয়েস তৈরি করতে পারবেন।';});
 });
 document.getElementById('avFile').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;blob=f;ext=(f.name.split('.').pop()||'wav');document.getElementById('avChosen').textContent='📁 '+f.name;});
@@ -724,9 +734,9 @@ document.getElementById('libToggle').onclick=function(){
 };
 initVoiceLib();
 </script>
-<script src="../js/claude-handoff.js"></script>
-<script src="../js/munajat-motion-ui.js?v=20261216-2234"></script>
-<script src="../js/munajat-whatsnew.js?v=1.5.0-phase45"></script>
+<script defer src="../js/claude-handoff.js"></script>
+<script defer src="../js/munajat-motion-ui.js?v=20261216-2234"></script>
+<script defer src="../js/munajat-whatsnew.js?v=1.5.0-phase45"></script>
 
 <style>
 /* Patch39 contrast: readable in every theme */
