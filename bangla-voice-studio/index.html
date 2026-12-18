@@ -619,5 +619,50 @@ initVoiceLib();
 <script src="../js/claude-handoff.js"></script>
 <script src="../js/munajat-motion-ui.js?v=20261216-2234"></script>
 <script src="../js/munajat-whatsnew.js?v=1.5.0-phase45"></script>
+
+<style>
+/* Patch39 contrast: readable in every theme */
+body[data-theme="sunrise"] .modal-box{background:#fffaf0!important;color:#2b1a02!important}
+body[data-theme="sunrise"] .readme-box{background:#fff3e0!important;color:#2b1a02!important}
+body[data-theme="sunrise"] .lbl,body[data-theme="sunrise"] .uni-lbl,body[data-theme="sunrise"] .blk-lbl{color:#5b3b00!important}
+body[data-theme="sunrise"] .muted,body[data-theme="sunrise"] .sub,body[data-theme="sunrise"] .head-mid{color:#6b4a12!important}
+body[data-theme="sunrise"] input[type=text],body[data-theme="sunrise"] textarea{background:#fff!important;color:#2b1a02!important}
+body[data-theme="ocean"] .panel,body[data-theme="purple"] .panel,body[data-theme="ocean"] .premium-card,body[data-theme="purple"] .premium-card{color:#f4f8ff!important}
+body[data-theme="ocean"] .lbl,body[data-theme="purple"] .lbl,body[data-theme="ocean"] .uni-lbl,body[data-theme="purple"] .uni-lbl,body[data-theme="ocean"] .blk-lbl,body[data-theme="purple"] .blk-lbl{color:#ffffff!important}
+button{font-weight:700}
+.sample-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.sample-btn{padding:12px 8px;border-radius:12px;border:1.5px solid #15803d;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;font-size:15px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.sample-btn:hover{filter:brightness(1.1)}
+</style>
+<script>
+(function(){
+var SAMPLES=[['male','👨 পুরুষ'],['female','👩 নারী'],['bd-male','🇧🇩 বাংলাদেশি পুরুষ'],['bd-female','🇧🇩 বাংলাদেশি নারী'],['child-boy','👦 শিশু ছেলে'],['child-girl','👧 শিশু মেয়ে'],['elderly-male','👴 বয়স্ক পুরুষ'],['elderly-female','👵 বয়স্ক নারী'],['emotion-happy','😊 খুশি'],['emotion-sad','😢 দুঃখী'],['emotion-angry','😠 রাগী'],['dialect-chattogram','🗣️ চাটগাঁইয়া'],['dialect-sylhet','🗣️ সিলেটি'],['dialect-bogura','🗣️ বগুড়া'],['en-male','🇬🇧 English Male'],['en-female','🇬🇧 English Female'],['hi-male','🇮🇳 हिन्दी पुरुष'],['hi-female','🇮🇳 हिन्दी महिला']];
+var audio=new Audio();
+window.playBvsSample=function(name){audio.src='samples/'+name+'.mp3';audio.play().catch(function(){});};
+function panel(){
+ var sel=document.getElementById('bvs-voice'); if(!sel||document.getElementById('bvsSamplePanel'))return;
+ var d=document.createElement('div');d.id='bvsSamplePanel';
+ d.innerHTML='<div style="font-weight:800;font-size:17px;margin-top:14px">🎧 টেস্ট স্যাম্পল ভয়েস — চাপলেই শুনতে পাবেন (বাংলা / English / हिन्दी)</div><div class="sample-grid">'+SAMPLES.map(function(s){return '<button type="button" class="sample-btn" onclick="playBvsSample(\''+s[0]+'\')">▶ '+s[1]+'</button>'}).join('')+'</div>';
+ var anchor=sel.closest('.panel')||sel.parentNode; anchor.parentNode.insertBefore(d,anchor.nextSibling);
+ var play=document.createElement('button');play.type='button';play.textContent='▶ স্যাম্পল শুনুন';play.className='sample-btn';play.style.cssText='width:100%;margin-top:8px';
+ play.onclick=function(){playBvsSample(mapVoice())}; sel.parentNode.appendChild(play);
+ sel.addEventListener('change',function(){playBvsSample(mapVoice())});
+ document.querySelectorAll('.emo-btn').forEach(function(b){b.addEventListener('click',function(){var m={happy:'emotion-happy',funny:'emotion-happy',excited:'emotion-happy',sad:'emotion-sad',angry:'emotion-angry'};if(m[b.dataset.style])playBvsSample(m[b.dataset.style])})});
+ document.querySelectorAll('.dial-btn').forEach(function(b){b.addEventListener('click',function(){var m={chatgaiya:'dialect-chattogram',sylheti:'dialect-sylhet',bogura:'dialect-bogura'};if(m[b.dataset.dialect])playBvsSample(m[b.dataset.dialect])})});
+}
+function mapVoice(){
+ var sel=document.getElementById('bvs-voice'),lang=document.getElementById('bvs-language');
+ var t=((sel.value||'')+' '+(sel.options[sel.selectedIndex]?sel.options[sel.selectedIndex].text:'' )).toLowerCase();
+ var female=/female|নারী|মেয়ে|দাদি|নানি|woman|girl/.test(t);
+ if(lang&&lang.value==='en')return female?'en-female':'en-male';
+ if(lang&&lang.value==='hi')return female?'hi-female':'hi-male';
+ if(/child|শিশু|ছেলে|boy/.test(t))return female?'child-girl':'child-boy';
+ if(/old|elderly|বয়স্ক|দাদু|দাদা|দাদি|নানা|নানি/.test(t))return female?'elderly-female':'elderly-male';
+ if(/bd_|bangladesh|বাংলাদেশি/.test(t))return female?'bd-female':'bd-male';
+ return female?'female':'male';
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',panel);else panel();
+})();
+</script>
 </body>
 </html>
