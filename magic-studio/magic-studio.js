@@ -1529,6 +1529,8 @@
     }).join('');
   }
   var EXPR_LABELS = { happy: 'হাসি', sad: 'দুঃখী', angry: 'রাগী', surprised: 'অবাক', neutral: 'স্বাভাবিক' };
+  /* Phase 44: merge engine expression labels (57 named expressions) */
+  if (ENGINE.EXPRESSION_OPTIONS) ENGINE.EXPRESSION_OPTIONS.forEach(function (o) { EXPR_LABELS[o.id] = o.label; });
   var POSE_LABELS = { stand: 'দাঁড়ানো', sit: 'বসা', walk: 'হাঁটা', wave: 'হাত নাড়া', point: 'ইশারা' };
   var CAM_LABELS = P36 ? P36.CAM_LABELS
     : { static: 'স্থির', 'zoom-in': 'জুম ইন', 'zoom-out': 'জুম আউট', 'pan-left': 'বামে প্যান', 'pan-right': 'ডানে প্যান' };

@@ -182,3 +182,19 @@
   .home-quick, .home-bar > i { transition: none; }
   .home-quick:hover { transform: none; }
 }
+
+/* Phase 44: project rename/delete + 3D button hover */
+.home-btn { box-shadow: 0 3px 0 var(--mt-border, #e4ddf5);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+.home-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 0 var(--mt-border, #e4ddf5); }
+.home-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--mt-border, #e4ddf5); }
+.home-btn-primary { box-shadow: 0 3px 0 rgba(76, 29, 149, .55); }
+.home-btn-primary:hover { box-shadow: 0 5px 0 rgba(76, 29, 149, .55); }
+.home-project-del.armed { background: #dc2626; color: #fff; border-color: transparent; }
+.home-project-rename { display: flex; gap: .45rem; flex-wrap: wrap; align-items: center; }
+.home-project-rename[hidden] { display: none; }
+.home-project-rename .home-input { flex: 1 1 10rem; font-size: .92rem; padding: .5rem .7rem; }
+@media (prefers-reduced-motion: reduce) {
+  .home-btn { transition: none; }
+  .home-btn:hover { transform: none; }
+}

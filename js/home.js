@@ -241,8 +241,122 @@
         url: 'ai-video-maker/ai-video-maker.html?project=' + encodeURIComponent(m.id)
       });
     });
+    /* Phase 44: MotionZ Pro projects (also the Easy Motion ad flow) */
+    var motionz = readJSON('munajat-motionz-projects-v1', []);
+    if (Array.isArray(motionz)) motionz.forEach(function (m) {
+      if (!m || !m.id) return;
+      out.push({
+        key: 'motionz:' + m.id, app: 'motionz', icon: '🎙️', appLabel: 'MotionZ Pro / Easy Motion',
+        name: m.name || 'নামহীন প্রজেক্ট', updated: m.updatedAt || m.createdAt || 0,
+        meta: (m.format || '9:16') + ' • ' + bnNum((m.scenes || []).length) + 'টি দৃশ্য',
+        url: 'motionz-pro/motionz-pro.html?project=' + encodeURIComponent(m.id)
+      });
+    });
     out.sort(function (a, b) { return b.updated - a.updated; });
     return out;
+  }
+
+  /* Phase 44: rename / delete a project in its own store (confirm first).
+     Folder assignment (move) already existed via the card <select>. */
+  var PROJECT_STORES = {
+    cs2: { index: 'munajat-cs2-projects', prefix: 'munajat-cs2-project-',
+      current: 'munajat-cs2-current', voiceDb: 'munajat-cartoon-studio-2' },
+    magic: { index: 'munajat-magic-projects', prefix: 'munajat-magic-project-',
+      current: 'munajat-magic-current', voiceDb: 'munajat-magic-studio' }
+  };
+  function renameProject(app, id, name) {
+    name = String(name || '').trim().slice(0, 80);
+    if (!name) return false;
+    try {
+      if (PROJECT_STORES[app]) {
+        var st = PROJECT_STORES[app];
+        var data = readJSON(st.prefix + id, null);
+        if (data) { data.name = name; data.updated = Date.now();
+          localStorage.setItem(st.prefix + id, JSON.stringify(data)); }
+        var idx = readJSON(st.index, []);
+        if (Array.isArray(idx)) {
+          idx = idx.map(function (m) {
+            return m && m.id === id ? Object.assign({}, m, { name: name }) : m;
+          });
+          localStorage.setItem(st.index, JSON.stringify(idx));
+        }
+        return true;
+      }
+      if (app === 'motionz') {
+        var list = readJSON('munajat-motionz-projects-v1', []);
+        if (!Array.isArray(list)) return false;
+        var found = false;
+        list = list.map(function (m) {
+          if (m && m.id === id) { found = true; return Object.assign({}, m, { name: name }); }
+          return m;
+        });
+        if (found) localStorage.setItem('munajat-motionz-projects-v1', JSON.stringify(list));
+        return found;
+      }
+      if (app === 'aivm') {
+        var lib = readJSON('mmvs-aivm-library-v1', null);
+        if (!lib || !Array.isArray(lib.projects)) return false;
+        var hit = false;
+        lib.projects = lib.projects.map(function (m) {
+          if (m && m.id === id) { hit = true; return Object.assign({}, m, { name: name }); }
+          return m;
+        });
+        if (hit) localStorage.setItem('mmvs-aivm-library-v1', JSON.stringify(lib));
+        return hit;
+      }
+    } catch (e) { return false; }
+    return false;
+  }
+  function deleteProjectEverywhere(app, id, key) {
+    try {
+      if (PROJECT_STORES[app]) {
+        var st = PROJECT_STORES[app];
+        localStorage.removeItem(st.prefix + id);
+        var idx = readJSON(st.index, []);
+        if (Array.isArray(idx)) {
+          localStorage.setItem(st.index, JSON.stringify(
+            idx.filter(function (m) { return m && m.id !== id; })));
+        }
+        if (localStorage.getItem(st.current) === id) localStorage.removeItem(st.current);
+        /* best-effort: drop the saved narration blob too (only if the
+           DB already exists — opening a fresh one would create an empty
+           DB without the app's object store) */
+        try {
+          if (indexedDB.databases) {
+            indexedDB.databases().then(function (dbs) {
+              if (!(dbs || []).some(function (d) { return d.name === st.voiceDb; })) return;
+              var req = indexedDB.open(st.voiceDb);
+              req.onsuccess = function () {
+                var db = req.result;
+                try {
+                  if (db.objectStoreNames.contains('audio')) {
+                    db.transaction('audio', 'readwrite').objectStore('audio').delete('voice-' + id);
+                  }
+                } catch (e) {}
+                db.close();
+              };
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      } else if (app === 'motionz') {
+        var list = readJSON('munajat-motionz-projects-v1', []);
+        if (Array.isArray(list)) {
+          localStorage.setItem('munajat-motionz-projects-v1', JSON.stringify(
+            list.filter(function (m) { return m && m.id !== id; })));
+        }
+      } else if (app === 'aivm') {
+        var lib = readJSON('mmvs-aivm-library-v1', null);
+        if (lib && Array.isArray(lib.projects)) {
+          lib.projects = lib.projects.filter(function (m) { return m && m.id !== id; });
+          localStorage.setItem('mmvs-aivm-library-v1', JSON.stringify(lib));
+        }
+      } else return false;
+      if (folderState.assignments[key]) {
+        delete folderState.assignments[key];
+        saveFolders();
+      }
+      return true;
+    } catch (e) { return false; }
   }
 
   function projectStatus(msg, kind) {
@@ -334,7 +448,21 @@
         + '<a class="home-btn home-btn-primary home-btn-sm" href="' + esc(p.url) + '">📂 খুলুন</a>'
         + '<select class="home-select" data-home-assign="' + esc(p.key) + '" aria-label="'
         + esc(p.name) + ' কোন ফোল্ডারে রাখবেন">' + folderOpts(fid) + '</select>'
-        + '</div></article>';
+        + '</div>'
+        + '<div class="home-project-row">'
+        + '<button type="button" class="home-btn home-btn-ghost home-btn-sm" data-home-rename="'
+        + esc(p.key) + '">✏️ নাম বদলান</button>'
+        + '<button type="button" class="home-btn home-btn-ghost home-btn-sm home-project-del" '
+        + 'data-home-delete="' + esc(p.key) + '">🗑️ মুছুন</button>'
+        + '</div>'
+        + '<div class="home-project-rename" data-home-rename-box="' + esc(p.key) + '" hidden>'
+        + '<input type="text" class="home-input" maxlength="80" value="' + esc(p.name)
+        + '" data-home-rename-input="' + esc(p.key) + '" aria-label="নতুন নাম">'
+        + '<button type="button" class="home-btn home-btn-primary home-btn-sm" data-home-rename-save="'
+        + esc(p.key) + '">✅ সেভ</button>'
+        + '<button type="button" class="home-btn home-btn-ghost home-btn-sm" data-home-rename-cancel="'
+        + esc(p.key) + '">বাতিল</button></div>'
+        + '</article>';
     }).join('') + '</div>'
       + (filtered.length > shown.length
         ? '<p class="home-more-note">আরও ' + bnNum(filtered.length - shown.length)
@@ -432,6 +560,80 @@
       projectStatus(s.value ? '✅ প্রজেক্টটি “' + folderName(s.value) + '” ফোল্ডারে রাখা হয়েছে।'
         : 'প্রজেক্টটি ফোল্ডার থেকে সরানো হয়েছে।', 'ok');
     });
+    /* Phase 44: rename (inline) + delete (two-step confirm) */
+    if (box) box.addEventListener('click', function (e) {
+      function find(attr) {
+        return e.target.closest ? e.target.closest('[' + attr + ']') : null;
+      }
+      var ren = find('data-home-rename');
+      if (ren) {
+        var rbox = box.querySelector('[data-home-rename-box="'
+          + (window.CSS && CSS.escape ? CSS.escape(ren.getAttribute('data-home-rename'))
+            : ren.getAttribute('data-home-rename')) + '"]');
+        if (rbox) {
+          rbox.hidden = false;
+          var input = rbox.querySelector('input');
+          if (input) { input.focus(); input.select(); }
+        }
+        return;
+      }
+      var cancel = find('data-home-rename-cancel');
+      if (cancel) {
+        var cbox = cancel.closest('[data-home-rename-box]');
+        if (cbox) cbox.hidden = true;
+        return;
+      }
+      var save = find('data-home-rename-save');
+      if (save) {
+        var key = save.getAttribute('data-home-rename-save');
+        var parts = key.split(':');
+        var app = parts[0], id = parts.slice(1).join(':');
+        var inp = box.querySelector('[data-home-rename-input="'
+          + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+        var name = inp ? inp.value.trim() : '';
+        if (!name) { projectStatus('নাম খালি রাখা যাবে না।', 'err'); return; }
+        if (renameProject(app, id, name)) {
+          renderProjects(); renderStorage();
+          projectStatus('✅ নাম বদলানো হয়েছে: ' + name, 'ok');
+        } else {
+          projectStatus('নাম বদলানো যায়নি — স্টোরেজ যাচাই করুন।', 'err');
+        }
+        return;
+      }
+      var del = find('data-home-delete');
+      if (del) {
+        if (!del.classList.contains('armed')) {
+          del.classList.add('armed');
+          del.textContent = 'সত্যিই মুছবেন? আবার চাপুন';
+          setTimeout(function () {
+            if (del.isConnected) {
+              del.classList.remove('armed');
+              del.textContent = '🗑️ মুছুন';
+            }
+          }, 3500);
+          return;
+        }
+        var dkey = del.getAttribute('data-home-delete');
+        var dparts = dkey.split(':');
+        var proj = allProjects.filter(function (p) { return p.key === dkey; })[0];
+        if (deleteProjectEverywhere(dparts[0], dparts.slice(1).join(':'), dkey)) {
+          renderProjects(); renderStorage();
+          projectStatus('🗑️ প্রজেক্ট মোছা হয়েছে: ' + (proj ? proj.name : dkey), 'ok');
+        } else {
+          projectStatus('প্রজেক্ট মোছা যায়নি।', 'err');
+        }
+      }
+    });
+    if (box) box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var inp = e.target.closest ? e.target.closest('[data-home-rename-input]') : null;
+      if (!inp) return;
+      e.preventDefault();
+      var saveBtn = box.querySelector('[data-home-rename-save="'
+        + (window.CSS && CSS.escape ? CSS.escape(inp.getAttribute('data-home-rename-input'))
+          : inp.getAttribute('data-home-rename-input')) + '"]');
+      if (saveBtn) saveBtn.click();
+    });
   }
 
   /* ── storage ── */
@@ -449,6 +651,9 @@
       { name: 'কার্টুন স্টুডিও ২', bytes: 0, test: function (k) { return k.indexOf('munajat-cs2') === 0; } },
       { name: 'ম্যাজিক স্টুডিও', bytes: 0, test: function (k) { return k.indexOf('munajat-magic') === 0; } },
       { name: 'AI Video Maker', bytes: 0, test: function (k) { return k.indexOf('mmvs-aivm') === 0; } },
+      { name: 'MotionZ / Easy Motion', bytes: 0, test: function (k) {
+          return k.indexOf('munajat-motionz') === 0 || k.indexOf('munajat-easy-motion') === 0;
+        } },
       { name: 'হোম ফোল্ডার', bytes: 0, test: function (k) { return k.indexOf('munajat-home') === 0; } },
       { name: 'অন্যান্য সেটিংস', bytes: 0, test: function (k) {
           return k.indexOf('munajat') === 0 || k.indexOf('mmvs') === 0 || k.indexOf('mm_') === 0;

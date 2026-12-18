@@ -81,6 +81,7 @@ table.cmp th{background:var(--mt-card-soft,#f8f5ff)}
 </style>
 <link rel="stylesheet" href="../css/app-theme.css">
   <link rel="stylesheet" href="../css/munajat-motion-ui.css?v=20261216-2234">
+  <link rel="stylesheet" href="../css/phase44.css">
 <script src="../js/app-theme.js"></script>
 </head>
 <body>
@@ -195,6 +196,10 @@ table.cmp th{background:var(--mt-card-soft,#f8f5ff)}
           <button type="button" class="btn ghost sm" id="btnPreviewStop">⏹ থামান</button>
           <button type="button" class="btn ghost sm" id="btnPreviewMusic" aria-pressed="false">🎵 মিউজিক: বন্ধ</button>
         </div>
+        <div class="pv-controls" style="flex-wrap:wrap;gap:8px">
+          <label style="font-size:14px">🏞️ দৃশ্যের সেট <select id="pvSetSelect" aria-label="দৃশ্যের সেট বাছুন"><option value="">অটো (ঘুরে ঘুরে)</option></select></label>
+          <label style="font-size:14px">😊 মুখের ভাব <select id="pvExprSelect" aria-label="মুখের ভাব বাছুন"><option value="">অটো (ঘুরে ঘুরে)</option></select></label>
+        </div>
         <div class="pv-note" id="previewVoiceNote" role="status"></div>
         <p class="muted">এটা অ্যাপের নিজের কার্টুন ইঞ্জিনে চলা লাইভ নমুনা প্রিভিউ — টাইপ, স্টাইল, মাপ বা লেখা বদলালেই সঙ্গে সঙ্গে বদলে যাবে। আসল ভিডিও তৈরি হবে পরের ধাপের এডিটরে, যেখানে প্রতিটা দৃশ্য, চরিত্র ও ভয়েস বদলানো যাবে।</p>
       </div>
@@ -274,6 +279,9 @@ table.cmp th{background:var(--mt-card-soft,#f8f5ff)}
 <script src="../cartoon-studio/cartoon-engine.js"></script>
 <script src="easy-motion-data.js"></script>
 <script src="munajat-easy-motion.js"></script>
+<script src="../js/tts.js"></script>
+<script src="../js/phase44-library.js"></script>
+<script src="../js/phase44-tools.js"></script>
 <script src="../js/claude-handoff.js"></script>
 <script src="../js/munajat-motion-ui.js?v=20261216-2234"></script>
 <script>

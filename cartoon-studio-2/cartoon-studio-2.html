@@ -178,6 +178,7 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
   <!-- Phase 30: shared light/dark theme (css/app-theme.css + js/app-theme.js) -->
   <link rel="stylesheet" href="../css/app-theme.css">
   <link rel="stylesheet" href="../css/munajat-motion-ui.css?v=20261216-2234">
+  <link rel="stylesheet" href="../css/phase44.css">
   <script src="../js/app-theme.js"></script>
 </head>
 <body>
@@ -977,6 +978,8 @@ body.sidebar-collapsed #btnExpandSidebar{display:flex !important}
 <script>
 function toggleNavGroup(id){var g=document.getElementById(id);if(!g)return;var c=g.classList.toggle('collapsed');var h=g.querySelector('.nav-group-head');if(h)h.setAttribute('aria-expanded',c?'false':'true');}
 </script>
+<script src="../js/phase44-library.js"></script>
+<script src="../js/phase44-tools.js"></script>
 <script src="../js/claude-handoff.js"></script>
 <script src="../js/munajat-motion-ui.js?v=20261216-2234"></script>
 </body>

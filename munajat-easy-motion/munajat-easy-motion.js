@@ -6,7 +6,7 @@
   'use strict';
   var DATA = window.MunajatEasyMotionData || { styles: [], templates: [], samples: [] };
   var HANDOFF_KEY = 'munajat-easy-motion-handoff';
-  var state = { type: 'cartoon', format: '9:16', styleId: (DATA.styles[0] || {}).id || '', styleCat: 'সব' };
+  var state = { type: 'cartoon', format: '9:16', styleId: (DATA.styles[0] || {}).id || '', styleCat: 'সব', pvSet: '', pvExpr: '' };
   var loaded = { cartoon: false, ad: false };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -72,10 +72,29 @@
       'Munajat Easy Motion দিয়ে সহজেই বানান।'
     ]
   };
+  /* Phase 44: rotation includes the new sets; the pickers below list
+     EVERY engine set (80) and expression (57) so nothing is hidden. */
   var PV_SETS = {
-    cartoon: ['village-home-exterior', 'tea-stall', 'field', 'river'],
-    ad: ['city-street', 'market', 'rooftop', 'school']
+    cartoon: ['village-home-exterior', 'tea-stall', 'school-classroom', 'playground',
+      'vegetable-market', 'farm-yard', 'folklore-village-night', 'river'],
+    ad: ['city-street', 'market', 'office-room', 'wedding-hall',
+      'sports-field', 'train-station', 'hospital-reception', 'rooftop']
   };
+  var PV_EXPRS = ['joyful', 'laughing', 'excited', 'gentle', 'proud', 'happy'];
+  function pvExpr(i, speakerTurn) {
+    if (state.pvExpr) return speakerTurn ? state.pvExpr : 'gentle';
+    return PV_EXPRS[i % PV_EXPRS.length];
+  }
+  function pvSetFor(i) {
+    if (state.pvSet) return state.pvSet;
+    var list = PV_SETS[state.type];
+    var E = window.MunajatCartoon;
+    var valid = list.filter(function (id) {
+      return !E || !E.SETS || E.SETS.some(function (x) { return x.id === id; });
+    });
+    var use = valid.length ? valid : list;
+    return use[i % use.length];
+  }
   var PV_DIMS = { '9:16': [540, 960], '16:9': [960, 540], '1:1': [720, 720], '4:5': [720, 900] };
   var pv = {
     scenes: [], lines: [], total: 0, visualStyle: '',
@@ -128,27 +147,27 @@
           { name: 'রফিক', kind: 'human', gender: 'male', age: 'adult', outfit: 'panjabi-topi',
             headwear: 'tupi', beardStyle: 'full', color: accent, x: 0.30,
             action: speaker === 'রফিক' ? 'talk' : (i % 2 ? 'wave' : 'idle'),
-            expression: 'happy' },
+            expression: pvExpr(i, speaker === 'রফিক') },
           { name: 'শিউলি', kind: 'human', gender: 'female', age: 'adult', outfit: 'hijab',
             headwear: 'hijab', color: accent2, x: 0.70,
             action: speaker === 'শিউলি' ? 'talk' : (i % 2 ? 'idle' : 'wave'),
-            expression: 'happy' },
+            expression: pvExpr(i + 2, speaker === 'শিউলি') },
           { name: 'টুনটুন', kind: 'bird', x: 0.50, scale: 0.8,
-            action: speaker === 'টুনটুন' ? 'talk' : 'idle', expression: 'happy' }
+            action: speaker === 'টুনটুন' ? 'talk' : 'idle', expression: pvExpr(i + 4, speaker === 'টুনটুন') }
         ];
       } else {
         chars = [
           { name: 'উপস্থাপক', kind: 'human', gender: 'male', age: 'adult', outfit: 'shirt-pants',
             headwear: 'none', hairStyle: 'short', color: accent, x: 0.34,
-            action: 'talk', expression: 'happy' },
+            action: 'talk', expression: pvExpr(i, true) },
           { name: 'সহউপস্থাপক', kind: 'human', gender: 'female', age: 'adult', outfit: 'hijab',
             headwear: 'hijab', color: accent2, x: 0.68,
-            action: i % 2 ? 'point' : 'wave', expression: 'happy' }
+            action: i % 2 ? 'point' : 'wave', expression: pvExpr(i + 3, false) }
         ];
       }
       return {
         duration: Math.max(2.8, Math.min(5, 1.6 + line.length / 14)),
-        set: PV_SETS[state.type][i % PV_SETS[state.type].length],
+        set: pvSetFor(i),
         timeOfDay: 'day',
         camera: i % 3 === 1 ? 'pan-right' : 'zoom-in',
         characters: chars,
@@ -537,6 +556,21 @@
       renderSamples(b.getAttribute('data-sfilter'));
     });
   });
+  /* Phase 44 pickers: every engine set + expression, from the engine */
+  (function fillPvPickers() {
+    var E = window.MunajatCartoon;
+    var setSel = $('pvSetSelect'), exprSel = $('pvExprSelect');
+    if (setSel && E && E.SETS) E.SETS.forEach(function (x) {
+      var o = document.createElement('option'); o.value = x.id; o.textContent = x.label || x.id;
+      setSel.appendChild(o);
+    });
+    if (exprSel && E && E.EXPRESSION_OPTIONS) E.EXPRESSION_OPTIONS.forEach(function (x) {
+      var o = document.createElement('option'); o.value = x.id; o.textContent = x.label || x.id;
+      exprSel.appendChild(o);
+    });
+    if (setSel) setSel.addEventListener('change', function () { state.pvSet = setSel.value; updatePreview(); });
+    if (exprSel) exprSel.addEventListener('change', function () { state.pvExpr = exprSel.value; updatePreview(); });
+  })();
   updatePreview();
   pvInit();
   window.MunajatEasyMotion = { state: state, showTab: showTab, data: DATA,
@@ -544,5 +578,7 @@
       setMusic: pvSetMusic,
       getState: function () { return { playing: pv.playing, paused: pv.paused,
         musicOn: pv.musicOn, lines: pv.lines.slice(), total: pv.total,
-        visualStyle: pv.visualStyle, reduced: pv.reduced }; } } };
+        visualStyle: pv.visualStyle, reduced: pv.reduced,
+          scenes: pv.scenes.map(function (sc) { return { set: sc.set,
+            expressions: (sc.characters || []).map(function (c) { return c.expression; }) }; }) }; } } };
 })();
