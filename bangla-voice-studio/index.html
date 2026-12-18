@@ -638,7 +638,7 @@ button{font-weight:700}
 (function(){
 var SAMPLES=[['male','👨 পুরুষ'],['female','👩 নারী'],['bd-male','🇧🇩 বাংলাদেশি পুরুষ'],['bd-female','🇧🇩 বাংলাদেশি নারী'],['child-boy','👦 শিশু ছেলে'],['child-girl','👧 শিশু মেয়ে'],['elderly-male','👴 বয়স্ক পুরুষ'],['elderly-female','👵 বয়স্ক নারী'],['emotion-happy','😊 খুশি'],['emotion-sad','😢 দুঃখী'],['emotion-angry','😠 রাগী'],['dialect-chattogram','🗣️ চাটগাঁইয়া'],['dialect-sylhet','🗣️ সিলেটি'],['dialect-bogura','🗣️ বগুড়া'],['en-male','🇬🇧 English Male'],['en-female','🇬🇧 English Female'],['hi-male','🇮🇳 हिन्दी पुरुष'],['hi-female','🇮🇳 हिन्दी महिला']];
 var audio=new Audio();
-window.playBvsSample=function(name){audio.src='samples/'+name+'.mp3';audio.play().catch(function(){});};
+window.playBvsSample=function(name){audio.src='https://munajat-motion-creative-studio.bulbulhub.com/bangla-voice-studio/samples/'+name+'.mp3';audio.play().catch(function(){});};
 function panel(){
  var sel=document.getElementById('bvs-voice'); if(!sel||document.getElementById('bvsSamplePanel'))return;
  var d=document.createElement('div');d.id='bvsSamplePanel';
