@@ -204,7 +204,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 07:49 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 08:15 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -1018,7 +1018,7 @@ async function wDirectElevenLabsTTS(text,vid){
   throw new Error('ElevenLabs TTS ব্যর্থ: '+lastErr);
 }
 function wAutoStyleText(s){s=s||'';if(/মুনাজাত|দোয়া|হে আল্লাহ|আমিন|রহমত/.test(s))return 'গভীর, শান্ত, বিনয়ী ও আবেগী মুনাজাতের কণ্ঠ, ধীর গতি';if(/হযরত|নবী|গল্প|একদিন|অবাক|ইসলামিক/.test(s))return 'Warm and natural storytelling delivery with subtle dramatic pauses';if(/সংবাদ|খবর|আজকের/.test(s))return 'Clear, authoritative news anchor tone, steady pace';if(/কবিতা/.test(s))return 'Poetic, melodic, expressive Bangla recitation with gentle pauses';if(/বিজ্ঞাপন|অফার|ছাড়|এখনই/.test(s))return 'High energy, engaging commercial advertisement voice';return 'Warm and natural storytelling delivery with subtle pauses';}
-function wFillAutoStyle(){var b=$('wStylePrompt');if(!b||window._wStyleManual)return;if(b.value.trim()&&b.value!==window._wAutoStyleLast)return;var gv=$('wGeminiVoice');if(gv&&gv.value!=='auto')return;b.value=wAutoStyleText(($('bvs-script')&&$('bvs-script').value)||'');window._wAutoStyleLast=b.value;}
+function wFillAutoStyle(){var b=$('wStylePrompt');if(!b||window._wStyleManual)return;b.title='🤖 অটো স্টাইল — AI নিজে বুঝে নিয়েছে (Auto)';b.style.borderColor='#16a34a';if(b.value.trim()&&b.value!==window._wAutoStyleLast)return;var gv=$('wGeminiVoice');if(gv&&gv.value!=='auto')return;b.value=wAutoStyleText(($('bvs-script')&&$('bvs-script').value)||'');window._wAutoStyleLast=b.value;}
 function wToggleAutoTag(){var t=$('bvs-script').value.trim();if(!t)return;api('/api/auto_tag',{method:'POST',body:JSON.stringify({text:t})},20000).then(function(r){if(r&&r.ok){$('bvs-script').value=r.text;if($('wStylePrompt')&&!$('wStylePrompt').value.trim()){window._wStyleManual=false;$('wStylePrompt').value=wAutoStyleText(t);}if($('bvs-script').oninput)$('bvs-script').oninput();}});}
 function wOptimizeScriptAI(){
   var t=$('bvs-script').value.trim(); if(!t)return;
@@ -1036,7 +1036,7 @@ function wOptimizeScriptAI(){
 }
 function wCheckLangHint(){var h=$('wLangHint');if(!h)return;var t=($('bvs-script')&&$('bvs-script').value)||'';var bn=(t.match(/[\u0980-\u09FF]/g)||[]).length;var v=($('bvs-voice')&&$('bvs-voice').value)||'';var e=($('wEngineSel')&&$('wEngineSel').value)||'offline';h.style.display=(bn>=10&&(v==='male'||v==='female')&&e==='offline')?'flex':'none';}
 if($('bvs-script')){$('bvs-script').addEventListener('input',wCheckLangHint);}
-if($('wStylePrompt')){$('wStylePrompt').addEventListener('input',function(){window._wStyleManual=!!this.value.trim();});}
+if($('wStylePrompt')){$('wStylePrompt').addEventListener('input',function(){window._wStyleManual=!!this.value.trim();if(window._wStyleManual){this.title='✍️ নিজের দেওয়া স্টাইল (Manual)';this.style.borderColor='#60a5fa';}});}
 if($('wGeminiVoice')){$('wGeminiVoice').addEventListener('change',wFillAutoStyle);}
 if($('bvs-voice')){$('bvs-voice').addEventListener('change',wFillAutoStyle);}
 if($('bvs-script')){$('bvs-script').addEventListener('input',function(){clearTimeout(window._wStyleTimer);window._wStyleTimer=setTimeout(wFillAutoStyle,650);});}
