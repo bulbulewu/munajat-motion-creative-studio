@@ -19,7 +19,7 @@ audio{width:100%;margin-top:8px}.note{color:#aeb9c6;font-size:14px;line-height:1
 .bar{height:10px;background:#30363d;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e}
 .hist button{height:44px;margin:4px 0}.fav{color:#facc15}
 </style></head><body>
-<header><button class="back" onclick="goBackBVS()">← Munajat Bangla Voice Studio</button>
+<header><button class="back" onclick="_goBackFast()">← Munajat Bangla Voice Studio</button>
 <h1>🎵 Munajat Music Studio</h1><span>ব্যাকগ্রাউন্ড মিউজিক তৈরি করুন</span></header>
 <main><section>
 <div class="card"><h2>কেমন মিউজিক চান?</h2>
@@ -50,6 +50,57 @@ audio{width:100%;margin-top:8px}.note{color:#aeb9c6;font-size:14px;line-height:1
 <div class="card"><h2>মডেল বাছাই</h2>
 <button class="opt on" id="mMusicgen">MusicGen Small<br><small>ডিফল্ট · ১.২ GB · দ্রুত</small></button>
 <button class="opt" id="mStable" style="margin-top:8px">Stable Audio Open<br><small>ঐচ্ছিক · ৪–৫ GB · মান ভালো</small></button>
+<div style="margin-top:10px;padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(56,189,248,.08)">
+  <b style="font-size:13px">☁️ ক্লাউড মিউজিক AI (নিজস্ব API Key)</b>
+  <div style="font-size:11px;opacity:.85;margin-top:2px">উপরের প্রম্পট + মুড + বাদ্যযন্ত্র + BPM + স্কেল স্বয়ংক্রিয়ভাবে একসাথে পাঠানো হবে।</div>
+  <select id="cloudMusicProv" style="width:100%;margin-top:6px;padding:6px 8px;border-radius:8px;border:1px solid #60a5fa;font-size:12px;font-weight:700">
+    <option value="elevenlabs">🎙️ ElevenLabs Sound/Music API</option>
+    <option value="stability">🎵 Stability AI — Stable Audio API</option>
+    <option value="lyria">✨ Google Lyria (Gemini API)</option>
+  </select>
+  <input id="cloudMusicPrompt" type="text" placeholder="অতিরিক্ত নির্দেশনা (খালি রাখলে উপরের প্রম্পট নেবে)" style="width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;border:1px solid #60a5fa;box-sizing:border-box;font-size:12px">
+  <div style="display:flex;gap:6px;margin-top:6px;align-items:center">
+    <select id="cloudMusicDur" style="padding:6px 8px;border-radius:7px;border:1px solid #60a5fa;font-size:12px"><option value="5">5 সে.</option><option value="10" selected>10 সে.</option><option value="15">15 সে.</option><option value="22">22 সে.</option><option value="30">30 সে. (Stability)</option></select>
+    <button type="button" onclick="genCloudMusic()" style="flex:1;padding:7px 10px;border-radius:8px;border:none;background:#0284c7;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">☁️ ক্লাউড মিউজিক তৈরি</button>
+  </div>
+  <div id="cloudMusicSt" style="font-size:11.5px;margin-top:5px"></div>
+  <audio id="cloudMusicAud" controls style="display:none;width:100%;margin-top:6px"></audio>
+</div>
+<script>
+function _collectMusicMeta(){
+  var mood='', inst=[];
+  try{
+    var mOn=document.querySelector('#moods .on, .mood .on, button.chip.on');
+    if(mOn) mood=mOn.innerText.trim();
+    document.querySelectorAll('#inst .on, #instruments .on').forEach(function(el){inst.push(el.innerText.trim());});
+  }catch(e){}
+  var bpmEl=document.getElementById('bpm')||document.querySelector('input[type="range"]');
+  var keyEl=document.getElementById('key')||document.getElementById('scale');
+  return {mood:mood, instruments:inst, bpm:bpmEl?bpmEl.value:'', key:keyEl?keyEl.value:''};
+}
+function _goBackFast(){
+  try{if(window.parent&&window.parent!==window&&typeof window.parent.showTab==='function'){window.parent.showTab('gen');return;}}catch(e){}
+  if(typeof goBackBVS==='function')goBackBVS();
+}
+async function genCloudMusic(){
+  var st=document.getElementById('cloudMusicSt'),aud=document.getElementById('cloudMusicAud');
+  var prov=(document.getElementById('cloudMusicProv').value||'elevenlabs');
+  var mainTa=document.querySelector('textarea');
+  var custom=(document.getElementById('cloudMusicPrompt').value||'').trim();
+  var pr=custom||(mainTa&&mainTa.value.trim())||'Calm peaceful Islamic background ambience pad';
+  var dur=Number(document.getElementById('cloudMusicDur').value||10);
+  var meta=_collectMusicMeta();
+  st.innerText='⏳ '+prov.toUpperCase()+' Cloud Music তৈরি হচ্ছে…';
+  try{
+    var r=null;
+    var apiObj=(window.pywebview&&pywebview.api)||(window.parent&&window.parent.pywebview&&window.parent.pywebview.api);
+    if(apiObj&&apiObj.generate_cloud_music){r=await apiObj.generate_cloud_music(pr,dur,prov,meta);}
+    else{var resp=await fetch('http://127.0.0.1:8777/api/cloud_music',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:pr,duration_seconds:dur,provider:prov,meta:meta})});r=await resp.json();}
+    if(r&&r.ok&&r.audio_b64){aud.src='data:'+(r.mime||'audio/mpeg')+';base64,'+r.audio_b64;aud.style.display='block';st.innerText='✅ তৈরি হয়েছে ('+r.provider+')! সেভ: '+r.saved_path;}
+    else{st.innerText='❌ '+(r&&r.error||'ব্যর্থ (API Key চেক করুন)');}
+  }catch(e){st.innerText='❌ '+e;}
+}
+</script>
 <p class="note">গতি</p><div class="bar"><i style="width:85%"></i></div>
 <p class="note">মান</p><div class="bar"><i style="width:70%"></i></div>
 <button class="opt" id="dlModel" style="margin-top:10px">⬇️ মডেল ডাউনলোড (D ড্রাইভে, প্রথমবার)</button>
