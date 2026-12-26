@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<script src="../js/app-font-size.js?v=patch54"></script>
+<script defer src="../js/app-font-size.js?v=patch54"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Munajat Bangla Voice Studio — Munajat Motion Video Studio</title>
@@ -204,7 +204,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 06:25 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 07:33 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -364,9 +364,10 @@ body{padding-bottom:76px}
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <span style="font-size:12.5px;font-weight:800">🚀 ইঞ্জিন:</span>
             <select id="wEngineSel" onchange="wOnEngine()" style="padding:5px 8px;border-radius:8px;border:1px solid #3b82f6;font-size:12.5px;font-weight:700;background:#fff;color:#111">
-              <option value="offline">🖥️ অফলাইন (Local GPU)</option>
-              <option value="gemini">✨ Gemini 3.8 Flash TTS</option>
-              <option value="elevenlabs">🎙️ ElevenLabs v4</option>
+              <option value="offline">🖥️ অফলাইন (Local GPU — PC অ্যাপ)</option>
+              <option value="gemini">✨ Gemini 3.8 Flash TTS (সরাসরি ব্রাউজার)</option>
+              <option value="elevenlabs">🎙️ ElevenLabs v4 (সরাসরি ব্রাউজার)</option>
+              <option value="free_web">🌐 Free Web TTS (API Key লাগে না)</option>
             </select>
             <select id="wGeminiVoice" style="display:none;padding:5px 8px;border-radius:8px;border:1px solid #93c5fd;font-size:12px;font-weight:700;background:#fff;color:#111">
               <option value="auto" selected>✨ Auto (ভয়েস অনুযায়ী)</option>
@@ -387,7 +388,22 @@ body{padding-bottom:76px}
         </div>
         <div id="wKeyPanel" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:rgba(15,23,42,.35);border:1px solid #60a5fa">
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <select id="wAkProv" style="padding:5px 7px;border-radius:7px;border:1px solid #93c5fd;font-size:12px;background:#fff;color:#111"><option value="gemini">Gemini (AI Studio / Lyria)</option><option value="elevenlabs">ElevenLabs (v4 / Music)</option><option value="stability">Stability AI (Stable Audio)</option></select>
+            <select id="wAkProv" onchange="wUpdateAkLink()" style="padding:5px 7px;border-radius:7px;border:1px solid #93c5fd;font-size:12px;background:#fff;color:#111">
+              <option value="gemini">Gemini (BN 93% · EN 95%)</option>
+              <option value="elevenlabs">ElevenLabs (BN 95% · EN 98%)</option>
+              <option value="openai">OpenAI (BN 79% · EN 94%)</option>
+              <option value="azure">Azure Speech (KEY|REGION)</option>
+              <option value="sarvam">Sarvam AI (BN 83% · EN 82%)</option>
+              <option value="minimax">MiniMax Speech</option>
+              <option value="google_cloud">Google Cloud Chirp 3 HD</option>
+              <option value="stability">Stability AI (Music)</option>
+              <option value="fish">Fish Audio</option>
+              <option value="cartesia">Cartesia Sonic</option>
+              <option value="soniox">Soniox</option>
+              <option value="hume">Hume AI Octave</option>
+              <option value="polly">Amazon Polly</option>
+            </select>
+            <a id="wAkGetLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="padding:5px 8px;border-radius:7px;border:1px solid #38bdf8;background:#e0f2fe;color:#0369a1;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap">🔗 API Key নিন ↗</a>
             <input id="wAkLabel" type="text" placeholder="নাম (Main)" style="width:110px;padding:5px 7px;border-radius:7px;border:1px solid #93c5fd;font-size:12px;background:#fff;color:#111">
             <input id="wAkInput" type="password" placeholder="API Key পেস্ট করুন…" style="flex:1;min-width:170px;padding:5px 8px;border-radius:7px;border:1px solid #93c5fd;font-size:12px;background:#fff;color:#111">
             <button type="button" onclick="wSaveKey()" style="padding:5px 10px;border-radius:7px;border:none;background:#16a34a;color:#fff;font-size:12px;font-weight:800;cursor:pointer">✅ টেস্ট ও সেভ</button>
@@ -606,7 +622,7 @@ function checkConn(quiet){
     var box=$('connBox');box.className='connline';
     box.innerHTML='✅ PC অ্যাপ সংযুক্ত';
     loadVoices();
-    setTimeout(loadHistory,600);
+    setTimeout(function(){loadHistory();wLoadKeys();},600);
   }).catch(function(){
     _connTries++;
     if(_connTries<3){setTimeout(function(){checkConn(true);},1200);return;}
@@ -837,7 +853,22 @@ $('bvs-generate').onclick=function(){
   var sendText=useDialBox?dBox.value.trim():text;
   var wEng=($('wEngineSel')&&$('wEngineSel').value)||'offline';
   var wSp=($('wStylePrompt')&&$('wStylePrompt').value.trim())||'';
-  var wCv=wEng==='gemini'?(($('wGeminiVoice')&&$('wGeminiVoice').value)||'Kore'):(($('wElVoice')&&$('wElVoice').value.trim())||'');
+  var wCv=wEng==='gemini'?(($('wGeminiVoice')&&$('wGeminiVoice').value)||'auto'):(($('wElVoice')&&$('wElVoice').value.trim())||'');
+  if(wEng==='free_web'){clearInterval(window._genBeat);generateWeb(sendText,btn);return;}
+  if(wEng==='gemini'){
+    clearInterval(window._genBeat);
+    wDirectGeminiTTS(sendText,wCv,wSp,window._emotionStyle||'auto',$('bvs-voice').value)
+      .then(function(res){btn.disabled=false;$('bvs-cancel').style.display='none';hideProg(true,'');wPlayDirectBlob(res.blob,res.ext);setStatus('✅ সরাসরি Gemini TTS তৈরি হয়েছে ('+res.voice+' · '+res.model+') — PC অ্যাপ ছাড়াই!','ok','done');})
+      .catch(function(err){btn.disabled=false;$('bvs-cancel').style.display='none';hideProg(false,String(err));setStatus('❌ '+err,'err','error');});
+    return;
+  }
+  if(wEng==='elevenlabs'){
+    clearInterval(window._genBeat);
+    wDirectElevenLabsTTS(sendText,wCv)
+      .then(function(res){btn.disabled=false;$('bvs-cancel').style.display='none';hideProg(true,'');wPlayDirectBlob(res.blob,'mp3');setStatus('✅ সরাসরি ElevenLabs TTS তৈরি হয়েছে ('+res.model+') — PC অ্যাপ ছাড়াই!','ok','done');})
+      .catch(function(err){btn.disabled=false;$('bvs-cancel').style.display='none';hideProg(false,String(err));setStatus('❌ '+err,'err','error');});
+    return;
+  }
   api('/api/generate',{method:'POST',body:JSON.stringify({
     voice:$('bvs-voice').value,language:$('bvs-language').value,text:sendText,
     speed:Number($('bvs-speed').value),
@@ -866,12 +897,105 @@ function refreshDialectBox(){var d=(window._dialect||'standard');var wrap=$('dia
 function selectDialect(btn){window._dialect=btn.dataset.dialect;dialectToggleLabel(btn);document.querySelectorAll('.dial-btn').forEach(function(x){var on=x===btn;x.style.background=on?'linear-gradient(180deg,#4ade80,#16a34a)':'linear-gradient(180deg,#fff6d8,#ffd873 50%,#f2b63d)';x.style.color=on?'#fff':'#5b3b00';x.style.borderColor=on?'#15803d':'#e9a91f';});dialectNoteUpdate();refreshDialectBox();}
 if($('bvs-script')){$('bvs-script').addEventListener('input',function(){if((window._dialect||'standard')!=='standard'){clearTimeout(window._dialTimer);window._dialTimer=setTimeout(refreshDialectBox,650);}});}
 try{var _pr=JSON.parse(localStorage.getItem('bvs_ui_prefs')||'null');if(_pr){if(_pr.speed&&$('bvs-speed')){$('bvs-speed').value=_pr.speed;if($('speedOut'))$('speedOut').innerText=Number(_pr.speed).toFixed(2)+'×';}if(_pr.voice&&$('bvs-voice')){$('bvs-voice').value=_pr.voice;}}}catch(e){}
+var _W_AK_URLS={gemini:'https://aistudio.google.com/apikey',elevenlabs:'https://elevenlabs.io/app/settings/api-keys',openai:'https://platform.openai.com/api-keys',azure:'https://portal.azure.com/#create/Microsoft.CognitiveServicesSpeechServices',sarvam:'https://dashboard.sarvam.ai/',minimax:'https://platform.minimaxi.com/user-center/basic-information/interface-key',google_cloud:'https://console.cloud.google.com/apis/credentials',stability:'https://platform.stability.ai/account/keys',fish:'https://fish.audio/go-api/api-keys/',cartesia:'https://play.cartesia.ai/keys',soniox:'https://console.soniox.com/',hume:'https://platform.hume.ai/settings/keys',polly:'https://console.aws.amazon.com/iam/'};
+function wUpdateAkLink(){var p=($('wAkProv')&&$('wAkProv').value)||'gemini',a=$('wAkGetLink');if(a&&_W_AK_URLS[p]){a.href=_W_AK_URLS[p];a.title='ব্রাউজারে খুলুন: '+_W_AK_URLS[p];}}
 function wOnEngine(){var e=($('wEngineSel')&&$('wEngineSel').value)||'offline';if($('wGeminiVoice'))$('wGeminiVoice').style.display=e==='gemini'?'inline-block':'none';if($('wElVoice'))$('wElVoice').style.display=e==='elevenlabs'?'inline-block':'none';}
 function wToggleKeyPanel(){var p=$('wKeyPanel');if(!p)return;p.style.display=p.style.display==='none'?'block':'none';wLoadKeys();}
-function wLoadKeys(){api('/api/ai_settings',null,3000).then(function(s){if(!s||!$('wKeyPills'))return;var ps=[];if(s.gemini_count>0)ps.push('<span style="color:#4ade80">✅ Gemini ('+s.gemini_count+')</span>');if(s.elevenlabs_count>0)ps.push('<span style="color:#4ade80">✅ EL ('+s.elevenlabs_count+')</span>');if(s.stability_count>0)ps.push('<span style="color:#4ade80">✅ Stability ('+s.stability_count+')</span>');$('wKeyPills').innerHTML=ps.join(' · ');var box=$('wAkSavedList');if(box){var ks=s.api_keys||[];box.innerHTML=ks.length?ks.map(function(k){return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:700"><span>'+(k.verified?'✅':'⚪')+' '+k.provider+' · '+k.label+' · '+k.masked+'</span><button type="button" onclick="wRetestKey(\''+k.provider+'\')" style="padding:3px 8px;border-radius:7px;border:1px solid #38bdf8;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;cursor:pointer">🧪 টেস্ট</button><button type="button" onclick="wDeleteKey(\''+k.id+'\')" style="padding:3px 8px;border-radius:7px;border:1px solid #f87171;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer">🗑 মুছুন</button></div>';}).join(''):'<div style="font-size:11.5px;opacity:.8">কোনো সেভ করা Key নেই</div>';}}).catch(function(){});}
+function _wGetKeys(){try{return JSON.parse(localStorage.getItem('bvs_browser_keys')||'{}');}catch(e){return {};}}
+function _wSetKeys(o){try{localStorage.setItem('bvs_browser_keys',JSON.stringify(o));}catch(e){}}
+function wLoadKeys(){
+  var lk=_wGetKeys(), ps=[];
+  if(lk.gemini)ps.push('<span style="color:#4ade80">✅ Gemini (Browser)</span>');
+  if(lk.elevenlabs)ps.push('<span style="color:#4ade80">✅ EL (Browser)</span>');
+  if($('wKeyPills'))$('wKeyPills').innerHTML=ps.join(' · ');
+  api('/api/ai_settings',null,1500).then(function(s){
+    if(!s||!$('wKeyPills'))return;
+    var p2=[];
+    if(lk.gemini||s.gemini_count>0)p2.push('<span style="color:#4ade80">✅ Gemini</span>');
+    if(lk.elevenlabs||s.elevenlabs_count>0)p2.push('<span style="color:#4ade80">✅ ElevenLabs</span>');
+    if(s.stability_count>0)p2.push('<span style="color:#4ade80">✅ Stability ('+s.stability_count+')</span>');
+    var box=$('wAkSavedList');if(box){var ks=s.api_keys||[];box.innerHTML=ks.length?ks.map(function(k){return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;font-weight:700"><span>'+(k.verified?'✅':'⚪')+' '+k.provider+' · '+k.label+' · '+k.masked+'</span><button type="button" onclick="wRetestKey(\''+k.provider+'\')" style="padding:3px 8px;border-radius:7px;border:1px solid #38bdf8;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;cursor:pointer">🧪 টেস্ট</button><button type="button" onclick="wDeleteKey(\''+k.id+'\')" style="padding:3px 8px;border-radius:7px;border:1px solid #f87171;background:#fee2e2;color:#b91c1c;font-size:11px;font-weight:800;cursor:pointer">🗑 মুছুন</button></div>';}).join(''):'<div style="font-size:11.5px;opacity:.8">কোনো সেভ করা Key নেই</div>';}
+    $('wKeyPills').innerHTML=p2.join(' · ');
+  }).catch(function(){});
+}
 function wRetestKey(prov){var st=$('wAkStatus');st.innerText='⏳ '+prov+' Key যাচাই হচ্ছে…';api('/api/test_api_key',{method:'POST',body:JSON.stringify({provider:prov,key:''})},18000).then(function(r){st.innerText=(r&&r.ok)?('✅ '+(r.detail||'OK')):('❌ '+((r&&r.error)||'যাচাই ব্যর্থ'));wLoadKeys();}).catch(function(){st.innerText='❌ PC অ্যাপ সংযুক্ত নেই';});}
 function wDeleteKey(id){if(!confirm('এই API Key মুছে ফেলবেন?'))return;var st=$('wAkStatus');api('/api/remove_api_key',{method:'POST',body:JSON.stringify({id:id})},8000).then(function(r){st.innerText=(r&&r.ok!==false)?'🗑 Key মোছা হয়েছে':'❌ মোছা যায়নি';wLoadKeys();}).catch(function(){st.innerText='❌ PC অ্যাপ সংযুক্ত নেই';});}
-function wSaveKey(){var p=$('wAkProv').value,l=$('wAkLabel').value.trim(),k=$('wAkInput').value.trim(),st=$('wAkStatus');if(!k){st.innerText='⚠️ Key দিন';return;}st.innerText='⏳ টেস্ট হচ্ছে…';api('/api/add_api_key',{method:'POST',body:JSON.stringify({provider:p,label:l,key:k,do_test:true})},18000).then(function(r){if(r&&r.ok){st.innerText='✅ সংরক্ষিত!';$('wAkInput').value='';wLoadKeys();setTimeout(function(){$('wKeyPanel').style.display='none';},1200);}else{st.innerText='❌ '+(r&&r.error||'ব্যর্থ');}});}
+function wSaveKey(){
+  var p=$('wAkProv').value,l=$('wAkLabel').value.trim(),k=$('wAkInput').value.trim(),st=$('wAkStatus');
+  if(!k){st.innerText='⚠️ Key দিন';return;}
+  st.innerText='⏳ সরাসরি যাচাই হচ্ছে…';
+  var testP = (p==='gemini')
+    ? fetch('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(k)).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    : fetch('https://api.elevenlabs.io/v1/voices',{headers:{'xi-api-key':k}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+  testP.then(function(){
+    var o=_wGetKeys(); o[p]=k; _wSetKeys(o);
+    $('wAkInput').value=''; st.innerText='✅ সংযুক্ত ও ব্রাউজারে সংরক্ষিত! (PC অ্যাপ ছাড়াই চলবে)';
+    wLoadKeys();
+    api('/api/add_api_key',{method:'POST',body:JSON.stringify({provider:p,label:l||'Browser Key',key:k,do_test:false})},3000).catch(function(){});
+    setTimeout(function(){$('wKeyPanel').style.display='none';},1200);
+  }).catch(function(e){st.innerText='❌ ভুল Key বা নেটওয়ার্ক ত্রুটি: '+e.message;});
+}
+function _wSanitizeForGemini(text,stylePrompt){
+  var t=(text||'').replace(/\(\s*আঃ\s*\)|\(\s*আ\.\s*\)/g,' আলাইহিস সালাম ').replace(/\(\s*সাঃ\s*\)|\(\s*সা\.\s*\)|ﷺ/g,' সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম ').replace(/\(\s*রাঃ\s*\)|\(\s*রা\.\s*\)/g,' রাদিয়াল্লাহু আনহু ').replace(/\(\s*রহঃ\s*\)|\(\s*রহ\.\s*\)/g,' রাহিমাহুল্লাহ ');
+  var adds=[], aMap={'short pause':'<short pause>','pause':'<short pause>','long pause':'<long pause>','breath':'<breath>','sigh':'<sigh>','laugh':'<laugh>','laughs':'<laugh>','chuckle':'<chuckle>'};
+  var sSet={'calm':1,'happy':1,'sad':1,'excited':1,'angry':1,'warmly':1,'softly':1,'slowly':1,'whispering':1,'romantic':1,'serious':1};
+  t=t.replace(/\[([^\[\]]{1,30})\]/g,function(_,inner){var k=inner.trim().toLowerCase();if(aMap[k])return ' '+aMap[k]+' ';if(sSet[k]){adds.push(k);return ' ';}return ' ';});
+  var st=(stylePrompt||'').trim(); if(!st&&adds.length)st=adds.join(', ');
+  return {text:t.replace(/[ \t]{2,}/g,' ').trim(),style:st};
+}
+function _wPcmToWavBlob(b64,mime){
+  var bin=atob(b64), len=bin.length, bytes=new Uint8Array(len);
+  for(var i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);
+  if(bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70)return new Blob([bytes],{type:'audio/wav'});
+  var m=(mime||'').match(/rate=(\d+)/), sr=m?parseInt(m[1],10):24000;
+  var buf=new ArrayBuffer(44+len), v=new DataView(buf);
+  function ws(o,s){for(var i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));}
+  ws(0,'RIFF');v.setUint32(4,36+len,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,len,true);
+  new Uint8Array(buf,44).set(bytes);
+  return new Blob([buf],{type:'audio/wav'});
+}
+function wPlayDirectBlob(blob,ext){
+  var url=URL.createObjectURL(blob), pl=$('bvs-player'), dl=$('bvs-download');
+  if(pl){pl.src=url;pl.play().catch(function(){});if($('playerBar'))$('playerBar').classList.remove('empty');}
+  if(dl){dl.href=url;dl.download='munajat-voice.'+(ext||'mp3');}
+}
+async function wDirectGeminiTTS(text,cv,sp,emoStyle,uiVoice){
+  var k=(_wGetKeys().gemini||'').trim();
+  if(!k)throw new Error('Gemini API Key নেই। উপরে 🔑 API Keys থেকে Gemini Key যোগ করুন।');
+  var san=_wSanitizeForGemini(text,sp);
+  var vName=(cv||'auto').toLowerCase()==='auto'?((String(uiVoice||'').indexOf('female')>=0||String(uiVoice||'').indexOf('girl')>=0)?'Kore':'Fenrir'):cv;
+  var part={text:san.text}; if(san.style)part.speechMetadata={style:san.style};
+  var payload={contents:[{role:'user',parts:[part]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:vName}}}}};
+  var models=['gemini-3.8-flash-tts','gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview','gemini-2.5-flash-preview-tts'], lastErr='';
+  for(var i=0;i<models.length;i++){
+    try{
+      var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if(!r.ok){lastErr=models[i]+' HTTP '+r.status;continue;}
+      var d=await r.json(), parts=((((d.candidates||[])[0]||{}).content||{}).parts||[]);
+      for(var j=0;j<parts.length;j++){
+        var inl=parts[j].inlineData||parts[j].inline_data;
+        if(inl&&inl.data)return {blob:_wPcmToWavBlob(inl.data,inl.mimeType||inl.mime_type),ext:'wav',voice:vName,model:models[i]};
+      }
+      lastErr=models[i]+' empty audio';
+    }catch(e){lastErr=models[i]+' '+e.message;}
+  }
+  throw new Error('Gemini TTS ব্যর্থ: '+lastErr);
+}
+async function wDirectElevenLabsTTS(text,vid){
+  var k=(_wGetKeys().elevenlabs||'').trim();
+  if(!k)throw new Error('ElevenLabs API Key নেই। উপরে 🔑 API Keys থেকে ElevenLabs Key যোগ করুন।');
+  var id=(vid||'21m00Tcm4TlvDq8ikWAM').trim(), models=['eleven_v4','eleven_v3','eleven_multilingual_v2'], lastErr='';
+  for(var i=0;i<models.length;i++){
+    try{
+      var r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(id)+'?output_format=mp3_44100_128',{method:'POST',headers:{'xi-api-key':k,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text:text,model_id:models[i],voice_settings:{stability:0.5,similarity_boost:0.75}})});
+      if(!r.ok){lastErr=models[i]+' HTTP '+r.status;continue;}
+      var b=await r.blob();
+      if(b&&b.size>256)return {blob:b,model:models[i]};
+      lastErr=models[i]+' empty';
+    }catch(e){lastErr=models[i]+' '+e.message;}
+  }
+  throw new Error('ElevenLabs TTS ব্যর্থ: '+lastErr);
+}
 function wAutoStyleText(s){s=s||'';if(/মুনাজাত|দোয়া|হে আল্লাহ|আমিন|রহমত/.test(s))return 'গভীর, শান্ত, বিনয়ী ও আবেগী মুনাজাতের কণ্ঠ, ধীর গতি';if(/হযরত|নবী|গল্প|একদিন|অবাক|ইসলামিক/.test(s))return 'Warm and natural storytelling delivery with subtle dramatic pauses';if(/সংবাদ|খবর|আজকের/.test(s))return 'Clear, authoritative news anchor tone, steady pace';if(/কবিতা/.test(s))return 'Poetic, melodic, expressive Bangla recitation with gentle pauses';if(/বিজ্ঞাপন|অফার|ছাড়|এখনই/.test(s))return 'High energy, engaging commercial advertisement voice';return 'Warm and natural storytelling delivery with subtle pauses';}
 function wFillAutoStyle(){var b=$('wStylePrompt');if(!b||window._wStyleManual)return;if(b.value.trim()&&b.value!==window._wAutoStyleLast)return;var gv=$('wGeminiVoice');if(gv&&gv.value!=='auto')return;b.value=wAutoStyleText(($('bvs-script')&&$('bvs-script').value)||'');window._wAutoStyleLast=b.value;}
 function wToggleAutoTag(){var t=$('bvs-script').value.trim();if(!t)return;api('/api/auto_tag',{method:'POST',body:JSON.stringify({text:t})},20000).then(function(r){if(r&&r.ok){$('bvs-script').value=r.text;if($('wStylePrompt')&&!$('wStylePrompt').value.trim()){window._wStyleManual=false;$('wStylePrompt').value=wAutoStyleText(t);}if($('bvs-script').oninput)$('bvs-script').oninput();}});}
