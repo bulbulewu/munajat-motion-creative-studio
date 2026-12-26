@@ -204,7 +204,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 07:33 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 07:49 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -374,11 +374,12 @@ body{padding-bottom:76px}
               <option value="Charon">Charon (পুরুষ)</option><option value="Fenrir">Fenrir (পুরুষ)</option><option value="Orus">Orus (পুরুষ)</option><option value="Puck">Puck (পুরুষ)</option>
               <option value="Kore">Kore (নারী)</option><option value="Aoede">Aoede (নারী)</option><option value="Leda">Leda (নারী)</option>
             </select>
-            <input id="wElVoice" type="text" placeholder="ElevenLabs Voice ID" value="21m00Tcm4TlvDq8ikWAM" style="display:none;width:155px;padding:4px 7px;border-radius:7px;border:1px solid #93c5fd;font-size:12px">
+            <input id="wElVoice" type="text" placeholder="ElevenLabs Voice ID" value="21m00Tcm4TlvDq8ikWAM" title="ElevenLabs Voice ID (ডিফল্ট 21m00Tcm4TlvDq8ikWAM = Rachel)। যেকোনো ভয়েসের ID এখানে পেস্ট করুন।" style="display:none;width:155px;padding:4px 7px;border-radius:7px;border:1px solid #93c5fd;font-size:12px">
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
             <span id="wKeyPills" style="font-size:11.5px;font-weight:700"></span>
             <button type="button" onclick="wToggleAutoTag()" style="padding:4px 9px;border-radius:8px;border:1px solid #16a34a;background:#dcfce7;color:#166534;font-size:11.5px;font-weight:800;cursor:pointer">🤖 Auto-Tag</button>
+            <button type="button" onclick="wOptimizeScriptAI()" style="padding:4px 9px;border-radius:8px;border:1px solid #2563eb;background:#dbeafe;color:#1e40af;font-size:11.5px;font-weight:800;cursor:pointer">✨ Gemini স্ক্রিপ্ট পরিষ্কার</button>
             <button type="button" onclick="wTogglePanel('wTagPanel')" style="padding:4px 9px;border-radius:8px;border:1px solid #0ea5e9;background:#e0f2fe;color:#0369a1;font-size:11.5px;font-weight:800;cursor:pointer">🏷️ ট্যাগ</button>
             <button type="button" onclick="wTogglePanel('wTplPanel')" style="padding:4px 9px;border-radius:8px;border:1px solid #d97706;background:#fef3c7;color:#92400e;font-size:11.5px;font-weight:800;cursor:pointer">📚 টেমপ্লেট</button>
             <button type="button" onclick="wTogglePanel('wPronPanel');wLoadPron();" style="padding:4px 9px;border-radius:8px;border:1px solid #7c3aed;background:#f5f3ff;color:#6d28d9;font-size:11.5px;font-weight:800;cursor:pointer">📖 ডিকশনারি</button>
@@ -419,6 +420,26 @@ body{padding-bottom:76px}
           <button type="button" onclick="$('wStylePrompt').value='Poetic, melodic, expressive Bangla recitation with gentle pauses'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">কবিতা</button>
           <button type="button" onclick="$('wStylePrompt').value='Relaxed, conversational podcast host tone, clear and warm'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">পডকাস্ট</button>
           <button type="button" onclick="$('wStylePrompt').value='High energy, engaging commercial advertisement voice'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">বিজ্ঞাপন</button>
+          <button type="button" onclick="$('wStylePrompt').value='Low, tense, suspenseful horror tone for ghost stories'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">ভৌতিক</button>
+          <button type="button" onclick="$('wStylePrompt').value='Fast-paced, gripping, dramatic thriller mystery delivery'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">থ্রিলার</button>
+          <button type="button" onclick="$('wStylePrompt').value='Lighthearted, playful, humorous comedy timing'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">কৌতুক</button>
+          <button type="button" onclick="$('wStylePrompt').value='Warm, cheerful, animated fairy tale voice for kids'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">রূপকথা</button>
+          <button type="button" onclick="$('wStylePrompt').value='Deep, epic, movie-trailer cinematic narration'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">সিনেমাটিক</button>
+          <button type="button" onclick="$('wStylePrompt').value='Soft, heartfelt, touching emotional sad tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">আবেগী</button>
+          <button type="button" onclick="$('wStylePrompt').value='Friendly, natural, everyday casual vlog conversational tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">ভ্লগ</button>
+          <button type="button" onclick="$('wStylePrompt').value='Clear, honest, engaging product review tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">রিভিউ</button>
+          <button type="button" onclick="$('wStylePrompt').value='Calm, authoritative, informative documentary narration'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">ডকুমেন্টারি</button>
+          <button type="button" onclick="$('wStylePrompt').value='Balanced, curious, conversational interview talk-show style'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">সাক্ষাৎকার</button>
+          <button type="button" onclick="$('wStylePrompt').value='High-energy, fast, exciting sports commentary delivery'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">ধারাভাষ্য</button>
+          <button type="button" onclick="$('wStylePrompt').value='Powerful, uplifting, energetic motivational speaker tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">মোটিভেশনাল</button>
+          <button type="button" onclick="$('wStylePrompt').value='Step-by-step, clear, instructional tutorial pace'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">টিউটোরিয়াল</button>
+          <button type="button" onclick="$('wStylePrompt').value='Patient, structured, explanatory teacher academic tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">শিক্ষক</button>
+          <button type="button" onclick="$('wStylePrompt').value='Formal, loud, crisp public announcement notice delivery'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">ঘোষণা</button>
+          <button type="button" onclick="$('wStylePrompt').value='Polished, confident, professional corporate presenter tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">উপস্থাপনা</button>
+          <button type="button" onclick="$('wStylePrompt').value='Slow, rhythmic, reverent Islamic recitation and soft prayer tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">তিলাওয়াত/দোয়া</button>
+          <button type="button" onclick="$('wStylePrompt').value='Ultra-soothing, slow, relaxing ASMR meditation voice'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">মেডিটেশন</button>
+          <button type="button" onclick="$('wStylePrompt').value='High-pitch, enthusiastic, energetic excited voice'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">উত্তেজিত</button>
+          <button type="button" onclick="$('wStylePrompt').value='Dry, expressive, witty sarcastic commentary tone'" style="padding:3px 7px;border-radius:999px;border:1px solid #60a5fa;background:#eff6ff;color:#1e40af;font-size:11px;font-weight:700;cursor:pointer">রসিকতা/ব্যঙ্গাত্মক</button>
         </div>
         <!-- Grouped Tag Picker -->
         <div id="wTagPanel" style="display:none;margin-top:7px;padding:8px;border-radius:9px;background:rgba(14,165,233,.08);border:1px solid #38bdf8;font-size:11.5px">
@@ -999,6 +1020,20 @@ async function wDirectElevenLabsTTS(text,vid){
 function wAutoStyleText(s){s=s||'';if(/মুনাজাত|দোয়া|হে আল্লাহ|আমিন|রহমত/.test(s))return 'গভীর, শান্ত, বিনয়ী ও আবেগী মুনাজাতের কণ্ঠ, ধীর গতি';if(/হযরত|নবী|গল্প|একদিন|অবাক|ইসলামিক/.test(s))return 'Warm and natural storytelling delivery with subtle dramatic pauses';if(/সংবাদ|খবর|আজকের/.test(s))return 'Clear, authoritative news anchor tone, steady pace';if(/কবিতা/.test(s))return 'Poetic, melodic, expressive Bangla recitation with gentle pauses';if(/বিজ্ঞাপন|অফার|ছাড়|এখনই/.test(s))return 'High energy, engaging commercial advertisement voice';return 'Warm and natural storytelling delivery with subtle pauses';}
 function wFillAutoStyle(){var b=$('wStylePrompt');if(!b||window._wStyleManual)return;if(b.value.trim()&&b.value!==window._wAutoStyleLast)return;var gv=$('wGeminiVoice');if(gv&&gv.value!=='auto')return;b.value=wAutoStyleText(($('bvs-script')&&$('bvs-script').value)||'');window._wAutoStyleLast=b.value;}
 function wToggleAutoTag(){var t=$('bvs-script').value.trim();if(!t)return;api('/api/auto_tag',{method:'POST',body:JSON.stringify({text:t})},20000).then(function(r){if(r&&r.ok){$('bvs-script').value=r.text;if($('wStylePrompt')&&!$('wStylePrompt').value.trim()){window._wStyleManual=false;$('wStylePrompt').value=wAutoStyleText(t);}if($('bvs-script').oninput)$('bvs-script').oninput();}});}
+function wOptimizeScriptAI(){
+  var t=$('bvs-script').value.trim(); if(!t)return;
+  var k=(_wGetKeys().gemini||'').trim();
+  if(k){
+    setStatus('⏳ Gemini স্ক্রিপ্ট পরিষ্কার করছে…','busy','busy');
+    var pr='নিচের বাংলা লেখাটিকে অফলাইন বাংলা TTS ইঞ্জিনে স্পষ্ট ও ন্যাচারালভাবে পড়ার উপযোগী করে দাও। (আঃ)→আলাইহিস সালাম, (সাঃ)→সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম, ইংরেজি নামগুলো স্পষ্ট বাংলায়, সংখ্যা বাংলা কথায় এবং সঠিক দাঁড়ি-কমা বসাও। কোনো ব্যাখ্যা বা [ট্যাগ] রাখবে না।\n\n'+t;
+    fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:pr}]}],generationConfig:{temperature:0.25}})})
+      .then(function(r){return r.json();})
+      .then(function(d){var out=((((d.candidates||[])[0]||{}).content||{}).parts||[]).map(function(p){return p.text||'';}).join('').trim();if(out){$('bvs-script').value=out;if($('bvs-script').oninput)$('bvs-script').oninput();setStatus('✅ Gemini দিয়ে স্ক্রিপ্ট পরিষ্কার হয়েছে!','ok','done');}})
+      .catch(function(){api('/api/optimize_script_ai',{method:'POST',body:JSON.stringify({text:t})},25000).then(function(r){if(r&&r.ok){$('bvs-script').value=r.text;if($('bvs-script').oninput)$('bvs-script').oninput();setStatus('✅ স্ক্রিপ্ট পরিষ্কার হয়েছে!','ok','done');}});});
+    return;
+  }
+  api('/api/optimize_script_ai',{method:'POST',body:JSON.stringify({text:t})},25000).then(function(r){if(r&&r.ok){$('bvs-script').value=r.text;if($('bvs-script').oninput)$('bvs-script').oninput();setStatus('✅ স্ক্রিপ্ট পরিষ্কার হয়েছে!','ok','done');}});
+}
 function wCheckLangHint(){var h=$('wLangHint');if(!h)return;var t=($('bvs-script')&&$('bvs-script').value)||'';var bn=(t.match(/[\u0980-\u09FF]/g)||[]).length;var v=($('bvs-voice')&&$('bvs-voice').value)||'';var e=($('wEngineSel')&&$('wEngineSel').value)||'offline';h.style.display=(bn>=10&&(v==='male'||v==='female')&&e==='offline')?'flex':'none';}
 if($('bvs-script')){$('bvs-script').addEventListener('input',wCheckLangHint);}
 if($('wStylePrompt')){$('wStylePrompt').addEventListener('input',function(){window._wStyleManual=!!this.value.trim();});}
