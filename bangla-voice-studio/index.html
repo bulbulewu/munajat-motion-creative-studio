@@ -204,7 +204,7 @@ body{padding-bottom:76px}
       <div><h1>Munajat Bangla Voice Studio</h1>
       <div class="sub">বাংলা • English • हिन्दी — অফলাইন ভয়েস ক্লোন (PC অ্যাপ দিয়ে)</div></div>
     </div>
-    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 08:15 PM (Dhaka)</span></div>
+    <div class="head-mid">Owner Edition — সীমাহীন · ভয়েস তৈরি হয় আপনার নিজের PC-তে · <span id="connBox" class="connline"></span><span class="head-ver">Version Patch67 · Last updated: Saturday 26 December 2026, 10:40 PM (Dhaka)</span></div>
     <div class="head-right"><span class="badge" id="connBadge">● খুঁজছি…</span><button class="settings-btn" onclick="openSettings()">⚙️ Settings</button><a class="home" href="../index.html">🏠 হোম</a></div>
   </div>
 
@@ -635,7 +635,7 @@ function checkConn(quiet){
     var _was=false;try{_was=sessionStorage.getItem('bvs-conn')==='1';}catch(e){}
     if(_was){b.textContent='● Connected';b.className='badge on';var _bx=$('connBox');_bx.className='connline';_bx.innerHTML='✅ PC অ্যাপ সংযুক্ত';}
     else{b.textContent='● খুঁজছি…';b.className='badge';}}
-  api('/api/status',null,1800).then(function(r){
+  api('/api/status',null,700).then(function(r){
     if(!r.ok)throw 0;
     _connTries=0;try{sessionStorage.setItem('bvs-conn','1');}catch(e){}
     if(_connRetry){clearInterval(_connRetry);_connRetry=null;}
@@ -646,7 +646,7 @@ function checkConn(quiet){
     setTimeout(function(){loadHistory();wLoadKeys();},600);
   }).catch(function(){
     _connTries++;
-    if(_connTries<3){setTimeout(function(){checkConn(true);},1200);return;}
+    if(_connTries<2){setTimeout(function(){checkConn(true);},350);return;}
     try{sessionStorage.removeItem('bvs-conn');}catch(e){}
     notConnected();
     if(!_connRetry)_connRetry=setInterval(function(){_connTries=2;checkConn(true);},8000);
@@ -1303,7 +1303,7 @@ function _bvsProg(){var el=document.getElementById('bvsSampleProg');if(!el)retur
    el.textContent=r.ready>=r.total?'✅ স্যাম্পল প্রস্তুত '+r.ready+'/'+r.total:'⏳ স্যাম্পল প্রস্তুত হচ্ছে '+r.ready+'/'+r.total+' ('+r.percent+'%)';
    if(r.ready<r.total)setTimeout(_bvsProg,4000);}}
  if(window.pywebview&&pywebview.api&&pywebview.api.sample_status){pywebview.api.sample_status().then(show).catch(function(){});}
- else fetch('http://127.0.0.1:8777/api/sample_status',{signal:(window.AbortSignal&&AbortSignal.timeout)?AbortSignal.timeout(2000):undefined}).then(function(r){return r.json()}).then(show).catch(function(){el.textContent='';});}
+ else fetch('http://127.0.0.1:8777/api/sample_status',{signal:(window.AbortSignal&&AbortSignal.timeout)?AbortSignal.timeout(800):undefined}).then(function(r){return r.json()}).then(show).catch(function(){el.textContent='';});}
 setTimeout(_bvsProg,800);
 
 })();
